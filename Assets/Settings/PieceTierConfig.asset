@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 720e2c432fe3e4c47a6e3332af1a9d1d, type: 3}
+  m_Name: PieceTierConfig
+  m_EditorClassIdentifier: Assembly-CSharp::PieceTierConfig
+  tiers:
+  - radius: 0.25
+    color: {r: 0.95, g: 0.3, b: 0.3, a: 1}
+    score: 1
+  - radius: 0.33
+    color: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+    score: 3
+  - radius: 0.42
+    color: {r: 0.98, g: 0.82, b: 0.25, a: 1}
+    score: 6
+  - radius: 0.52
+    color: {r: 0.6, g: 0.85, b: 0.3, a: 1}
+    score: 10
+  - radius: 0.63
+    color: {r: 0.25, g: 0.75, b: 0.45, a: 1}
+    score: 15
+  - radius: 0.76
+    color: {r: 0.25, g: 0.75, b: 0.8, a: 1}
+    score: 21
+  - radius: 0.9
+    color: {r: 0.3, g: 0.55, b: 0.95, a: 1}
+    score: 28
+  - radius: 1.05
+    color: {r: 0.5, g: 0.4, b: 0.9, a: 1}
+    score: 36
+  - radius: 1.22
+    color: {r: 0.75, g: 0.4, b: 0.85, a: 1}
+    score: 45
+  - radius: 1.4
+    color: {r: 0.95, g: 0.5, b: 0.75, a: 1}
+    score: 55
+  - radius: 1.6
+    color: {r: 0.97, g: 0.97, b: 0.97, a: 1}
+    score: 66
+  droppableTierCount: 5

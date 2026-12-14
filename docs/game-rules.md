@@ -1,0 +1,48 @@
+# Game rules
+
+머지 드롭 퍼즐 코어의 규칙과 수치를 고치는 위치.
+
+## 한 판의 흐름
+
+시작 → 조각 드롭 → 같은 단계끼리 머지 → 점수 → 게임오버 → R 키로 재시작
+
+## 조작
+
+입력 액션 에셋 `Assets/Settings/MergeDropControls.inputactions`, 액션맵 `Gameplay`.
+
+| 액션 | 기본 바인딩 | 동작 |
+|---|---|---|
+| `Aim` | `<Pointer>/position` | 드롭 위치를 좌우로 이동 (컨테이너 안쪽으로 제한) |
+| `Drop` | `<Mouse>/leftButton`, `<Touchscreen>/primaryTouch/press` | 현재 조각을 떨어뜨림. 드롭 후 0.5초 쿨다운 |
+| `Restart` | `<Keyboard>/r` | 게임오버 상태에서만 재시작 |
+
+## 규칙
+
+- 드롭되는 조각은 하위 `droppableTierCount`개 단계 중 무작위. 다음 조각은 오른쪽 `NEXT`에 표시.
+- 같은 단계 두 조각이 닿으면 두 중심의 중간에 한 단계 위 조각 하나가 생긴다. 두 조각의 평균 속도를 이어받는다.
+- 최고 단계끼리는 합쳐지지 않는다.
+- 머지로 만들어진 단계의 `score`만큼 점수를 얻는다.
+- 조각 윗면이 빨간 경계선 위에 `gameOverDelay`(2초) 이상 머무르면 게임오버. 드롭·머지 직후 `spawnGraceTime`(1초) 동안은 판정에서 뺀다.
+- 게임오버 때 모든 조각의 물리가 멈추고, R로 재시작하면 조각과 점수가 초기화된다(씬 재로드 없음).
+
+## 수치를 고치는 곳
+
+| 항목 | 위치 |
+|---|---|
+| 단계별 반지름·색·점수, 드롭 가능 단계 수 | `Assets/Settings/PieceTierConfig.asset` (`PieceTierConfig`) — 단계 데이터는 여기 한곳에만 있다 |
+| 게임오버 대기 시간, 판정 유예 시간 | 씬 `Game` 오브젝트의 `GameManager` |
+| 드롭 높이·좌우 범위·쿨다운 | 씬 `Game` 오브젝트의 `Dropper` |
+| 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
+
+단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.
+배열 0번이 가장 작은 단계, 마지막이 최고 단계다.
+
+## 씬 다시 만들기
+
+씬 오브젝트·프리팹·입력 에셋은 `AgentScripts/BuildScene.cs`가 만든다 (Edit Mode에서 실행).
+
+```
+unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.All
+```
+
+`PieceTierConfig.asset`이 있어야 한다(빌더는 만들지 않고 연결만 한다). 물리 머티리얼은 재사용하고, 씬 오브젝트·프리팹·입력 에셋은 다시 만든다.
