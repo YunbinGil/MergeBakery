@@ -50,27 +50,47 @@ public class Dropper : MonoBehaviour
 
     private void Update()
     {
-        Vector2 screen = aimAction.action.ReadValue<Vector2>();
-        aimX = worldCamera.ScreenToWorldPoint(screen).x;
+        aimX = ReadAimX();
 
         float x = ClampX(aimX, currentTier);
         currentPreview.transform.position = new Vector3(x, dropY, 0f);
-        currentPreview.enabled = game.IsPlaying && Time.time >= readyTime;
+        currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, currentTier);
     }
 
-    private void OnDropPerformed(InputAction.CallbackContext _) => DropAt(aimX);
+    // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
+    private void OnDropPerformed(InputAction.CallbackContext _) => DropAt(ReadAimX());
 
-    /// <summary>주어진 월드 X에 현재 조각을 떨어뜨린다. 쿨다운 중이거나 게임오버면 false.</summary>
+    private float ReadAimX()
+    {
+        Vector2 screen = aimAction.action.ReadValue<Vector2>();
+        return worldCamera.ScreenToWorldPoint(screen).x;
+    }
+
+    /// <summary>주어진 월드 X에 현재 조각을 떨어뜨린다. 쿨다운 중, 게임오버, 드롭 자리에 다른 조각이 있으면 false.</summary>
     public bool DropAt(float worldX)
     {
         if (!game.IsPlaying || Time.time < readyTime) return false;
 
-        game.SpawnPiece(currentTier, new Vector2(ClampX(worldX, currentTier), dropY));
+        float x = ClampX(worldX, currentTier);
+        if (IsSpawnBlocked(x, currentTier)) return false;
+
+        game.SpawnPiece(currentTier, new Vector2(x, dropY));
         currentTier = nextTier;
         nextTier = game.Config.RandomDropTier();
         readyTime = Time.time + cooldown;
         RefreshPreviews();
         return true;
+    }
+
+    /// <summary>드롭 자리에 이미 조각이 있으면 true. 겹친 채로 생기면 서로 튕겨 나간다.</summary>
+    private bool IsSpawnBlocked(float x, int tier)
+    {
+        float r = game.Config.Get(tier).radius;
+        foreach (var hit in Physics2D.OverlapCircleAll(new Vector2(x, dropY), r))
+        {
+            if (hit.TryGetComponent(out Piece _)) return true;
+        }
+        return false;
     }
 
     private float ClampX(float x, int tier)
