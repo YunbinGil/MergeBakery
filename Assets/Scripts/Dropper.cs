@@ -1,0 +1,115 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// 포인터 좌우 위치로 드롭 위치를 옮기고, 드롭 입력에 조각을 떨어뜨린다. 다음 조각을 미리 보여 준다.
+/// </summary>
+public class Dropper : MonoBehaviour
+{
+    [SerializeField] private GameManager game;
+    [SerializeField] private Camera worldCamera;
+    [SerializeField] private InputActionReference aimAction;
+    [SerializeField] private InputActionReference dropAction;
+    [SerializeField] private SpriteRenderer currentPreview;
+    [SerializeField] private SpriteRenderer nextPreview;
+
+    [Header("드롭 범위 (월드 좌표, 컨테이너 안쪽)")]
+    [SerializeField] private float minX = -3.5f;
+    [SerializeField] private float maxX = 3.5f;
+    [SerializeField] private float dropY = 4.3f;
+    [SerializeField] private float cooldown = 0.5f;
+
+    private int currentTier;
+    private int nextTier;
+    private float readyTime;
+    private float aimX;
+
+    public int CurrentTier => currentTier;
+    public int NextTier => nextTier;
+
+    private void OnEnable()
+    {
+        aimAction.action.Enable();
+        dropAction.action.Enable();
+        dropAction.action.performed += OnDropPerformed;
+        game.Restarted += ResetQueue;
+    }
+
+    private void OnDisable()
+    {
+        dropAction.action.performed -= OnDropPerformed;
+        aimAction.action.Disable();
+        dropAction.action.Disable();
+        game.Restarted -= ResetQueue;
+    }
+
+    private void Start()
+    {
+        ResetQueue();
+    }
+
+    private void Update()
+    {
+        aimX = ReadAimX();
+
+        float x = ClampX(aimX, currentTier);
+        currentPreview.transform.position = new Vector3(x, dropY, 0f);
+        currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, currentTier);
+    }
+
+    // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
+    private void OnDropPerformed(InputAction.CallbackContext _) => DropAt(ReadAimX());
+
+    private float ReadAimX()
+    {
+        Vector2 screen = aimAction.action.ReadValue<Vector2>();
+        return worldCamera.ScreenToWorldPoint(screen).x;
+    }
+
+    /// <summary>주어진 월드 X에 현재 조각을 떨어뜨린다. 쿨다운 중, 게임오버, 드롭 자리에 다른 조각이 있으면 false.</summary>
+    public bool DropAt(float worldX)
+    {
+        if (!game.IsPlaying || Time.time < readyTime) return false;
+
+        float x = ClampX(worldX, currentTier);
+        if (IsSpawnBlocked(x, currentTier)) return false;
+
+        game.SpawnPiece(currentTier, new Vector2(x, dropY));
+        currentTier = nextTier;
+        nextTier = game.Config.RandomDropTier();
+        readyTime = Time.time + cooldown;
+        RefreshPreviews();
+        return true;
+    }
+
+    /// <summary>드롭 자리에 이미 조각이 있으면 true. 겹친 채로 생기면 서로 튕겨 나간다.</summary>
+    private bool IsSpawnBlocked(float x, int tier)
+    {
+        float r = game.Config.Get(tier).radius;
+        foreach (var hit in Physics2D.OverlapCircleAll(new Vector2(x, dropY), r))
+        {
+            if (hit.TryGetComponent(out Piece _)) return true;
+        }
+        return false;
+    }
+
+    private float ClampX(float x, int tier)
+    {
+        float r = game.Config.Get(tier).radius;
+        return Mathf.Clamp(x, minX + r, maxX - r);
+    }
+
+    private void ResetQueue()
+    {
+        currentTier = game.Config.RandomDropTier();
+        nextTier = game.Config.RandomDropTier();
+        readyTime = 0f;
+        RefreshPreviews();
+    }
+
+    private void RefreshPreviews()
+    {
+        game.Config.ApplyLook(currentPreview, currentTier);
+        game.Config.ApplyLook(nextPreview, nextTier);
+    }
+}
