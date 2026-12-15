@@ -8,6 +8,7 @@ using UnityEngine.UI;
 
 // 실행: unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.All
 // 여러 번 실행해도 같은 결과가 나오도록 기존 오브젝트를 지우고 다시 만든다. (에셋은 있으면 재사용)
+// 경계선 게이지만 지금 씬에 추가: unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.AddDeadLineGauge
 public static class BuildScene
 {
     const string ScenePath = "Assets/Scenes/SampleScene.unity";
@@ -88,6 +89,9 @@ public static class BuildScene
         var nextLabel = MakeText("NextLabel", hudGo.transform, font, "NEXT", 40, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 60f));
 
+        // 게임오버 패널보다 먼저 만들어 패널 아래에 그려지게 한다.
+        var gauge = MakeDeadLineGauge(hudGo.transform, square);
+
         var gameOverPanel = new GameObject("GameOverPanel", typeof(RectTransform), typeof(Image));
         gameOverPanel.transform.SetParent(hudGo.transform, false);
         var panelRect = (RectTransform)gameOverPanel.transform;
@@ -120,12 +124,75 @@ public static class BuildScene
         Wire(hud,
             ("game", game), ("worldCamera", cam), ("scoreText", scoreText), ("nextLabel", nextLabel),
             ("nextPreview", next.transform), ("gameOverPanel", gameOverPanel));
+        WireGauge(hud, gauge);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         return "ok";
     }
+
+    /// <summary>씬을 다시 만들지 않고, 지금 씬의 HUD에 경계선 게이지만 (다시) 만들어 Hud에 연결한다.</summary>
+    public static string AddDeadLineGauge()
+    {
+        if (EditorApplication.isPlaying) return "Play Mode에서는 실행하지 않음";
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+
+        var hudGo = GameObject.Find("HUD");
+        var hud = Object.FindFirstObjectByType<Hud>();
+        if (!hudGo || !hud) return "HUD 또는 Hud 컴포넌트 없음: BuildScene.All을 먼저 실행할 것";
+
+        var old = hudGo.transform.Find("DeadLineGauge");
+        if (old) Object.DestroyImmediate(old.gameObject);
+
+        var square = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "Square.png");
+        var gauge = MakeDeadLineGauge(hudGo.transform, square);
+        var panel = hudGo.transform.Find("GameOverPanel");
+        if (panel) gauge.root.SetSiblingIndex(panel.GetSiblingIndex());
+        WireGauge(hud, gauge);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        return "ok";
+    }
+
+    // 경계선 위에 붙는 가로 게이지. 위치·너비는 Hud가 매 프레임 경계선에 맞춘다.
+    static (RectTransform root, Image background, Image fill) MakeDeadLineGauge(Transform hud, Sprite square)
+    {
+        var root = new GameObject("DeadLineGauge", typeof(RectTransform), typeof(Image));
+        root.transform.SetParent(hud, false);
+        var rt = (RectTransform)root.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(600f, 16f);
+        var background = root.GetComponent<Image>();
+        background.sprite = square;
+        background.color = new Color(0f, 0f, 0f, 0.45f);
+        background.raycastTarget = false;
+
+        var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillGo.transform.SetParent(root.transform, false);
+        var fillRect = (RectTransform)fillGo.transform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.one;
+        fillRect.offsetMin = Vector2.zero;
+        fillRect.offsetMax = Vector2.zero;
+        var fill = fillGo.GetComponent<Image>();
+        fill.sprite = square;
+        fill.color = new Color(0.95f, 0.25f, 0.25f, 0.9f);
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        fill.fillAmount = 0f;
+        fill.raycastTarget = false;
+
+        root.SetActive(false);
+        return (rt, background, fill);
+    }
+
+    static void WireGauge(Hud hud, (RectTransform root, Image background, Image fill) gauge) =>
+        Wire(hud, ("deadLineGauge", gauge.root), ("deadLineGaugeBackground", gauge.background), ("deadLineGaugeFill", gauge.fill));
 
     static T LoadOrCreate<T>(string path, System.Func<T> create) where T : Object
     {
