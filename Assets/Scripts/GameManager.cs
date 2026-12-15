@@ -46,6 +46,11 @@ public class GameManager : MonoBehaviour
     public int Score => Scores.Score;
     public PieceTierConfig Config => config;
     public IReadOnlyList<Piece> Pieces => pieces;
+    /// <summary>경계선 판정 상태 (선 위 조각 없음 / 유예 중인 조각만 / 시간 쌓는 중).</summary>
+    public DeadLineJudge.LineStatus DeadLineStatus => deadLineJudge.Status;
+    /// <summary>경계선 위에 머문 시간 / gameOverDelay (0~1).</summary>
+    public float DeadLineProgress => deadLineJudge.Progress;
+    public Transform DeadLine => deadLine;
 
     public event Action<int> ScoreChanged;
     public event Action<GameState> StateChanged;

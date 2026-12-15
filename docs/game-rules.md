@@ -23,6 +23,10 @@
 - 최고 단계끼리는 합쳐지지 않는다.
 - 머지로 만들어진 단계의 `score`만큼 점수를 얻는다.
 - 조각 윗면이 빨간 경계선 위에 `gameOverDelay`(2초) 이상 머무르면 게임오버. 드롭·머지 직후 `spawnGraceTime`(1초) 동안은 판정에서 뺀다.
+- 경계선 바로 위의 게이지가 판정 진행을 보여 준다.
+  - 경계선 위에 조각이 없으면 숨긴다. 조각이 내려가면 바로 사라진다.
+  - 경계선 위 조각이 모두 유예 중이면 빈 회색 게이지 (시간을 쌓지 않음).
+  - 유예가 끝난 조각이 경계선 위에 있으면 빨간 부분이 `머문 시간 / gameOverDelay`만큼 찬다. 다 차면 게임오버.
 - 게임오버 때 모든 조각의 물리가 멈추고, R로 재시작하면 조각과 점수가 초기화된다(씬 재로드 없음).
 
 ## 수치를 고치는 곳
@@ -32,6 +36,7 @@
 | 단계별 크기(`radius`)·스프라이트(`sprite`)·색(`tint`)·점수(`score`), 드롭 가능 단계 수 | `Assets/Settings/PieceTierConfig.asset` (`PieceTierConfig`) — 단계 데이터는 여기 한곳에만 있다 |
 | 게임오버 대기 시간, 판정 유예 시간 | 씬 `Game` 오브젝트의 `GameManager` |
 | 드롭 높이·좌우 범위·쿨다운 | 씬 `Game` 오브젝트의 `Dropper` |
+| 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
 
 단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.
@@ -52,3 +57,9 @@ unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.Al
 ```
 
 `PieceTierConfig.asset`이 있어야 한다(빌더는 만들지 않고 연결만 한다). 물리 머티리얼은 재사용하고, 씬 오브젝트·프리팹·입력 에셋은 다시 만든다.
+
+씬 전체를 다시 만들지 않고 경계선 게이지만 (다시) 만들려면:
+
+```
+unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.AddDeadLineGauge
+```

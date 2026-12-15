@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 점수, 다음 조각 라벨, 게임오버 문구를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 점수, 다음 조각 라벨, 게임오버 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class Hud : MonoBehaviour
 {
@@ -13,6 +13,27 @@ public class Hud : MonoBehaviour
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private float nextLabelOffset = 1.1f;
+
+    [Header("경계선 게이지 (게임오버까지 남은 정도)")]
+    [Tooltip("게이지 전체 (배경). 경계선 위에 조각이 없으면 숨긴다")]
+    [SerializeField] private RectTransform deadLineGauge;
+    [Tooltip("배경 이미지. 유예 중에는 graceColor로 칠한다")]
+    [SerializeField] private Image deadLineGaugeBackground;
+    [Tooltip("Filled·Horizontal 이미지. fillAmount = 머문 시간 / gameOverDelay")]
+    [SerializeField] private Image deadLineGaugeFill;
+    [Tooltip("경계선 중심에서 게이지 아래쪽까지의 월드 높이")]
+    [SerializeField] private float deadLineGaugeOffset = 0.1f;
+    [SerializeField] private Color gaugeBackgroundColor = new Color(0f, 0f, 0f, 0.45f);
+    [SerializeField] private Color gaugeGraceColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
+
+    private Canvas canvas;
+    private Renderer deadLineRenderer;
+
+    private void Awake()
+    {
+        canvas = deadLineGauge.GetComponentInParent<Canvas>();
+        deadLineRenderer = game.DeadLine.GetComponent<Renderer>();
+    }
 
     private void OnEnable()
     {
@@ -33,6 +54,29 @@ public class Hud : MonoBehaviour
         // 화면 비율이 바뀌어도 라벨이 다음 조각 미리보기 위에 붙어 있게 한다.
         nextLabel.transform.position =
             worldCamera.WorldToScreenPoint(nextPreview.position + Vector3.up * nextLabelOffset);
+
+        UpdateDeadLineGauge();
+    }
+
+    // 없음: 숨김. 유예 중인 조각만 선 위: 빈 회색 게이지(진행하지 않음). 시간 쌓는 중: 진행도만큼 채움.
+    private void UpdateDeadLineGauge()
+    {
+        var status = game.DeadLineStatus;
+        bool visible = status != DeadLineJudge.LineStatus.None;
+        if (deadLineGauge.gameObject.activeSelf != visible) deadLineGauge.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        bool grace = status == DeadLineJudge.LineStatus.GraceOnly;
+        deadLineGaugeBackground.color = grace ? gaugeGraceColor : gaugeBackgroundColor;
+        deadLineGaugeFill.fillAmount = grace ? 0f : game.DeadLineProgress;
+
+        // 화면 비율이 바뀌어도 경계선 바로 위에, 경계선과 같은 너비로 붙어 있게 한다.
+        Bounds line = deadLineRenderer.bounds;
+        float y = line.center.y + deadLineGaugeOffset;
+        Vector3 left = worldCamera.WorldToScreenPoint(new Vector3(line.min.x, y, 0f));
+        Vector3 right = worldCamera.WorldToScreenPoint(new Vector3(line.max.x, y, 0f));
+        deadLineGauge.position = (left + right) * 0.5f;
+        deadLineGauge.sizeDelta = new Vector2((right.x - left.x) / canvas.scaleFactor, deadLineGauge.sizeDelta.y);
     }
 
     private void OnScoreChanged(int score) => scoreText.text = $"Score: {score}";
