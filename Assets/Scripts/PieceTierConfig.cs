@@ -11,6 +11,8 @@ public class PieceTierConfig : ScriptableObject
     [Serializable]
     public struct Tier
     {
+        [Tooltip("품목 이름 (인스펙터 배열 항목 이름으로도 보인다)")]
+        public string name;
         [Tooltip("월드 단위 반지름. 원 충돌체와 스프라이트 크기가 이 값을 따른다")]
         [Min(0.05f)] public float radius;
         [Tooltip("원형 스프라이트. 크기는 radius에 맞춰 스케일된다")]

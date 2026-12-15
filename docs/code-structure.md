@@ -6,7 +6,7 @@
 
 | 역할 | 타입 | 종류 | 하는 일 |
 |---|---|---|---|
-| 단계 데이터 | `PieceTierConfig` | ScriptableObject | 단계별 `radius`·`sprite`·`tint`·`score`, 드롭 가능 단계 수. 외형 적용(`ApplyLook`) |
+| 단계 데이터 | `PieceTierConfig` | ScriptableObject | 단계별 `name`·`radius`·`sprite`·`tint`·`score`, 드롭 가능 단계 수. 외형 적용(`ApplyLook`) |
 | 드롭 입력 | `Dropper` | MonoBehaviour | 조준·드롭 입력, 쿨다운, 드롭 자리 막힘 검사, 현재·다음 조각 미리보기 |
 | 드롭 단계 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 단계를 고른다 |
 | 조각 | `Piece` | MonoBehaviour | 단계에 맞는 외형·충돌체·질량. 다른 조각과 닿으면 `GameManager`에 머지 요청 |
