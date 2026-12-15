@@ -15,10 +15,13 @@ public class Piece : MonoBehaviour
     public Rigidbody2D Body { get; private set; }
 
     private GameManager game;
+    private SpriteRenderer spriteRenderer;
+    private Color baseColor;
 
     private void Awake()
     {
         Body = GetComponent<Rigidbody2D>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
     public void Setup(GameManager owner, PieceTierConfig config, int tier) =>
@@ -44,11 +47,19 @@ public class Piece : MonoBehaviour
         Tier = spec.Tier;
         Radius = config.RadiusOf(spec);
 
-        var sr = GetComponent<SpriteRenderer>();
+        var sr = spriteRenderer;
         config.ApplyLook(sr, spec);
+        baseColor = sr.color;
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
         GetComponent<CircleCollider2D>().radius = sr.sprite.bounds.extents.x;
         Body.mass = Radius * Radius * 4f;
+    }
+
+    /// <summary>원래 색에 밝기를 곱한다 (1 = 원래 색). 손님 주문 판매 중 고를 수 있는 조각 표시용.</summary>
+    public void SetBrightness(float brightness)
+    {
+        var c = baseColor;
+        spriteRenderer.color = new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a);
     }
 
     private void OnCollisionEnter2D(Collision2D collision) => TryMerge(collision);

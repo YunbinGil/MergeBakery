@@ -8,34 +8,43 @@
 |---|---|---|---|
 | 단계 데이터 | `PieceTierConfig` | ScriptableObject | 단계별 `name`·`radius`·`sprite`·`tint`·`score`, 드롭 가능 단계 수, 특수 조각 외형과 크기 단계. 외형·크기·이름(`ApplyLook`, `RadiusOf`, `NameOf`) |
 | 드롭 입력 | `Dropper` | MonoBehaviour | 조준·드롭 입력, 쿨다운, 드롭 자리 막힘 검사, 현재·다음 조각 미리보기. 다음 조각이 바뀌면 `NextChanged` 이벤트 |
-| 규칙 세트 | `RuleSet` | ScriptableObject | 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과 특수 조각 드롭 확률·연속 방지 설정. `GameManager.Rules` |
+| 규칙 세트 | `RuleSet` | ScriptableObject | 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과 특수 조각 드롭 확률·연속 방지, 주문 수·가중치·시간·보너스 배수. `GameManager.Rules` |
 | 조각 정의 | `PieceKind`, `DropSpec` | enum, 구조체 | 조각 종류(일반·휘핑크림·반죽) + 단계 (특수 조각은 단계 -1) |
 | 드롭 조각 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 조각(`DropSpec`)을 규칙 세트에 따라 고른다. 연속 방지 기록을 가진다 |
 | 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 다른 조각과 닿으면 `GameManager`에 머지 요청 |
 | 머지 판정 | `MergeRule` | static 클래스 | 두 조각이 머지되는지, 결과 단계는 무엇인지. 휘핑크림이 바뀔 대상인지(`TryGetWhipCreamTarget`). 반죽은 아직 머지하지 않음 |
-| 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지, 점수 누적과 변경 알림 |
+| 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지(머지 점수, 주문 보너스 `AddOrderBonus`), 점수 누적과 변경 알림 |
+| 손님 주문 | `OrderBoard`, `CustomerOrder` | 일반 클래스 (`GameManager`가 소유, 손님 주문이 켜졌을 때만) | 주문 슬롯(위 카드부터), 주문 뽑기(품목 1~3개, 가중치), 제한 시간(`Tick`)과 실패 알림, 판매한 슬롯 교체(`Replace`) |
 | 게임오버 판정 | `DeadLineJudge` | 일반 클래스 (`GameManager`가 소유) | 경계선 위에 머문 시간을 재서 게임오버인지 판정. 진행 상황(`Status`, `Progress`)을 읽기 전용으로 내보냄 |
 | 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작 |
 | 화면 | `Hud` | MonoBehaviour | 점수, NEXT 라벨과 품목 이름, 게임오버 패널, 경계선 게이지 |
+| 주문 카드·판매 입력 | `OrderCardsView` | MonoBehaviour (HUD 캔버스) | Container 왼편에 주문 카드(품목, 남은 시간, 판매 버튼). 카드 클릭 → 판매 시작·취소, 판 클릭 → 조각 고르기, Esc → 취소. 손님 주문이 꺼져 있으면 숨김 |
+| UI 클릭 판정 | `UiPointer` | static 클래스 | 화면 위치에 UI가 있는지. 판 클릭(드롭, 조각 고르기)이 UI 클릭과 겹치지 않게 |
 
 - 일반 클래스로 둔 역할은 씬·프리팹에 컴포넌트를 추가하지 않는다. 인스펙터에서 고치는 값(`spawnGraceTime`, `gameOverDelay`, 드롭 범위·쿨다운)은 지금처럼 `GameManager`·`Dropper`에 있고, 판정 때 넘겨준다.
 - `MergeRule`·`DeadLineJudge`는 판정만 한다. 조각을 만들고 지우거나 상태를 바꾸는 일은 `GameManager`가 한다.
-- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가 더해졌다.
+- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가, 손님 주문용으로 `OrdersEnabled`, `Orders`, 판매(`BeginSelling`, `CancelSelling`, `ToggleSelect`, `CanSelect`, `CanSell`, `Sell`, `SellingSlot`, `SelectedPieces`), 상태 `GameState.Selling`, 이벤트 `OrdersChanged`, `SellingChanged`, `OrderCompleted`, `OrderFailed`가 더해졌다.
+- 판매 중(`GameState.Selling`)에는 `Time.timeScale`을 0으로 두어 물리·주문 시간이 멈추고, `IsPlaying`이 false라 드롭·머지·경계선 판정이 쉰다.
 
 ## 한 판의 흐름
 
 ```
 Dropper ──(DropPicker.Pick: GameManager.Rules에 따라 DropSpec)──▶ GameManager.SpawnPiece
 Piece 충돌 ──▶ GameManager.RequestMerge ──(MergeRule)──▶ 두 조각 삭제 + 결과 조각 생성 ──▶ ScoreKeeper.AddMergeScore
+주문 카드 클릭 ──▶ OrderCardsView ──▶ GameManager.BeginSelling (Selling, 시간 정지)
+  판 클릭 ──▶ OrderCardsView.SelectPieceAt ──▶ GameManager.ToggleSelect ──▶ SellingChanged ──▶ 카드·조각 밝기
+  판매 버튼 ──▶ GameManager.Sell ──▶ 조각 삭제, ScoreKeeper.AddOrderBonus, OrderBoard.Replace, OrderCompleted (Playing으로)
+GameManager.Update ──(OrderBoard.Tick)──▶ 시간 초과면 OrderFailed (슬롯엔 새 주문)
 GameManager.Update ──(DeadLineJudge.Tick)──▶ EndGame
+GameManager.OrdersChanged·SellingChanged ──▶ OrderCardsView: 품목·판매 버튼 (남은 시간·위치는 LateUpdate)
 Hud.LateUpdate ──(GameManager.DeadLineStatus·DeadLineProgress)──▶ 경계선 게이지
 Dropper.NextChanged (드롭·재시작·처음 채울 때) ──▶ Hud: NEXT 품목 이름 글자 (매 프레임 읽지 않음, 위치만 LateUpdate에서 미리보기에 맞춤)
-Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeeper 초기화, Restarted ──▶ Dropper 큐·DropPicker 연속 방지 초기화
+Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeeper·OrderBoard 초기화, Restarted ──▶ Dropper 큐·DropPicker 연속 방지 초기화
 ```
 
 ## 변형 규칙이 들어갈 자리
 
-아직 구현하지 않았다. 각 타입의 `<remarks>`와 `GameManager`의 주석에 같은 내용이 있다.
+"구현됨"이 없는 항목은 아직 구현하지 않았다. 각 타입의 `<remarks>`와 `GameManager`의 주석에 같은 내용이 있다.
 (게임오버 진행 표시는 이슈 #5에서 구현했다: `DeadLineJudge.Status`·`Progress` → `Hud`의 경계선 게이지.)
 
 | 변형 규칙 | 들어갈 곳 |
@@ -45,6 +54,6 @@ Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeepe
 | 반죽 출현·연속 방지 | `DropPicker.Pick` — 구현됨 (#7). 켜기·확률은 `RuleSet` |
 | 반죽과 일반 조각 비머지, 반죽끼리 → 파이 | `MergeRule` |
 | 반죽 굽기 타이머·발현 | `Piece` 쪽 새 역할 (조각 종류가 생긴 뒤) |
-| 주문 완료 판정 | `GameManager.RequestMerge`에서 결과 조각이 생긴 직후 |
-| 주문 보너스, 배달 점수 | `ScoreKeeper`에 점수 종류별 메서드 추가 |
+| 손님 주문 (뽑기·제한 시간·판매·보너스) | 구현됨 (#9). `OrderBoard`(주문) + `GameManager` 판매 API + `OrderCardsView`(입력·표시). 판 위 어떤 경로로 생긴 조각이든 판매할 수 있어 반죽(#10) 쪽에 따로 연결할 것은 없다 |
+| 배달 점수 | `ScoreKeeper`에 점수 종류별 메서드 추가 |
 | 영업 모드 하트 (게임오버 대신 하트 -1, 그 조각만 삭제) | `DeadLineJudge` (조각별 타이머) + `GameManager.Update` |

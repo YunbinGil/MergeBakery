@@ -75,7 +75,12 @@ public class Dropper : MonoBehaviour
     }
 
     // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
-    private void OnDropPerformed(InputAction.CallbackContext _) => DropAt(ReadAimX());
+    // 주문 카드 같은 UI를 누른 클릭은 드롭하지 않는다.
+    private void OnDropPerformed(InputAction.CallbackContext _)
+    {
+        if (UiPointer.IsOverUi(aimAction.action.ReadValue<Vector2>())) return;
+        DropAt(ReadAimX());
+    }
 
     private float ReadAimX()
     {

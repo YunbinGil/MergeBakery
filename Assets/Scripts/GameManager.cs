@@ -5,11 +5,13 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
-/// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker가 맡는다.
+/// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker,
+/// 손님 주문은 OrderBoard가 맡는다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    public enum GameState { Playing, GameOver }
+    /// <summary>Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.</summary>
+    public enum GameState { Playing, Selling, GameOver }
 
     [SerializeField] private PieceTierConfig config;
     [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙")]
@@ -25,9 +27,18 @@ public class GameManager : MonoBehaviour
     [Tooltip("조각이 경계선 위에 이 시간 이상 머무르면 게임오버")]
     [SerializeField] private float gameOverDelay = 2f;
 
+    [Header("손님 주문 판매")]
+    [Tooltip("판매 중 고를 수 있는 조각의 밝기 (고른 조각은 1)")]
+    [SerializeField, Range(0f, 1f)] private float selectableBrightness = 0.7f;
+    [Tooltip("판매 중 고를 수 없는 조각의 밝기")]
+    [SerializeField, Range(0f, 1f)] private float unselectableBrightness = 0.3f;
+
     private readonly List<Piece> pieces = new List<Piece>();
     private readonly DeadLineJudge deadLineJudge = new DeadLineJudge();
     private ScoreKeeper scoreKeeper;
+    private OrderBoard orderBoard;
+    private readonly List<Piece> selected = new List<Piece>();
+    private float timeScaleBeforeSelling = 1f;
 
     // 다른 컴포넌트(Hud 등)의 OnEnable이 이 오브젝트의 Awake보다 먼저 Score를 읽을 수 있어 처음 쓸 때 만든다.
     private ScoreKeeper Scores
@@ -43,6 +54,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Scores와 같은 이유로 처음 쓸 때 만든다. 손님 주문이 꺼져 있으면 null.
+    private OrderBoard Board
+    {
+        get
+        {
+            if (orderBoard == null && OrdersEnabled)
+            {
+                orderBoard = new OrderBoard(config, ruleSet);
+                orderBoard.Failed += OnOrderFailed;
+            }
+            return orderBoard;
+        }
+    }
+
     public GameState State { get; private set; } = GameState.Playing;
     public bool IsPlaying => State == GameState.Playing;
     public int Score => Scores.Score;
@@ -55,10 +80,29 @@ public class GameManager : MonoBehaviour
     /// <summary>경계선 위에 머문 시간 / gameOverDelay (0~1).</summary>
     public float DeadLineProgress => deadLineJudge.Progress;
     public Transform DeadLine => deadLine;
+    /// <summary>이 판에 손님 주문 규칙이 켜져 있는지.</summary>
+    public bool OrdersEnabled => ruleSet != null && ruleSet.CustomerOrders;
+    /// <summary>슬롯 순서(화면 위 카드부터)의 주문 목록. 손님 주문이 꺼져 있으면 비어 있다.</summary>
+    public IReadOnlyList<CustomerOrder> Orders => Board != null ? Board.Orders : Array.Empty<CustomerOrder>();
+    public bool IsSelling => State == GameState.Selling;
+    /// <summary>판매 중인 주문 슬롯. 판매 중이 아니면 -1.</summary>
+    public int SellingSlot { get; private set; } = -1;
+    /// <summary>판매할 조각으로 고른 조각들 (판매 중일 때만).</summary>
+    public IReadOnlyList<Piece> SelectedPieces => selected;
+    /// <summary>판매 중인 주문의 품목을 모두 골랐는지.</summary>
+    public bool CanSell => IsSelling && selected.Count == Orders[SellingSlot].ItemCount;
 
     public event Action<int> ScoreChanged;
     public event Action<GameState> StateChanged;
     public event Action Restarted;
+    /// <summary>주문 목록이 바뀜 (판매·실패로 새 주문, 재시작). 남은 시간은 매 프레임 Orders에서 읽는다.</summary>
+    public event Action OrdersChanged;
+    /// <summary>판매 상태가 바뀜 (판매 시작·취소·카드 바꿈, 조각 선택·해제, 판매).</summary>
+    public event Action SellingChanged;
+    /// <summary>주문 판매 완료 (슬롯, 판매한 주문, 받은 보너스). 슬롯에는 이미 새 주문이 들어가 있다.</summary>
+    public event Action<int, CustomerOrder, int> OrderCompleted;
+    /// <summary>주문 실패: 제한 시간 초과 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다. 영업 모드 하트(#12)가 받는다.</summary>
+    public event Action<int, CustomerOrder> OrderFailed;
 
     private void OnEnable()
     {
@@ -70,6 +114,7 @@ public class GameManager : MonoBehaviour
     {
         restartAction.action.performed -= OnRestartPerformed;
         restartAction.action.Disable();
+        if (IsSelling) Time.timeScale = timeScaleBeforeSelling;
     }
 
     private void Start()
@@ -121,18 +166,123 @@ public class GameManager : MonoBehaviour
         merged.Body.linearVelocity = velocity;
 
         Scores.AddMergeScore(newTier);
-        // 변형 규칙 자리: 손님 주문 — 새로 생긴 조각이 주문 목표면 주문 완료 처리 (docs/game-design.md)
+    }
+
+    /// <summary>
+    /// 손님 주문 판매를 시작한다: slot 카드를 고르고 시간을 멈춘다. 이미 판매 중이면 카드만 바꾸고 선택을 비운다.
+    /// 플레이 중(또는 판매 중)이고 손님 주문이 켜져 있을 때만.
+    /// </summary>
+    public bool BeginSelling(int slot)
+    {
+        if (Board == null || slot < 0 || slot >= Orders.Count) return false;
+        if (State == GameState.Playing)
+        {
+            timeScaleBeforeSelling = Time.timeScale;
+            Time.timeScale = 0f;
+            State = GameState.Selling;
+            StateChanged?.Invoke(State);
+        }
+        else if (!IsSelling) return false;
+
+        SellingSlot = slot;
+        selected.Clear();
+        RefreshSelectionLook();
+        SellingChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>판매를 그만두고 플레이로 돌아간다. 고른 조각은 판에 그대로 남는다.</summary>
+    public void CancelSelling()
+    {
+        if (!IsSelling) return;
+        EndSelling();
+        SellingChanged?.Invoke();
+    }
+
+    /// <summary>판매 중인 주문이 원하고, 같은 단계를 아직 고르지 않은 일반 조각이면 true.</summary>
+    public bool CanSelect(Piece piece)
+    {
+        if (!IsSelling || piece == null || piece.Kind != PieceKind.Normal || !pieces.Contains(piece)) return false;
+        if (!Orders[SellingSlot].Contains(piece.Tier)) return false;
+        foreach (var p in selected) if (p.Tier == piece.Tier) return false;
+        return true;
+    }
+
+    /// <summary>판매할 조각을 고르거나, 이미 골랐으면 해제한다. 바뀌었으면 true.</summary>
+    public bool ToggleSelect(Piece piece)
+    {
+        if (!IsSelling) return false;
+        if (!selected.Remove(piece))
+        {
+            if (!CanSelect(piece)) return false;
+            selected.Add(piece);
+        }
+        RefreshSelectionLook();
+        SellingChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// 고른 조각을 팔아 주문을 완료한다: 조각은 손님에게 나가며 판에서 사라지고, 보너스를 받고, 그 자리에 새 주문이 뜬다.
+    /// 품목을 모두 고르지 않았으면 false.
+    /// </summary>
+    public bool Sell()
+    {
+        if (!CanSell) return false;
+
+        int slot = SellingSlot;
+        // RemovePiece가 selected에서도 빼므로 복사본으로 돈다.
+        foreach (var piece in selected.ToArray()) RemovePiece(piece);
+
+        var order = Board.Replace(slot);
+        int bonus = Scores.AddOrderBonus(order, ruleSet.OrderBonusMultiplier);
+        EndSelling();
+
+        OrderCompleted?.Invoke(slot, order, bonus);
+        OrdersChanged?.Invoke();
+        SellingChanged?.Invoke();
+        return true;
+    }
+
+    private void EndSelling()
+    {
+        selected.Clear();
+        SellingSlot = -1;
+        Time.timeScale = timeScaleBeforeSelling;
+        State = GameState.Playing;
+        RefreshSelectionLook();
+        StateChanged?.Invoke(State);
+    }
+
+    // 판매 중: 고른 조각은 그대로, 고를 수 있는 조각은 조금, 나머지는 많이 어둡게. 판매 중이 아니면 모두 원래대로.
+    private void RefreshSelectionLook()
+    {
+        foreach (var piece in pieces)
+        {
+            float brightness = !IsSelling || selected.Contains(piece) ? 1f
+                : CanSelect(piece) ? selectableBrightness : unselectableBrightness;
+            piece.SetBrightness(brightness);
+        }
+    }
+
+    private void OnOrderFailed(int slot, CustomerOrder order)
+    {
+        OrderFailed?.Invoke(slot, order);
+        OrdersChanged?.Invoke();
     }
 
     private void RemovePiece(Piece piece)
     {
         pieces.Remove(piece);
+        selected.Remove(piece);
         Destroy(piece.gameObject);
     }
 
     private void Update()
     {
         if (!IsPlaying) return;
+
+        Board?.Tick(Time.deltaTime);
 
         bool over = deadLineJudge.Tick(pieces, deadLine.position.y, Time.time, Time.deltaTime,
             spawnGraceTime, gameOverDelay);
@@ -149,11 +299,17 @@ public class GameManager : MonoBehaviour
 
     public void Restart()
     {
+        if (IsSelling) EndSelling();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
         deadLineJudge.Reset();
         State = GameState.Playing;
         Scores.Reset();
+        if (Board != null)
+        {
+            Board.Reset();
+            OrdersChanged?.Invoke();
+        }
         StateChanged?.Invoke(State);
         Restarted?.Invoke();
     }
