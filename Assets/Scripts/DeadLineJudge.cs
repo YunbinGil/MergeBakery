@@ -7,7 +7,8 @@ using System.Collections.Generic;
 /// <remarks>
 /// 변형 규칙 자리 (docs/game-design.md, 아직 구현하지 않음):
 /// - 영업 모드: 게임오버 대신 하트 -1, 그 조각만 삭제. 조각마다 따로 시간을 재야 하므로 판 전체 타이머 대신 조각별 타이머로 바꾼다.
-/// - 하트를 잃은 직후 판정 유예, 반죽이 구워지는 순간의 spawnGraceTime 재적용.
+/// - 하트를 잃은 직후 판정 유예.
+/// 반죽이 구워지는 순간의 유예는 Piece.Bake가 SpawnTime을 다시 정해서 spawnGraceTime이 그대로 적용된다 (#10).
 /// </remarks>
 public class DeadLineJudge
 {

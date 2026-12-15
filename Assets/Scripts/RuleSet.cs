@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과, 특수 조각이 드롭 큐에 들어오는 확률·연속 방지 설정.
+/// 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과, 특수 조각이 드롭 큐에 들어오는 확률·연속 방지 설정,
+/// 규칙마다의 수치(주문 가중치·시간, 굽기 시간·발현 가중치 등).
 /// GameManager의 ruleSet이 비어 있으면 모든 규칙이 꺼진 것으로 본다 (기본 규칙만으로 한 판).
 /// 시작값은 docs/game-design.md의 "밸런스 초안". 모드별 규칙 세트 에셋은 모드 구성(#11)에서 만든다.
 /// </summary>
 /// <remarks>
 /// 여기서는 각 규칙의 켜기와 수치만 둔다. 판에서 하는 일은 휘핑크림 변신(GameManager·MergeRule),
-/// 손님 주문(OrderBoard), 굽기(#10)가 맡는다.
+/// 손님 주문(OrderBoard), 굽기(OvenBaker·Piece)가 맡는다.
 /// </remarks>
 [CreateAssetMenu(fileName = "RuleSet", menuName = "MergeDrop/Rule Set")]
 public class RuleSet : ScriptableObject
@@ -43,6 +44,16 @@ public class RuleSet : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float doughChance = 0.15f;
     [Tooltip("반죽이 연속으로 나올 수 있는 최대 개수. 다음 드롭은 반죽이 아니다")]
     [SerializeField, Min(1)] private int doughMaxStreak = 2;
+    [Tooltip("반죽이 구워지기까지 걸리는 시간(초)")]
+    [SerializeField, Min(0.1f)] private float bakeTime = 4f;
+    [Tooltip("구워질 때 나올 수 있는 가장 낮은 단계 (기본 3 = 쿠키)")]
+    [SerializeField, Min(0)] private int bakeMinTier = 3;
+    [Tooltip("bakeMinTier부터 단계별 발현 가중치. 길이가 발현 범위를 정한다 (기본 쿠키·도넛·머핀·파이)")]
+    [SerializeField] private int[] bakeTierWeights = { 35, 30, 22, 13 };
+    [Tooltip("굽기 전 반죽끼리 닿으면 즉시 되는 단계 (기본 6 = 파이). 점수는 이 단계의 score")]
+    [SerializeField, Min(0)] private int doughMergeTier = 6;
+    [Tooltip("구워지는 순간 반죽 크기에서 발현 단계 크기로 부푸는 시간(초)")]
+    [SerializeField, Min(0f)] private float bakeInflateDuration = 0.3f;
 
     public bool WhipCream => whipCream;
     public float WhipCreamChance => whipCreamChance;
@@ -60,4 +71,9 @@ public class RuleSet : ScriptableObject
     public bool OvenBaking => ovenBaking;
     public float DoughChance => doughChance;
     public int DoughMaxStreak => doughMaxStreak;
+    public float BakeTime => bakeTime;
+    public int BakeMinTier => bakeMinTier;
+    public IReadOnlyList<int> BakeTierWeights => bakeTierWeights;
+    public int DoughMergeTier => doughMergeTier;
+    public float BakeInflateDuration => bakeInflateDuration;
 }
