@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 원형 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
+/// 반죽이면 남은 굽기 시간을 갖고, 구워지면(Bake) 일반 조각이 되며 짧게 부푼다.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
@@ -14,9 +15,22 @@ public class Piece : MonoBehaviour
     public bool IsMerging { get; set; }
     public Rigidbody2D Body { get; private set; }
 
+    /// <summary>반죽의 전체 굽기 시간(초). 반죽이 아니면 0.</summary>
+    public float BakeDuration { get; private set; }
+    /// <summary>반죽이 구워지기까지 남은 시간(초). 반죽이 아니면 0.</summary>
+    public float BakeRemaining { get; private set; }
+    /// <summary>남은 굽기 시간 / 전체 굽기 시간 (1 → 0). 반죽이 아니면 0.</summary>
+    public float BakeRemainingRatio => BakeDuration > 0f ? Mathf.Clamp01(BakeRemaining / BakeDuration) : 0f;
+
     private GameManager game;
     private SpriteRenderer spriteRenderer;
     private Color baseColor;
+
+    // 구워질 때 부풀기: 시작·목표 스케일과 진행 시간. inflateDuration이 0이면 부풀지 않는 중.
+    private float inflateFromScale;
+    private float inflateToScale;
+    private float inflateElapsed;
+    private float inflateDuration;
 
     private void Awake()
     {
@@ -32,7 +46,67 @@ public class Piece : MonoBehaviour
         game = owner;
         SpawnTime = Time.time;
         IsMerging = false;
+        BakeDuration = 0f;
+        BakeRemaining = 0f;
+        inflateDuration = 0f;
         ApplySpec(config, spec);
+    }
+
+    /// <summary>반죽의 굽기 타이머를 시작한다. GameManager가 반죽을 만들 때 부른다.</summary>
+    public void StartBaking(float duration)
+    {
+        BakeDuration = Mathf.Max(0f, duration);
+        BakeRemaining = BakeDuration;
+    }
+
+    /// <summary>굽기 시간을 deltaTime만큼 진행한다. 다 구워졌으면 true (반죽일 때만).</summary>
+    public bool TickBake(float deltaTime)
+    {
+        if (Kind != PieceKind.Dough) return false;
+        BakeRemaining = Mathf.Max(0f, BakeRemaining - deltaTime);
+        return BakeRemaining <= 0f;
+    }
+
+    /// <summary>
+    /// 반죽이 구워져 tier 단계의 일반 조각이 된다. 크기·외형·질량이 그 단계를 따르고,
+    /// 반죽 크기에서 목표 크기로 inflateDuration 동안 부풀어 주변 조각을 밀어낸다.
+    /// 생성 시각을 지금으로 바꿔 경계선 판정 유예(spawnGraceTime)를 다시 받는다.
+    /// </summary>
+    public void Bake(PieceTierConfig config, int tier, float inflateTime)
+    {
+        float fromRadius = Radius;
+        ApplySpec(config, DropSpec.Normal(tier));
+        SpawnTime = Time.time;
+        BakeDuration = 0f;
+        BakeRemaining = 0f;
+
+        // 스프라이트가 바뀌어도 월드 지름 = 스케일 × 스프라이트 크기이므로, 반지름 비율로 시작 스케일을 정한다.
+        float toScale = transform.localScale.x;
+        if (inflateTime > 0f && Radius > 0f && !Mathf.Approximately(fromRadius, Radius))
+        {
+            inflateFromScale = toScale * fromRadius / Radius;
+            inflateToScale = toScale;
+            inflateElapsed = 0f;
+            inflateDuration = inflateTime;
+            transform.localScale = Vector3.one * inflateFromScale;
+        }
+        else inflateDuration = 0f;
+
+        // 굽는 동안 가만히 있던 조각은 잠들어 접촉 콜백이 오지 않는다. 깨워야 이미 닿아 있던
+        // 같은 단계 조각과 머지하고, 위에 얹힌 휘핑크림이 이 조각의 단계로 바뀐다.
+        Body.WakeUp();
+    }
+
+    private void Update()
+    {
+        if (inflateDuration <= 0f) return;
+        inflateElapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(inflateElapsed / inflateDuration);
+        // 끝에서 느려지게 (밀어내기가 튀지 않도록)
+        float eased = 1f - (1f - t) * (1f - t);
+        transform.localScale = Vector3.one * Mathf.Lerp(inflateFromScale, inflateToScale, eased);
+        Body.WakeUp();
+        if (t >= 1f) inflateDuration = 0f;
     }
 
     /// <summary>

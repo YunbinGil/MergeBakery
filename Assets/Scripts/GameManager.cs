@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
 /// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker,
-/// 손님 주문은 OrderBoard가 맡는다.
+/// 손님 주문은 OrderBoard, 반죽 굽기는 OvenBaker가 맡는다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -37,6 +37,8 @@ public class GameManager : MonoBehaviour
     private readonly DeadLineJudge deadLineJudge = new DeadLineJudge();
     private ScoreKeeper scoreKeeper;
     private OrderBoard orderBoard;
+    private OvenBaker ovenBaker;
+    private readonly List<Piece> bakedThisFrame = new List<Piece>();
     private readonly List<Piece> selected = new List<Piece>();
     private float timeScaleBeforeSelling = 1f;
 
@@ -67,6 +69,9 @@ public class GameManager : MonoBehaviour
             return orderBoard;
         }
     }
+
+    // 규칙 세트가 없어도 직접 만든 반죽이 구워지도록 항상 만든다 (값은 RuleSet 기본값).
+    private OvenBaker Oven => ovenBaker ??= new OvenBaker(config, ruleSet);
 
     public GameState State { get; private set; } = GameState.Playing;
     public bool IsPlaying => State == GameState.Playing;
@@ -134,6 +139,7 @@ public class GameManager : MonoBehaviour
     {
         var piece = Instantiate(piecePrefab, position, Quaternion.identity, pieceRoot);
         piece.Setup(this, config, spec);
+        if (spec.Kind == PieceKind.Dough) piece.StartBaking(Oven.BakeTime);
         pieces.Add(piece);
         return piece;
     }
@@ -151,7 +157,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        if (!MergeRule.TryGetResult(a, b, config, out int newTier)) return;
+        if (!MergeRule.TryGetResult(a, b, config, Oven.DoughMergeTier, out int newTier)) return;
 
         a.IsMerging = true;
         b.IsMerging = true;
@@ -283,11 +289,20 @@ public class GameManager : MonoBehaviour
         if (!IsPlaying) return;
 
         Board?.Tick(Time.deltaTime);
+        BakeDough();
 
         bool over = deadLineJudge.Tick(pieces, deadLine.position.y, Time.time, Time.deltaTime,
             spawnGraceTime, gameOverDelay);
         // 변형 규칙 자리: 영업 모드는 여기서 게임오버 대신 하트를 깎는다 (docs/game-design.md)
         if (over) EndGame();
+    }
+
+    // 다 구워진 반죽을 가중치로 뽑은 단계의 일반 조각으로 바꾼다. 경계선 판정보다 먼저 해서
+    // 구워지는 순간 받는 spawnGraceTime 유예가 같은 프레임의 판정에 바로 적용되게 한다.
+    private void BakeDough()
+    {
+        Oven.Tick(pieces, Time.deltaTime, bakedThisFrame);
+        foreach (var piece in bakedThisFrame) piece.Bake(config, Oven.PickTier(), Oven.InflateDuration);
     }
 
     private void EndGame()

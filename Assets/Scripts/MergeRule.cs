@@ -4,17 +4,25 @@
 /// <remarks>
 /// 휘핑크림(docs/game-design.md): 처음 닿은 조각(반죽·최고 단계·다른 휘핑크림 제외)과 같은 단계로 바뀐다.
 /// 바뀐 뒤에는 일반 조각이므로, 닿아 있는 조각과의 머지는 다음 접촉 콜백에서 TryGetResult가 판정한다.
-/// 변형 규칙 자리 (아직 구현하지 않음):
-/// - 오븐 굽기: 굽기 전 반죽은 일반 조각과 머지하지 않고, 반죽끼리는 즉시 파이가 된다.
+/// 오븐 굽기: 굽기 전 반죽(Kind == Dough)은 일반 조각·휘핑크림과 머지하지 않고, 반죽끼리는 즉시 doughMergeTier(파이)가 된다.
+/// 구워진 반죽은 일반 조각이므로 일반 규칙을 따른다.
 /// </remarks>
 public static class MergeRule
 {
-    /// <summary>a와 b가 머지되면 true와 결과 단계를 돌려준다.</summary>
-    public static bool TryGetResult(Piece a, Piece b, PieceTierConfig config, out int resultTier)
+    /// <summary>
+    /// a와 b가 머지되면 true와 결과 단계를 돌려준다. 굽기 전 반죽끼리는 doughMergeTier가 된다.
+    /// </summary>
+    public static bool TryGetResult(Piece a, Piece b, PieceTierConfig config, int doughMergeTier, out int resultTier)
     {
         resultTier = -1;
         if (a.IsMerging || b.IsMerging) return false;
-        // 특수 조각은 머지하지 않는다 (휘핑크림은 먼저 일반 조각으로 바뀐다. 반죽은 오븐 굽기 #10).
+        // 반죽끼리는 굽기를 기다리지 않고 즉시 파이가 된다.
+        if (a.Kind == PieceKind.Dough && b.Kind == PieceKind.Dough)
+        {
+            resultTier = doughMergeTier;
+            return true;
+        }
+        // 그 밖의 특수 조각은 머지하지 않는다 (휘핑크림은 먼저 일반 조각으로 바뀐다. 반죽은 구워진 뒤 일반 조각이 된다).
         if (a.Kind != PieceKind.Normal || b.Kind != PieceKind.Normal) return false;
         // 같은 단계끼리만, 최고 단계는 더 합쳐지지 않는다.
         if (a.Tier != b.Tier || a.Tier >= config.MaxTier) return false;
