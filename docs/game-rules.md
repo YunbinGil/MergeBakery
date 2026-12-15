@@ -18,7 +18,7 @@
 
 ## 규칙
 
-- 드롭되는 조각은 하위 `droppableTierCount`개 단계 중 무작위. 다음 조각은 오른쪽 `NEXT`에 표시.
+- 드롭되는 조각은 하위 `droppableTierCount`개 단계 중 무작위. 다음 조각은 오른쪽 `NEXT`에 표시하고, 미리보기 아래에 품목 이름(`name`, 특수 조각은 특수 조각 이름)을 띄운다. 현재 조각(드롭 위치 미리보기)에는 이름을 띄우지 않는다.
 - 규칙 세트(`RuleSet`)에서 휘핑크림·오븐 굽기를 켜면 일반 조각 대신 특수 조각(휘핑크림·반죽)이 확률적으로 드롭 큐에 들어오고 NEXT에도 보인다. 규칙 세트가 비어 있으면 모든 변형 규칙이 꺼진 위 규칙 그대로다.
   - 휘핑크림: 확률 `whipCreamChance`, 직전 휘핑크림 뒤 `whipCreamMinGap`번 드롭 동안 나오지 않는다. 크기는 `whipCreamSizeTier` 단계(마카롱)와 같다.
   - 반죽: 확률 `doughChance`, 최대 `doughMaxStreak`개 연속. 크기는 드롭 가능 최대 단계(쿠키)와 같다.
@@ -40,6 +40,7 @@
 | 단계별 이름(`name`)·크기(`radius`)·스프라이트(`sprite`)·색(`tint`)·점수(`score`), 드롭 가능 단계 수 | `Assets/Settings/PieceTierConfig.asset` (`PieceTierConfig`) — 단계 데이터는 여기 한곳에만 있다 |
 | 게임오버 대기 시간, 판정 유예 시간 | 씬 `Game` 오브젝트의 `GameManager` |
 | 드롭 높이·좌우 범위·쿨다운 | 씬 `Game` 오브젝트의 `Dropper` |
+| NEXT 품목 이름의 미리보기 아래 거리 | 씬 `Game` 오브젝트의 `Hud` (`다음 조각 품목 이름` 항목). 글자 크기·색은 `HUD/NextName` 오브젝트 |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
 | 한 판에 켤 변형 규칙, 특수 조각 확률·연속 방지 | `RuleSet` 에셋 (Create > MergeDrop > Rule Set)을 씬 `Game` 오브젝트 `GameManager`의 `Rule Set`에 연결. 비우면 모두 꺼짐 |
@@ -51,7 +52,7 @@
 
 - `radius`가 원 충돌체와 스프라이트의 월드 크기를 정한다. 스프라이트는 지름이 `2 × radius`가 되도록 균일하게 스케일된다.
 - `sprite`는 원형 스프라이트여야 한다. 지금은 모든 단계가 2D Sprite 패키지의 기본 `Circle`이고, `tint`로 단계를 구분한다. 최종 아트를 넣으면 `tint`를 흰색으로 둔다.
-- `name`은 품목 이름이다. 인스펙터 배열 항목 이름으로 보인다 (화면에는 아직 표시하지 않는다).
+- `name`은 품목 이름이다. 인스펙터 배열 항목 이름으로 보이고, 화면에서는 NEXT 미리보기 아래에 표시된다.
 - 에셋을 베이커리 9단계로 다시 맞추려면 `unity command script eval --file AgentScripts/ApplyBakeryLadder.cs` (Edit Mode). 단계 0~8의 값은 두고 그 위 단계를 지운 뒤, 이름과 드롭 가능 단계 수 4를 넣는다.
 - 비어 있는 `sprite`를 기본 원으로 채우려면 `unity command script eval --file AgentScripts/AssignTierSprites.cs` (Edit Mode).
 - 특수 조각 외형(이름·기본 원·색)과 휘핑크림 크기 단계 2를 다시 넣으려면 `unity command script eval --file AgentScripts/AssignSpecialPieceLooks.cs` (Edit Mode).
@@ -72,4 +73,10 @@ unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.Al
 
 ```
 unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.AddDeadLineGauge
+```
+
+NEXT 품목 이름만 (다시) 만들려면:
+
+```
+unity command script run --file AgentScripts/BuildScene.cs --entry BuildScene.AddNextName
 ```

@@ -7,7 +7,7 @@
 | 역할 | 타입 | 종류 | 하는 일 |
 |---|---|---|---|
 | 단계 데이터 | `PieceTierConfig` | ScriptableObject | 단계별 `name`·`radius`·`sprite`·`tint`·`score`, 드롭 가능 단계 수, 특수 조각 외형과 크기 단계. 외형·크기·이름(`ApplyLook`, `RadiusOf`, `NameOf`) |
-| 드롭 입력 | `Dropper` | MonoBehaviour | 조준·드롭 입력, 쿨다운, 드롭 자리 막힘 검사, 현재·다음 조각 미리보기 |
+| 드롭 입력 | `Dropper` | MonoBehaviour | 조준·드롭 입력, 쿨다운, 드롭 자리 막힘 검사, 현재·다음 조각 미리보기. 다음 조각이 바뀌면 `NextChanged` 이벤트 |
 | 규칙 세트 | `RuleSet` | ScriptableObject | 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과 특수 조각 드롭 확률·연속 방지 설정. `GameManager.Rules` |
 | 조각 정의 | `PieceKind`, `DropSpec` | enum, 구조체 | 조각 종류(일반·휘핑크림·반죽) + 단계 (특수 조각은 단계 -1) |
 | 드롭 조각 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 조각(`DropSpec`)을 규칙 세트에 따라 고른다. 연속 방지 기록을 가진다 |
@@ -16,7 +16,7 @@
 | 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지, 점수 누적과 변경 알림 |
 | 게임오버 판정 | `DeadLineJudge` | 일반 클래스 (`GameManager`가 소유) | 경계선 위에 머문 시간을 재서 게임오버인지 판정. 진행 상황(`Status`, `Progress`)을 읽기 전용으로 내보냄 |
 | 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작 |
-| 화면 | `Hud` | MonoBehaviour | 점수, NEXT 라벨, 게임오버 패널, 경계선 게이지 |
+| 화면 | `Hud` | MonoBehaviour | 점수, NEXT 라벨과 품목 이름, 게임오버 패널, 경계선 게이지 |
 
 - 일반 클래스로 둔 역할은 씬·프리팹에 컴포넌트를 추가하지 않는다. 인스펙터에서 고치는 값(`spawnGraceTime`, `gameOverDelay`, 드롭 범위·쿨다운)은 지금처럼 `GameManager`·`Dropper`에 있고, 판정 때 넘겨준다.
 - `MergeRule`·`DeadLineJudge`는 판정만 한다. 조각을 만들고 지우거나 상태를 바꾸는 일은 `GameManager`가 한다.
@@ -29,6 +29,7 @@ Dropper ──(DropPicker.Pick: GameManager.Rules에 따라 DropSpec)──▶ G
 Piece 충돌 ──▶ GameManager.RequestMerge ──(MergeRule)──▶ 두 조각 삭제 + 결과 조각 생성 ──▶ ScoreKeeper.AddMergeScore
 GameManager.Update ──(DeadLineJudge.Tick)──▶ EndGame
 Hud.LateUpdate ──(GameManager.DeadLineStatus·DeadLineProgress)──▶ 경계선 게이지
+Dropper.NextChanged (드롭·재시작·처음 채울 때) ──▶ Hud: NEXT 품목 이름 글자 (매 프레임 읽지 않음, 위치만 LateUpdate에서 미리보기에 맞춤)
 Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeeper 초기화, Restarted ──▶ Dropper 큐·DropPicker 연속 방지 초기화
 ```
 

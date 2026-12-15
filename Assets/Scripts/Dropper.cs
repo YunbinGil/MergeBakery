@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,11 @@ public class Dropper : MonoBehaviour
     public int CurrentTier => current.Tier;
     /// <summary>다음 조각의 단계. 특수 조각이면 -1.</summary>
     public int NextTier => next.Tier;
+    /// <summary>현재·다음 조각이 한 번이라도 채워졌으면 true (Start 이후).</summary>
+    public bool IsQueueReady { get; private set; }
+
+    /// <summary>다음 조각이 바뀌었을 때 (드롭, 재시작, 처음 채울 때). 인자는 새 다음 조각.</summary>
+    public event Action<DropSpec> NextChanged;
 
     private void Awake()
     {
@@ -116,6 +122,7 @@ public class Dropper : MonoBehaviour
         current = picker.Pick();
         next = picker.Pick();
         readyTime = 0f;
+        IsQueueReady = true;
         RefreshPreviews();
     }
 
@@ -123,5 +130,6 @@ public class Dropper : MonoBehaviour
     {
         game.Config.ApplyLook(currentPreview, current);
         game.Config.ApplyLook(nextPreview, next);
+        NextChanged?.Invoke(next);
     }
 }
