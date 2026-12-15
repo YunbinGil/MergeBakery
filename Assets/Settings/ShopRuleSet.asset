@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RuleSet
   modeName: "\uC601\uC5C5"
   whipCream: 1
-  whipCreamChance: 0.06
+  whipCreamChance: 0.3
   whipCreamMinGap: 8
   customerOrders: 1
   orderSlotCount: 3
@@ -24,8 +24,8 @@ MonoBehaviour:
   orderBaseTime: 40
   orderTimePerTier: 10
   orderBonusMultiplier: 2
-  ovenBaking: 0
-  doughChance: 0.15
+  ovenBaking: 1
+  doughChance: 0.35
   doughMaxStreak: 2
   bakeTime: 4
   bakeMinTier: 3
