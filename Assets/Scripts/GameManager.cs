@@ -12,6 +12,8 @@ public class GameManager : MonoBehaviour
     public enum GameState { Playing, GameOver }
 
     [SerializeField] private PieceTierConfig config;
+    [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙")]
+    [SerializeField] private RuleSet ruleSet;
     [SerializeField] private Piece piecePrefab;
     [SerializeField] private Transform pieceRoot;
     [SerializeField] private Transform deadLine;
@@ -45,6 +47,8 @@ public class GameManager : MonoBehaviour
     public bool IsPlaying => State == GameState.Playing;
     public int Score => Scores.Score;
     public PieceTierConfig Config => config;
+    /// <summary>이 판의 변형 규칙. null이면 모든 규칙이 꺼져 있다.</summary>
+    public RuleSet Rules => ruleSet;
     public IReadOnlyList<Piece> Pieces => pieces;
     /// <summary>경계선 판정 상태 (선 위 조각 없음 / 유예 중인 조각만 / 시간 쌓는 중).</summary>
     public DeadLineJudge.LineStatus DeadLineStatus => deadLineJudge.Status;
@@ -79,10 +83,12 @@ public class GameManager : MonoBehaviour
         if (State == GameState.GameOver) Restart();
     }
 
-    public Piece SpawnPiece(int tier, Vector2 position)
+    public Piece SpawnPiece(int tier, Vector2 position) => SpawnPiece(DropSpec.Normal(tier), position);
+
+    public Piece SpawnPiece(DropSpec spec, Vector2 position)
     {
         var piece = Instantiate(piecePrefab, position, Quaternion.identity, pieceRoot);
-        piece.Setup(this, config, tier);
+        piece.Setup(this, config, spec);
         pieces.Add(piece);
         return piece;
     }

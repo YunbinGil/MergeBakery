@@ -13,6 +13,8 @@ public static class MergeRule
     {
         resultTier = -1;
         if (a.IsMerging || b.IsMerging) return false;
+        // 특수 조각은 각 변형 규칙(휘핑크림 #8, 오븐 굽기 #10)이 구현될 때까지 머지하지 않는다.
+        if (a.Kind != PieceKind.Normal || b.Kind != PieceKind.Normal) return false;
         // 같은 단계끼리만, 최고 단계는 더 합쳐지지 않는다.
         if (a.Tier != b.Tier || a.Tier >= config.MaxTier) return false;
 

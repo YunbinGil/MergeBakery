@@ -19,6 +19,10 @@
 ## 규칙
 
 - 드롭되는 조각은 하위 `droppableTierCount`개 단계 중 무작위. 다음 조각은 오른쪽 `NEXT`에 표시.
+- 규칙 세트(`RuleSet`)에서 휘핑크림·오븐 굽기를 켜면 일반 조각 대신 특수 조각(휘핑크림·반죽)이 확률적으로 드롭 큐에 들어오고 NEXT에도 보인다. 규칙 세트가 비어 있으면 모든 변형 규칙이 꺼진 위 규칙 그대로다.
+  - 휘핑크림: 확률 `whipCreamChance`, 직전 휘핑크림 뒤 `whipCreamMinGap`번 드롭 동안 나오지 않는다. 크기는 `whipCreamSizeTier` 단계(마카롱)와 같다.
+  - 반죽: 확률 `doughChance`, 최대 `doughMaxStreak`개 연속. 크기는 드롭 가능 최대 단계(쿠키)와 같다.
+  - 특수 조각이 판에서 하는 일(휘핑크림 변신, 굽기)은 아직 없다. 지금은 어떤 조각과도 머지하지 않는다.
 - 같은 단계 두 조각이 닿으면 두 중심의 중간에 한 단계 위 조각 하나가 생긴다. 두 조각의 평균 속도를 이어받는다.
 - 최고 단계끼리는 합쳐지지 않는다.
 - 머지로 만들어진 단계의 `score`만큼 점수를 얻는다.
@@ -38,6 +42,8 @@
 | 드롭 높이·좌우 범위·쿨다운 | 씬 `Game` 오브젝트의 `Dropper` |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
+| 한 판에 켤 변형 규칙, 특수 조각 확률·연속 방지 | `RuleSet` 에셋 (Create > MergeDrop > Rule Set)을 씬 `Game` 오브젝트 `GameManager`의 `Rule Set`에 연결. 비우면 모두 꺼짐 |
+| 특수 조각 이름·스프라이트·색, 휘핑크림 크기 단계 | `Assets/Settings/PieceTierConfig.asset`의 `특수 조각` 항목 |
 
 단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.
 배열 0번이 가장 작은 단계, 마지막이 최고 단계다.
@@ -48,6 +54,7 @@
 - `name`은 품목 이름이다. 인스펙터 배열 항목 이름으로 보인다 (화면에는 아직 표시하지 않는다).
 - 에셋을 베이커리 9단계로 다시 맞추려면 `unity command script eval --file AgentScripts/ApplyBakeryLadder.cs` (Edit Mode). 단계 0~8의 값은 두고 그 위 단계를 지운 뒤, 이름과 드롭 가능 단계 수 4를 넣는다.
 - 비어 있는 `sprite`를 기본 원으로 채우려면 `unity command script eval --file AgentScripts/AssignTierSprites.cs` (Edit Mode).
+- 특수 조각 외형(이름·기본 원·색)과 휘핑크림 크기 단계 2를 다시 넣으려면 `unity command script eval --file AgentScripts/AssignSpecialPieceLooks.cs` (Edit Mode).
 
 코드에서 각 규칙을 맡는 곳은 [code-structure.md](code-structure.md)에 있다.
 
