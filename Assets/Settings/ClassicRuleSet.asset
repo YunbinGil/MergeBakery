@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fe56d9b26a45144f9d4f48996cea8ff, type: 3}
+  m_Name: ClassicRuleSet
+  m_EditorClassIdentifier: Assembly-CSharp::RuleSet
+  modeName: "\uD074\uB798\uC2DD"
+  whipCream: 0
+  whipCreamChance: 0.06
+  whipCreamMinGap: 8
+  customerOrders: 0
+  orderSlotCount: 3
+  orderMinTier: 4
+  orderTierWeights: 0d000000160000001e00000023000000
+  orderItemCountWeights: 010000000100000001000000
+  orderBaseTime: 40
+  orderTimePerTier: 10
+  orderBonusMultiplier: 2
+  ovenBaking: 1
+  doughChance: 0.15
+  doughMaxStreak: 2
+  bakeTime: 4
+  bakeMinTier: 3
+  bakeTierWeights: 230000001e000000160000000d000000
+  doughMergeTier: 6
+  bakeInflateDuration: 0.3

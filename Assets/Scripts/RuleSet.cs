@@ -5,7 +5,9 @@ using UnityEngine;
 /// 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과, 특수 조각이 드롭 큐에 들어오는 확률·연속 방지 설정,
 /// 규칙마다의 수치(주문 가중치·시간, 굽기 시간·발현 가중치 등).
 /// GameManager의 ruleSet이 비어 있으면 모든 규칙이 꺼진 것으로 본다 (기본 규칙만으로 한 판).
-/// 시작값은 docs/game-design.md의 "밸런스 초안". 모드별 규칙 세트 에셋은 모드 구성(#11)에서 만든다.
+/// 시작값은 docs/game-design.md의 "밸런스 초안".
+/// 모드마다 에셋이 하나씩 있다: ClassicRuleSet(오븐 굽기), ShopRuleSet(휘핑크림·손님 주문). 시작 화면(ModeSelectView)에서
+/// 고른 에셋이 GameManager.StartGame으로 들어간다.
 /// </summary>
 /// <remarks>
 /// 여기서는 각 규칙의 켜기와 수치만 둔다. 판에서 하는 일은 휘핑크림 변신(GameManager·MergeRule),
@@ -14,6 +16,10 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "RuleSet", menuName = "MergeDrop/Rule Set")]
 public class RuleSet : ScriptableObject
 {
+    [Header("모드")]
+    [Tooltip("시작 화면 버튼에 보이는 모드 이름")]
+    [SerializeField] private string modeName = "";
+
     [Header("휘핑크림 (와일드카드)")]
     [SerializeField] private bool whipCream;
     [Tooltip("드롭 하나가 휘핑크림일 확률")]
@@ -54,6 +60,9 @@ public class RuleSet : ScriptableObject
     [SerializeField, Min(0)] private int doughMergeTier = 6;
     [Tooltip("구워지는 순간 반죽 크기에서 발현 단계 크기로 부푸는 시간(초)")]
     [SerializeField, Min(0f)] private float bakeInflateDuration = 0.3f;
+
+    /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
+    public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
 
     public bool WhipCream => whipCream;
     public float WhipCreamChance => whipCreamChance;

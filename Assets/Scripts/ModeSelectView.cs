@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 시작 화면: 모드 버튼(클래식·영업)을 보여 주고, 누르면 그 모드의 규칙 세트로 한 판을 시작한다.
+/// GameManager가 Ready(모드 선택 대기)일 때만 보인다.
+/// </summary>
+/// <remarks>
+/// 버튼 글자는 규칙 세트의 모드 이름과 켜진 변형 규칙으로 채운다. 타이틀·전환 효과·모드 선택으로 돌아가기는 화면 흐름(#20)에서 한다.
+/// </remarks>
+public class ModeSelectView : MonoBehaviour
+{
+    [Serializable]
+    private struct ModeButton
+    {
+        public RuleSet rules;
+        public Button button;
+        public Text label;
+    }
+
+    [SerializeField] private GameManager game;
+    [Tooltip("시작 화면 전체. Ready일 때만 켠다")]
+    [SerializeField] private GameObject panel;
+    [SerializeField] private ModeButton[] modes;
+
+    private void Awake()
+    {
+        foreach (var mode in modes)
+        {
+            var rules = mode.rules;
+            mode.button.onClick.AddListener(() => game.StartGame(rules));
+            mode.label.text = $"{rules.ModeName}\n<size={mode.label.fontSize * 3 / 5}>{DescribeRules(rules)}</size>";
+        }
+    }
+
+    private void OnEnable()
+    {
+        game.StateChanged += OnStateChanged;
+        OnStateChanged(game.State);
+    }
+
+    private void OnDisable() => game.StateChanged -= OnStateChanged;
+
+    private void OnStateChanged(GameManager.GameState state)
+    {
+        bool on = state == GameManager.GameState.Ready;
+        if (panel.activeSelf != on) panel.SetActive(on);
+    }
+
+    private static string DescribeRules(RuleSet rules)
+    {
+        var names = new List<string>();
+        if (rules.WhipCream) names.Add("휘핑크림");
+        if (rules.CustomerOrders) names.Add("손님 주문");
+        if (rules.OvenBaking) names.Add("오븐 굽기");
+        return names.Count > 0 ? string.Join(" · ", names) : "기본 규칙";
+    }
+}
