@@ -33,7 +33,7 @@
 
 | 항목 | 위치 |
 |---|---|
-| 단계별 크기(`radius`)·스프라이트(`sprite`)·색(`tint`)·점수(`score`), 드롭 가능 단계 수 | `Assets/Settings/PieceTierConfig.asset` (`PieceTierConfig`) — 단계 데이터는 여기 한곳에만 있다 |
+| 단계별 이름(`name`)·크기(`radius`)·스프라이트(`sprite`)·색(`tint`)·점수(`score`), 드롭 가능 단계 수 | `Assets/Settings/PieceTierConfig.asset` (`PieceTierConfig`) — 단계 데이터는 여기 한곳에만 있다 |
 | 게임오버 대기 시간, 판정 유예 시간 | 씬 `Game` 오브젝트의 `GameManager` |
 | 드롭 높이·좌우 범위·쿨다운 | 씬 `Game` 오브젝트의 `Dropper` |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
@@ -41,9 +41,12 @@
 
 단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.
 배열 0번이 가장 작은 단계, 마지막이 최고 단계다.
+지금은 베이커리 9단계(스프링클 ~ 웨딩케이크, 품목과 순서는 [game-design.md](game-design.md))이고 드롭 가능 단계 수는 4(스프링클 ~ 쿠키)다.
 
 - `radius`가 원 충돌체와 스프라이트의 월드 크기를 정한다. 스프라이트는 지름이 `2 × radius`가 되도록 균일하게 스케일된다.
 - `sprite`는 원형 스프라이트여야 한다. 지금은 모든 단계가 2D Sprite 패키지의 기본 `Circle`이고, `tint`로 단계를 구분한다. 최종 아트를 넣으면 `tint`를 흰색으로 둔다.
+- `name`은 품목 이름이다. 인스펙터 배열 항목 이름으로 보인다 (화면에는 아직 표시하지 않는다).
+- 에셋을 베이커리 9단계로 다시 맞추려면 `unity command script eval --file AgentScripts/ApplyBakeryLadder.cs` (Edit Mode). 단계 0~8의 값은 두고 그 위 단계를 지운 뒤, 이름과 드롭 가능 단계 수 4를 넣는다.
 - 비어 있는 `sprite`를 기본 원으로 채우려면 `unity command script eval --file AgentScripts/AssignTierSprites.cs` (Edit Mode).
 
 코드에서 각 규칙을 맡는 곳은 [code-structure.md](code-structure.md)에 있다.
