@@ -59,3 +59,12 @@ MonoBehaviour:
     tint: {r: 0.75, g: 0.4, b: 0.85, a: 1}
     score: 45
   droppableTierCount: 4
+  whipCream:
+    name: "\uD718\uD551\uD06C\uB9BC"
+    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  whipCreamSizeTier: 2
+  dough:
+    name: "\uBC18\uC8FD"
+    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+    tint: {r: 0.96, g: 0.88, b: 0.7, a: 1}

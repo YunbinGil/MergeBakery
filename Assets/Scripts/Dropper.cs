@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 포인터 좌우 위치로 드롭 위치를 옮기고, 드롭 입력에 조각을 떨어뜨린다. 다음 조각을 미리 보여 준다.
-/// 어떤 단계가 나올지는 DropPicker가 정한다.
+/// 어떤 조각(종류 + 단계)이 나올지는 DropPicker가 GameManager의 규칙 세트에 따라 정한다.
 /// </summary>
 public class Dropper : MonoBehaviour
 {
@@ -20,18 +20,22 @@ public class Dropper : MonoBehaviour
     [SerializeField] private float dropY = 4.3f;
     [SerializeField] private float cooldown = 0.5f;
 
-    private int currentTier;
-    private int nextTier;
+    private DropSpec current;
+    private DropSpec next;
     private float readyTime;
     private float aimX;
     private DropPicker picker;
 
-    public int CurrentTier => currentTier;
-    public int NextTier => nextTier;
+    public DropSpec Current => current;
+    public DropSpec Next => next;
+    /// <summary>현재 조각의 단계. 특수 조각이면 -1.</summary>
+    public int CurrentTier => current.Tier;
+    /// <summary>다음 조각의 단계. 특수 조각이면 -1.</summary>
+    public int NextTier => next.Tier;
 
     private void Awake()
     {
-        picker = new DropPicker(game.Config);
+        picker = new DropPicker(game.Config, game.Rules);
     }
 
     private void OnEnable()
@@ -59,9 +63,9 @@ public class Dropper : MonoBehaviour
     {
         aimX = ReadAimX();
 
-        float x = ClampX(aimX, currentTier);
+        float x = ClampX(aimX, current);
         currentPreview.transform.position = new Vector3(x, dropY, 0f);
-        currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, currentTier);
+        currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, current);
     }
 
     // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
@@ -78,21 +82,21 @@ public class Dropper : MonoBehaviour
     {
         if (!game.IsPlaying || Time.time < readyTime) return false;
 
-        float x = ClampX(worldX, currentTier);
-        if (IsSpawnBlocked(x, currentTier)) return false;
+        float x = ClampX(worldX, current);
+        if (IsSpawnBlocked(x, current)) return false;
 
-        game.SpawnPiece(currentTier, new Vector2(x, dropY));
-        currentTier = nextTier;
-        nextTier = picker.Pick();
+        game.SpawnPiece(current, new Vector2(x, dropY));
+        current = next;
+        next = picker.Pick();
         readyTime = Time.time + cooldown;
         RefreshPreviews();
         return true;
     }
 
     /// <summary>드롭 자리에 이미 조각이 있으면 true. 겹친 채로 생기면 서로 튕겨 나간다.</summary>
-    private bool IsSpawnBlocked(float x, int tier)
+    private bool IsSpawnBlocked(float x, DropSpec spec)
     {
-        float r = game.Config.Get(tier).radius;
+        float r = game.Config.RadiusOf(spec);
         foreach (var hit in Physics2D.OverlapCircleAll(new Vector2(x, dropY), r))
         {
             if (hit.TryGetComponent(out Piece _)) return true;
@@ -100,23 +104,24 @@ public class Dropper : MonoBehaviour
         return false;
     }
 
-    private float ClampX(float x, int tier)
+    private float ClampX(float x, DropSpec spec)
     {
-        float r = game.Config.Get(tier).radius;
+        float r = game.Config.RadiusOf(spec);
         return Mathf.Clamp(x, minX + r, maxX - r);
     }
 
     private void ResetQueue()
     {
-        currentTier = picker.Pick();
-        nextTier = picker.Pick();
+        picker.Reset();
+        current = picker.Pick();
+        next = picker.Pick();
         readyTime = 0f;
         RefreshPreviews();
     }
 
     private void RefreshPreviews()
     {
-        game.Config.ApplyLook(currentPreview, currentTier);
-        game.Config.ApplyLook(nextPreview, nextTier);
+        game.Config.ApplyLook(currentPreview, current);
+        game.Config.ApplyLook(nextPreview, next);
     }
 }

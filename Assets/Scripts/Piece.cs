@@ -1,11 +1,13 @@
 using UnityEngine;
 
 /// <summary>
-/// 원형 조각 하나. 같은 단계 조각과 닿으면 GameManager에 머지를 요청한다.
+/// 원형 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
 {
+    public PieceKind Kind { get; private set; }
+    /// <summary>일반 조각의 단계. 특수 조각이면 -1.</summary>
     public int Tier { get; private set; }
     public float Radius { get; private set; }
     public float SpawnTime { get; private set; }
@@ -19,16 +21,20 @@ public class Piece : MonoBehaviour
         Body = GetComponent<Rigidbody2D>();
     }
 
-    public void Setup(GameManager owner, PieceTierConfig config, int tier)
+    public void Setup(GameManager owner, PieceTierConfig config, int tier) =>
+        Setup(owner, config, DropSpec.Normal(tier));
+
+    public void Setup(GameManager owner, PieceTierConfig config, DropSpec spec)
     {
         game = owner;
-        Tier = tier;
-        Radius = config.Get(tier).radius;
+        Kind = spec.Kind;
+        Tier = spec.Tier;
+        Radius = config.RadiusOf(spec);
         SpawnTime = Time.time;
         IsMerging = false;
 
         var sr = GetComponent<SpriteRenderer>();
-        config.ApplyLook(sr, tier);
+        config.ApplyLook(sr, spec);
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
         GetComponent<CircleCollider2D>().radius = sr.sprite.bounds.extents.x;
         Body.mass = Radius * Radius * 4f;
