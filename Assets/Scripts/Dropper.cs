@@ -26,6 +26,7 @@ public class Dropper : MonoBehaviour
     private float readyTime;
     private float aimX;
     private DropPicker picker;
+    private RuleSet pickerRules;
 
     public DropSpec Current => current;
     public DropSpec Next => next;
@@ -41,7 +42,13 @@ public class Dropper : MonoBehaviour
 
     private void Awake()
     {
-        picker = new DropPicker(game.Config, game.Rules);
+        CreatePicker();
+    }
+
+    private void CreatePicker()
+    {
+        pickerRules = game.Rules;
+        picker = new DropPicker(game.Config, pickerRules);
     }
 
     private void OnEnable()
@@ -72,6 +79,8 @@ public class Dropper : MonoBehaviour
         float x = ClampX(aimX, current);
         currentPreview.transform.position = new Vector3(x, dropY, 0f);
         currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, current);
+        // 모드를 고르기 전에는 다음 조각을 보여 주지 않는다 (모드를 고르면 그 규칙으로 큐를 다시 채운다).
+        nextPreview.enabled = game.State != GameManager.GameState.Ready;
     }
 
     // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
@@ -121,8 +130,10 @@ public class Dropper : MonoBehaviour
         return Mathf.Clamp(x, minX + r, maxX - r);
     }
 
+    // 재시작마다 부른다. 모드를 골라 규칙 세트가 바뀌었으면 그 규칙으로 뽑는 DropPicker를 새로 만든다.
     private void ResetQueue()
     {
+        if (pickerRules != game.Rules) CreatePicker();
         picker.Reset();
         current = picker.Pick();
         next = picker.Pick();

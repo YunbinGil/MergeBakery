@@ -7,14 +7,18 @@ using UnityEngine.InputSystem;
 /// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
 /// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker,
 /// 손님 주문은 OrderBoard, 반죽 굽기는 OvenBaker가 맡는다.
+/// 실행하면 Ready 상태로 모드 선택을 기다리고, StartGame(모드의 규칙 세트)으로 한 판을 시작한다. 재시작은 같은 규칙 세트로 한다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    /// <summary>Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.</summary>
-    public enum GameState { Playing, Selling, GameOver }
+    /// <summary>
+    /// Ready: 시작 화면에서 모드 선택을 기다리는 중. 드롭·머지·판정·굽기·주문 시간이 쉰다.
+    /// Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.
+    /// </summary>
+    public enum GameState { Ready, Playing, Selling, GameOver }
 
     [SerializeField] private PieceTierConfig config;
-    [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙")]
+    [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙. 모드를 고르면 그 모드의 규칙 세트로 바뀐다")]
     [SerializeField] private RuleSet ruleSet;
     [SerializeField] private Piece piecePrefab;
     [SerializeField] private Transform pieceRoot;
@@ -73,7 +77,7 @@ public class GameManager : MonoBehaviour
     // 규칙 세트가 없어도 직접 만든 반죽이 구워지도록 항상 만든다 (값은 RuleSet 기본값).
     private OvenBaker Oven => ovenBaker ??= new OvenBaker(config, ruleSet);
 
-    public GameState State { get; private set; } = GameState.Playing;
+    public GameState State { get; private set; } = GameState.Ready;
     public bool IsPlaying => State == GameState.Playing;
     public int Score => Scores.Score;
     public PieceTierConfig Config => config;
@@ -85,8 +89,8 @@ public class GameManager : MonoBehaviour
     /// <summary>경계선 위에 머문 시간 / gameOverDelay (0~1).</summary>
     public float DeadLineProgress => deadLineJudge.Progress;
     public Transform DeadLine => deadLine;
-    /// <summary>이 판에 손님 주문 규칙이 켜져 있는지.</summary>
-    public bool OrdersEnabled => ruleSet != null && ruleSet.CustomerOrders;
+    /// <summary>이 판에 손님 주문 규칙이 켜져 있는지. 모드 선택 전(Ready)에는 꺼져 있다.</summary>
+    public bool OrdersEnabled => State != GameState.Ready && ruleSet != null && ruleSet.CustomerOrders;
     /// <summary>슬롯 순서(화면 위 카드부터)의 주문 목록. 손님 주문이 꺼져 있으면 비어 있다.</summary>
     public IReadOnlyList<CustomerOrder> Orders => Board != null ? Board.Orders : Array.Empty<CustomerOrder>();
     public bool IsSelling => State == GameState.Selling;
@@ -126,6 +130,20 @@ public class GameManager : MonoBehaviour
     {
         Scores.Notify();
         StateChanged?.Invoke(State);
+    }
+
+    /// <summary>
+    /// 모드의 규칙 세트로 새 판을 시작한다 (시작 화면에서 모드를 골랐을 때). 이후 재시작(R)은 같은 규칙 세트를 쓴다.
+    /// </summary>
+    public void StartGame(RuleSet rules)
+    {
+        if (IsSelling) EndSelling();
+        // 손님 주문·굽기는 처음 쓸 때 그때의 규칙 세트로 만들어 두므로, 규칙 세트가 바뀌면 버리고 새로 만든다.
+        if (orderBoard != null) orderBoard.Failed -= OnOrderFailed;
+        orderBoard = null;
+        ovenBaker = null;
+        ruleSet = rules;
+        Restart();
     }
 
     private void OnRestartPerformed(InputAction.CallbackContext _)
@@ -312,6 +330,7 @@ public class GameManager : MonoBehaviour
         StateChanged?.Invoke(State);
     }
 
+    /// <summary>지금 규칙 세트(모드)를 그대로 두고 새 판을 시작한다.</summary>
     public void Restart()
     {
         if (IsSelling) EndSelling();

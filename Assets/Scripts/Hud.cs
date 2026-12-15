@@ -98,6 +98,12 @@ public class Hud : MonoBehaviour
 
     private void OnNextChanged(DropSpec next) => nextNameText.text = game.Config.NameOf(next);
 
-    private void OnStateChanged(GameManager.GameState state) =>
+    private void OnStateChanged(GameManager.GameState state)
+    {
         gameOverPanel.SetActive(state == GameManager.GameState.GameOver);
+        // 모드를 고르기 전(시작 화면)에는 NEXT 라벨·품목 이름을 숨긴다.
+        bool started = state != GameManager.GameState.Ready;
+        nextLabel.enabled = started;
+        nextNameText.enabled = started;
+    }
 }
