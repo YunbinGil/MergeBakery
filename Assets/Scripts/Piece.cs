@@ -27,11 +27,22 @@ public class Piece : MonoBehaviour
     public void Setup(GameManager owner, PieceTierConfig config, DropSpec spec)
     {
         game = owner;
+        SpawnTime = Time.time;
+        IsMerging = false;
+        ApplySpec(config, spec);
+    }
+
+    /// <summary>
+    /// 휘핑크림이 처음 닿은 조각과 같은 단계의 일반 조각이 된다. 크기·외형·질량이 그 단계를 따른다.
+    /// 생성 시각은 그대로 둔다 (경계선 판정 유예를 새로 주지 않는다).
+    /// </summary>
+    public void BecomeTier(PieceTierConfig config, int tier) => ApplySpec(config, DropSpec.Normal(tier));
+
+    private void ApplySpec(PieceTierConfig config, DropSpec spec)
+    {
         Kind = spec.Kind;
         Tier = spec.Tier;
         Radius = config.RadiusOf(spec);
-        SpawnTime = Time.time;
-        IsMerging = false;
 
         var sr = GetComponent<SpriteRenderer>();
         config.ApplyLook(sr, spec);
