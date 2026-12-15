@@ -97,6 +97,15 @@ public class GameManager : MonoBehaviour
     public void RequestMerge(Piece a, Piece b)
     {
         if (!IsPlaying) return;
+
+        // 휘핑크림: 처음 닿은 조각과 같은 단계로만 바꾼다. 머지는 계속 닿아 있는 동안 오는
+        // 다음 접촉 콜백이 일반 판정으로 처리한다. 바뀐 뒤에는 휘핑크림이 아니므로 다른 접촉은 무시된다.
+        if (MergeRule.TryGetWhipCreamTarget(a, b, config, out var whipCream, out int targetTier))
+        {
+            whipCream.BecomeTier(config, targetTier);
+            return;
+        }
+
         if (!MergeRule.TryGetResult(a, b, config, out int newTier)) return;
 
         a.IsMerging = true;

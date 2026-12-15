@@ -2,8 +2,9 @@
 /// 닿은 두 조각이 머지되는지, 되면 어떤 단계가 되는지 판정한다. 판정만 하고 조각을 만들거나 지우지는 않는다.
 /// </summary>
 /// <remarks>
-/// 변형 규칙 자리 (docs/game-design.md, 아직 구현하지 않음):
-/// - 휘핑크림: 처음 닿은 조각(반죽·최고 단계 제외)과 같은 단계로 바뀐 뒤 일반 규칙을 따른다.
+/// 휘핑크림(docs/game-design.md): 처음 닿은 조각(반죽·최고 단계·다른 휘핑크림 제외)과 같은 단계로 바뀐다.
+/// 바뀐 뒤에는 일반 조각이므로, 닿아 있는 조각과의 머지는 다음 접촉 콜백에서 TryGetResult가 판정한다.
+/// 변형 규칙 자리 (아직 구현하지 않음):
 /// - 오븐 굽기: 굽기 전 반죽은 일반 조각과 머지하지 않고, 반죽끼리는 즉시 파이가 된다.
 /// </remarks>
 public static class MergeRule
@@ -13,12 +14,38 @@ public static class MergeRule
     {
         resultTier = -1;
         if (a.IsMerging || b.IsMerging) return false;
-        // 특수 조각은 각 변형 규칙(휘핑크림 #8, 오븐 굽기 #10)이 구현될 때까지 머지하지 않는다.
+        // 특수 조각은 머지하지 않는다 (휘핑크림은 먼저 일반 조각으로 바뀐다. 반죽은 오븐 굽기 #10).
         if (a.Kind != PieceKind.Normal || b.Kind != PieceKind.Normal) return false;
         // 같은 단계끼리만, 최고 단계는 더 합쳐지지 않는다.
         if (a.Tier != b.Tier || a.Tier >= config.MaxTier) return false;
 
         resultTier = a.Tier + 1;
+        return true;
+    }
+
+    /// <summary>
+    /// 한쪽이 휘핑크림이고 다른 쪽이 바꿀 대상이 되는 일반 조각이면 true와, 바뀔 휘핑크림·목표 단계를 돌려준다.
+    /// 반죽, 최고 단계, 다른 휘핑크림은 대상이 아니다 (휘핑크림은 그대로 남는다).
+    /// </summary>
+    public static bool TryGetWhipCreamTarget(Piece a, Piece b, PieceTierConfig config,
+        out Piece whipCream, out int targetTier)
+    {
+        whipCream = null;
+        targetTier = -1;
+        if (a.IsMerging || b.IsMerging) return false;
+
+        Piece other;
+        if (a.Kind == PieceKind.WhipCream) { whipCream = a; other = b; }
+        else if (b.Kind == PieceKind.WhipCream) { whipCream = b; other = a; }
+        else return false;
+
+        if (other.Kind != PieceKind.Normal || other.Tier >= config.MaxTier)
+        {
+            whipCream = null;
+            return false;
+        }
+
+        targetTier = other.Tier;
         return true;
     }
 }
