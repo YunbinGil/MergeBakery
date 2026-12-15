@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 점수, 다음 조각 라벨, 게임오버 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 점수, 다음 조각 라벨·품목 이름, 게임오버 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class Hud : MonoBehaviour
 {
@@ -13,6 +13,14 @@ public class Hud : MonoBehaviour
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private float nextLabelOffset = 1.1f;
+
+    [Header("다음 조각 품목 이름")]
+    [Tooltip("다음 조각이 바뀔 때 알려 주는 Dropper")]
+    [SerializeField] private Dropper dropper;
+    [Tooltip("NEXT 미리보기 아래에 띄우는 품목 이름")]
+    [SerializeField] private Text nextNameText;
+    [Tooltip("미리보기 중심에서 이름 중심까지의 월드 높이 (아래쪽)")]
+    [SerializeField] private float nextNameOffset = 0.9f;
 
     [Header("경계선 게이지 (게임오버까지 남은 정도)")]
     [Tooltip("게이지 전체 (배경). 경계선 위에 조각이 없으면 숨긴다")]
@@ -39,14 +47,19 @@ public class Hud : MonoBehaviour
     {
         game.ScoreChanged += OnScoreChanged;
         game.StateChanged += OnStateChanged;
+        dropper.NextChanged += OnNextChanged;
         OnScoreChanged(game.Score);
         OnStateChanged(game.State);
+        // 큐가 아직 비어 있으면 Dropper.Start가 처음 채울 때 이벤트로 받는다.
+        if (dropper.IsQueueReady) OnNextChanged(dropper.Next);
+        else nextNameText.text = "";
     }
 
     private void OnDisable()
     {
         game.ScoreChanged -= OnScoreChanged;
         game.StateChanged -= OnStateChanged;
+        dropper.NextChanged -= OnNextChanged;
     }
 
     private void LateUpdate()
@@ -54,6 +67,8 @@ public class Hud : MonoBehaviour
         // 화면 비율이 바뀌어도 라벨이 다음 조각 미리보기 위에 붙어 있게 한다.
         nextLabel.transform.position =
             worldCamera.WorldToScreenPoint(nextPreview.position + Vector3.up * nextLabelOffset);
+        nextNameText.transform.position =
+            worldCamera.WorldToScreenPoint(nextPreview.position + Vector3.down * nextNameOffset);
 
         UpdateDeadLineGauge();
     }
@@ -80,6 +95,8 @@ public class Hud : MonoBehaviour
     }
 
     private void OnScoreChanged(int score) => scoreText.text = $"Score: {score}";
+
+    private void OnNextChanged(DropSpec next) => nextNameText.text = game.Config.NameOf(next);
 
     private void OnStateChanged(GameManager.GameState state) =>
         gameOverPanel.SetActive(state == GameManager.GameState.GameOver);

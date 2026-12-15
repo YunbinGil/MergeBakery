@@ -88,6 +88,7 @@ public static class BuildScene
             new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(600f, 80f));
         var nextLabel = MakeText("NextLabel", hudGo.transform, font, "NEXT", 40, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 60f));
+        var nextName = MakeNextName(hudGo.transform, font);
 
         // 게임오버 패널보다 먼저 만들어 패널 아래에 그려지게 한다.
         var gauge = MakeDeadLineGauge(hudGo.transform, square);
@@ -123,7 +124,8 @@ public static class BuildScene
         SetFloat(dropper, "dropY", DropY);
         Wire(hud,
             ("game", game), ("worldCamera", cam), ("scoreText", scoreText), ("nextLabel", nextLabel),
-            ("nextPreview", next.transform), ("gameOverPanel", gameOverPanel));
+            ("nextPreview", next.transform), ("gameOverPanel", gameOverPanel),
+            ("dropper", dropper), ("nextNameText", nextName));
         WireGauge(hud, gauge);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -156,6 +158,38 @@ public static class BuildScene
         EditorSceneManager.SaveScene(scene);
         return "ok";
     }
+
+    /// <summary>씬을 다시 만들지 않고, 지금 씬의 HUD에 NEXT 품목 이름만 (다시) 만들어 Hud에 연결한다.</summary>
+    public static string AddNextName()
+    {
+        if (EditorApplication.isPlaying) return "Play Mode에서는 실행하지 않음";
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+
+        var hudGo = GameObject.Find("HUD");
+        var hud = Object.FindFirstObjectByType<Hud>();
+        var dropper = Object.FindFirstObjectByType<Dropper>();
+        if (!hudGo || !hud || !dropper) return "HUD·Hud·Dropper 없음: BuildScene.All을 먼저 실행할 것";
+
+        var old = hudGo.transform.Find("NextName");
+        if (old) Object.DestroyImmediate(old.gameObject);
+
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var nextName = MakeNextName(hudGo.transform, font);
+        // 게임오버 패널 아래에 그려지게 NEXT 라벨 바로 뒤에 둔다.
+        var label = hudGo.transform.Find("NextLabel");
+        if (label) nextName.transform.SetSiblingIndex(label.GetSiblingIndex() + 1);
+        Wire(hud, ("dropper", dropper), ("nextNameText", nextName));
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        return "ok";
+    }
+
+    // NEXT 미리보기 아래의 품목 이름. 글자는 Hud가 Dropper.NextChanged로, 위치는 매 프레임 미리보기에 맞춘다.
+    static Text MakeNextName(Transform hud, Font font) =>
+        MakeText("NextName", hud, font, "", 32, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 50f));
 
     // 경계선 위에 붙는 가로 게이지. 위치·너비는 Hud가 매 프레임 경계선에 맞춘다.
     static (RectTransform root, Image background, Image fill) MakeDeadLineGauge(Transform hud, Sprite square)
