@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 포인터 좌우 위치로 드롭 위치를 옮기고, 드롭 입력에 조각을 떨어뜨린다. 다음 조각을 미리 보여 준다.
+/// 어떤 단계가 나올지는 DropPicker가 정한다.
 /// </summary>
 public class Dropper : MonoBehaviour
 {
@@ -23,9 +24,15 @@ public class Dropper : MonoBehaviour
     private int nextTier;
     private float readyTime;
     private float aimX;
+    private DropPicker picker;
 
     public int CurrentTier => currentTier;
     public int NextTier => nextTier;
+
+    private void Awake()
+    {
+        picker = new DropPicker(game.Config);
+    }
 
     private void OnEnable()
     {
@@ -76,7 +83,7 @@ public class Dropper : MonoBehaviour
 
         game.SpawnPiece(currentTier, new Vector2(x, dropY));
         currentTier = nextTier;
-        nextTier = game.Config.RandomDropTier();
+        nextTier = picker.Pick();
         readyTime = Time.time + cooldown;
         RefreshPreviews();
         return true;
@@ -101,8 +108,8 @@ public class Dropper : MonoBehaviour
 
     private void ResetQueue()
     {
-        currentTier = game.Config.RandomDropTier();
-        nextTier = game.Config.RandomDropTier();
+        currentTier = picker.Pick();
+        nextTier = picker.Pick();
         readyTime = 0f;
         RefreshPreviews();
     }

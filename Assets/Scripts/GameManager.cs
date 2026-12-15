@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// 한 판의 상태·점수·머지·게임오버·재시작을 관리한다.
+/// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
+/// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker가 맡는다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -23,11 +24,26 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float gameOverDelay = 2f;
 
     private readonly List<Piece> pieces = new List<Piece>();
-    private float overLineTimer;
+    private readonly DeadLineJudge deadLineJudge = new DeadLineJudge();
+    private ScoreKeeper scoreKeeper;
+
+    // 다른 컴포넌트(Hud 등)의 OnEnable이 이 오브젝트의 Awake보다 먼저 Score를 읽을 수 있어 처음 쓸 때 만든다.
+    private ScoreKeeper Scores
+    {
+        get
+        {
+            if (scoreKeeper == null)
+            {
+                scoreKeeper = new ScoreKeeper(config);
+                scoreKeeper.Changed += score => ScoreChanged?.Invoke(score);
+            }
+            return scoreKeeper;
+        }
+    }
 
     public GameState State { get; private set; } = GameState.Playing;
     public bool IsPlaying => State == GameState.Playing;
-    public int Score { get; private set; }
+    public int Score => Scores.Score;
     public PieceTierConfig Config => config;
     public IReadOnlyList<Piece> Pieces => pieces;
 
@@ -49,7 +65,7 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        ScoreChanged?.Invoke(Score);
+        Scores.Notify();
         StateChanged?.Invoke(State);
     }
 
@@ -66,18 +82,17 @@ public class GameManager : MonoBehaviour
         return piece;
     }
 
+    /// <summary>Piece가 다른 조각과 닿았을 때 부른다. 머지되면 두 조각을 지우고 결과 조각을 만든다.</summary>
     public void RequestMerge(Piece a, Piece b)
     {
         if (!IsPlaying) return;
-        if (a.IsMerging || b.IsMerging) return;
-        if (a.Tier != b.Tier || a.Tier >= config.MaxTier) return;
+        if (!MergeRule.TryGetResult(a, b, config, out int newTier)) return;
 
         a.IsMerging = true;
         b.IsMerging = true;
 
         Vector2 position = (a.Body.position + b.Body.position) * 0.5f;
         Vector2 velocity = (a.Body.linearVelocity + b.Body.linearVelocity) * 0.5f;
-        int newTier = a.Tier + 1;
 
         RemovePiece(a);
         RemovePiece(b);
@@ -85,7 +100,9 @@ public class GameManager : MonoBehaviour
         var merged = SpawnPiece(newTier, position);
         merged.Body.linearVelocity = velocity;
 
-        AddScore(config.Get(newTier).score);    }
+        Scores.AddMergeScore(newTier);
+        // 변형 규칙 자리: 손님 주문 — 새로 생긴 조각이 주문 목표면 주문 완료 처리 (docs/game-design.md)
+    }
 
     private void RemovePiece(Piece piece)
     {
@@ -93,46 +110,31 @@ public class GameManager : MonoBehaviour
         Destroy(piece.gameObject);
     }
 
-    private void AddScore(int amount)
-    {
-        Score += amount;
-        ScoreChanged?.Invoke(Score);
-    }
-
     private void Update()
     {
         if (!IsPlaying) return;
 
-        bool anyOverLine = false;
-        float lineY = deadLine.position.y;
-        foreach (var piece in pieces)
-        {
-            if (Time.time - piece.SpawnTime < spawnGraceTime) continue;
-            if (piece.Body.position.y + piece.Radius > lineY)
-            {
-                anyOverLine = true;
-                break;
-            }
-        }
-
-        overLineTimer = anyOverLine ? overLineTimer + Time.deltaTime : 0f;
-        if (overLineTimer >= gameOverDelay) EndGame();
+        bool over = deadLineJudge.Tick(pieces, deadLine.position.y, Time.time, Time.deltaTime,
+            spawnGraceTime, gameOverDelay);
+        // 변형 규칙 자리: 영업 모드는 여기서 게임오버 대신 하트를 깎는다 (docs/game-design.md)
+        if (over) EndGame();
     }
 
     private void EndGame()
     {
         State = GameState.GameOver;
         foreach (var piece in pieces) piece.Body.simulated = false;
-        StateChanged?.Invoke(State);    }
+        StateChanged?.Invoke(State);
+    }
 
     public void Restart()
     {
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
-        overLineTimer = 0f;
-        Score = 0;
+        deadLineJudge.Reset();
         State = GameState.Playing;
-        ScoreChanged?.Invoke(Score);
+        Scores.Reset();
         StateChanged?.Invoke(State);
-        Restarted?.Invoke();    }
+        Restarted?.Invoke();
+    }
 }
