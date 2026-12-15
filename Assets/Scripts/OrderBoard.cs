@@ -4,65 +4,36 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 손님 주문 하나: 서로 다른 목표 단계 1~3개, 품목별로 채웠는지, 제한 시간과 남은 시간.
+/// 손님 주문 하나: 서로 다른 목표 단계 1~3개(오름차순), 제한 시간과 남은 시간.
 /// </summary>
 public class CustomerOrder
 {
     private readonly int[] tiers;
-    private readonly bool[] filled;
 
     public CustomerOrder(int[] tiers, float timeLimit)
     {
         this.tiers = tiers;
-        filled = new bool[tiers.Length];
         TimeLimit = timeLimit;
         Remaining = timeLimit;
     }
 
     public int ItemCount => tiers.Length;
     public int TierAt(int index) => tiers[index];
-    public bool IsFilledAt(int index) => filled[index];
     public float TimeLimit { get; }
     public float Remaining { get; internal set; }
     /// <summary>남은 시간 / 제한 시간 (1 → 0).</summary>
     public float RemainingRatio => TimeLimit > 0f ? Mathf.Clamp01(Remaining / TimeLimit) : 0f;
 
-    public bool IsComplete
-    {
-        get
-        {
-            foreach (bool f in filled) if (!f) return false;
-            return true;
-        }
-    }
-
-    /// <summary>tier 품목이 아직 남아 있는지.</summary>
-    public bool Needs(int tier)
-    {
-        for (int i = 0; i < tiers.Length; i++)
-            if (tiers[i] == tier && !filled[i]) return true;
-        return false;
-    }
-
-    internal bool TryFill(int tier)
-    {
-        for (int i = 0; i < tiers.Length; i++)
-        {
-            if (tiers[i] != tier || filled[i]) continue;
-            filled[i] = true;
-            return true;
-        }
-        return false;
-    }
+    /// <summary>이 주문이 tier 품목을 원하는지.</summary>
+    public bool Contains(int tier) => Array.IndexOf(tiers, tier) >= 0;
 }
 
 /// <summary>
-/// 손님 주문 카드 여러 장을 관리한다: 주문 뽑기, 목표 단계 조각으로 품목 채우기, 제한 시간 초과.
-/// 판정만 하고 조각을 지우거나 점수를 주는 일은 GameManager가 한다. 규칙과 수치는 docs/game-design.md "손님 주문".
+/// 손님 주문 카드 여러 장을 관리한다: 주문 뽑기, 제한 시간 초과, 판매한 슬롯 교체.
+/// 조각 선택·판매와 점수는 GameManager가 한다. 규칙과 수치는 docs/game-design.md "손님 주문".
 /// </summary>
 /// <remarks>
-/// 슬롯 번호가 작을수록 화면 위쪽(먼저 읽는) 카드다. 같은 품목을 원하는 카드가 여럿이면 번호가 작은 카드부터 채운다.
-/// 완료되거나 실패한 슬롯에는 바로 새 주문이 뜬다.
+/// 슬롯 번호가 작을수록 화면 위쪽 카드다. 판매되거나 실패한 슬롯에는 바로 새 주문이 뜬다.
 /// </remarks>
 public class OrderBoard
 {
@@ -103,23 +74,12 @@ public class OrderBoard
         }
     }
 
-    /// <summary>
-    /// tier 조각 하나로 품목을 채운다. 그 품목이 남은 카드 중 번호가 가장 작은 카드 하나만 채운다.
-    /// 채웠으면 true와 슬롯·주문을 돌려준다. 주문이 다 채워졌으면(order.IsComplete) 그 슬롯에는 새 주문이 들어간다.
-    /// </summary>
-    public bool TryFill(int tier, out int slot, out CustomerOrder order)
+    /// <summary>판매한 슬롯에 새 주문을 띄우고, 판매된 주문을 돌려준다.</summary>
+    public CustomerOrder Replace(int slot)
     {
-        for (int i = 0; i < orders.Count; i++)
-        {
-            if (!orders[i].TryFill(tier)) continue;
-            slot = i;
-            order = orders[i];
-            if (order.IsComplete) orders[i] = CreateOrder();
-            return true;
-        }
-        slot = -1;
-        order = null;
-        return false;
+        var sold = orders[slot];
+        orders[slot] = CreateOrder();
+        return sold;
     }
 
     private CustomerOrder CreateOrder()
