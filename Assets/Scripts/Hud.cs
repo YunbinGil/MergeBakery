@@ -17,13 +17,17 @@ public class Hud : MonoBehaviour
     [SerializeField] private float scorePanelPadding = 24f;
     [Tooltip("점수 패널의 최소 너비")]
     [SerializeField] private float scorePanelMinWidth = 240f;
+    [Tooltip("영업 모드에서 점수(매출) 글자 앞에 두는 별 (주문 카드 보상과 같은 ui_star). 원래 점수 글자 자리에 두고, 보일 때는 점수 글자를 그만큼 오른쪽으로 민다")]
+    [SerializeField] private Image scoreIcon;
+    [Tooltip("별과 점수 글자 사이 간격")]
+    [SerializeField] private float scoreIconGap = 12f;
     [SerializeField] private TMP_Text nextLabel;
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
     [Tooltip("게임오버 패널의 문구. 영업 모드(가게 평판)에서는 closedMessage로 바꾼다")]
     [SerializeField] private TMP_Text gameOverText;
     [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
-    [SerializeField, TextArea] private string closedMessage = "폐점";
+    [SerializeField, TextArea] private string closedMessage = "영업 종료";
     [SerializeField] private float nextLabelOffset = 1.1f;
 
     [Header("게임오버 버튼")]
@@ -150,13 +154,25 @@ public class Hud : MonoBehaviour
     // 점수가 길어지면(6자리 이상) 패널을 글자에 맞춰 넓힌다. 글자는 패널 왼쪽에 붙어 있다.
     private void FitScorePanel()
     {
+        // 별은 영업 모드에서만. 점수 글자는 별 오른쪽으로 (별이 없으면 별 자리 = 원래 글자 자리).
+        bool icon = scoreIcon != null && game.HasStarted && game.ReputationEnabled;
+        float shift = 0f;
+        if (scoreIcon != null)
+        {
+            if (scoreIcon.enabled != icon) scoreIcon.enabled = icon;
+            if (icon) shift = scoreIcon.rectTransform.sizeDelta.x + scoreIconGap;
+            var textPos = scoreText.rectTransform.anchoredPosition;
+            textPos.x = scoreIcon.rectTransform.anchoredPosition.x + shift;
+            scoreText.rectTransform.anchoredPosition = textPos;
+        }
+
         if (scorePanel == null) return;
-        float width = scoreText.GetPreferredValues(scoreText.text).x;
+        float width = scoreText.GetPreferredValues(scoreText.text).x + shift;
         if (bestText != null) width = Mathf.Max(width, bestText.GetPreferredValues(bestText.text).x);
         // UI 도트(4단위)에 맞춰 올린다.
         float panelWidth = Mathf.Max(scorePanelMinWidth, Mathf.Ceil((width + scorePanelPadding * 2f) / 4f) * 4f);
         scorePanel.sizeDelta = new Vector2(panelWidth, scorePanel.sizeDelta.y);
-        scoreText.rectTransform.sizeDelta = new Vector2(panelWidth - scorePanelPadding * 2f, scoreText.rectTransform.sizeDelta.y);
+        scoreText.rectTransform.sizeDelta = new Vector2(panelWidth - scorePanelPadding * 2f - shift, scoreText.rectTransform.sizeDelta.y);
         if (bestText != null)
             bestText.rectTransform.sizeDelta = new Vector2(panelWidth - scorePanelPadding * 2f, bestText.rectTransform.sizeDelta.y);
     }

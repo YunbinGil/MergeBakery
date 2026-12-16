@@ -23,7 +23,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 59b6e74232458ca4e8443b16961b6289, type: 3}
     layerVolume: 0.6
     priority: 2
-    volume: 1
+    volume: 0.5
   weddingFanfare:
     clip: {fileID: 8300000, guid: 274a887eceaf47049947734eaec102a6, type: 3}
     layer: {fileID: 0}
@@ -125,7 +125,7 @@ MonoBehaviour:
     priority: 3
     volume: 1
   sold:
-    clip: {fileID: 8300000, guid: 2308804520126a3459d7fe4ddc1f98c3, type: 3}
+    clip: {fileID: 8300000, guid: 4156f3a50efec7f45b1e1288aa7a1004, type: 3}
     layer: {fileID: 0}
     layerVolume: 0.6
     priority: 0
@@ -162,6 +162,12 @@ MonoBehaviour:
     volume: 1
   shopClosed:
     clip: {fileID: 8300000, guid: 3bc6a40d57a29d340a54c94bc3a599d3, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  shopBell:
+    clip: {fileID: 8300000, guid: e6569fd985180e64091164ab50ab52dc, type: 3}
     layer: {fileID: 0}
     layerVolume: 0.6
     priority: 1

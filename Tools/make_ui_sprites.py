@@ -372,6 +372,52 @@ def paw():
     save(cv.img, "ui_paw")
 
 
+RIBBON_W, RIBBON_H = 84, 22
+
+
+def ribbon():
+    """주문 카드 묶음 위 "주문 목록" 리본 (#24). 84×22 도트. 가운데 띠(글자 자리) 뒤로 양쪽 꼬리가 V자로 갈라져
+    내려오고, 띠와 꼬리가 만나는 아래 모서리는 접힌 면이라 어둡다. 색은 주 버튼 민트 #6E9C8F
+    (윗줄 빛은 흰색 쪽으로, 꼬리는 한 톤 어둡게, 접힘은 더 어둡게). 외곽선은 UI 외곽선 #3B3030.
+    글자는 씬에서 TMP로 얹는다 (흰 굵은 글자)."""
+    W, H = RIBBON_W, RIBBON_H
+    band = PRIMARY
+    light = mix(PRIMARY, WHITE, 0.35)
+    tail = mix(PRIMARY, TEXT, 0.18)
+    fold = mix(PRIMARY, TEXT, 0.45)
+    img = Image.new("RGBA", (W, H), CLEAR)
+    px = img.load()
+
+    def inside(poly, x, y):
+        cx, cy, hit = x + 0.5, y + 0.5, False
+        for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+            if (y1 > cy) != (y2 > cy) and cx < x1 + (cy - y1) * (x2 - x1) / (y2 - y1):
+                hit = not hit
+        return hit
+
+    def paint(poly, fill, top_light=None):
+        cells = {(x, y) for y in range(H) for x in range(W) if inside(poly, x, y)}
+        for (x, y) in cells:
+            edge = any((x + dx, y + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge:
+                px[x, y] = OUTLINE
+            elif top_light is not None and (x, y - 1) in cells and (x, y - 2) not in cells:
+                px[x, y] = top_light
+            else:
+                px[x, y] = fill
+
+    def mirror(poly):
+        return [(W - x, y) for x, y in poly]
+
+    left_tail = [(0, 7), (17, 7), (17, 22), (0, 22), (5, 14.5)]
+    left_fold = [(9, 15), (17, 15), (17, 22)]
+    for poly, fill in ((left_tail, tail), (left_fold, fold)):
+        paint(poly, fill)
+        paint(mirror(poly), fill)
+    paint([(10, 0), (W - 10, 0), (W - 10, 16), (10, 16)], band, top_light=light)
+    save(img, "ui_ribbon")
+
+
 def main():
     # 패널 (주문 카드·창): 흰 바탕, 아래 그림자 1줄. 12×12 도트, 테두리 L/R/T 3, B 4.
     save(box(12, 12, PANEL, lip=1, lip_color=BOARD, shadow=1), "ui_panel")
@@ -394,6 +440,7 @@ def main():
     slider_handle()
     courier()
     paw()
+    ribbon()
 
 
 if __name__ == "__main__":

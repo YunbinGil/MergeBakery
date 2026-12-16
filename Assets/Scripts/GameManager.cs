@@ -159,6 +159,8 @@ public class GameManager : MonoBehaviour
     public event Action SellingChanged;
     /// <summary>주문 판매 완료 (슬롯, 판매한 주문, 받은 보너스). 슬롯에는 이미 새 주문이 들어가 있다.</summary>
     public event Action<int, CustomerOrder, int> OrderCompleted;
+    /// <summary>판매하는 순간, 조각을 판에서 없애기 직전 (판매한 슬롯, 팔린 조각들). 손님에게 나가는 연출이 위치·모양을 읽는다.</summary>
+    public event Action<int, IReadOnlyList<Piece>> PiecesSold;
     /// <summary>주문 실패: 제한 시간 초과 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다. 영업 모드에서는 하트 -1.</summary>
     public event Action<int, CustomerOrder> OrderFailed;
     /// <summary>하트 수가 바뀜 (잃음, 회복, 재시작). 가게 평판이 켜져 있을 때만.</summary>
@@ -379,7 +381,9 @@ public class GameManager : MonoBehaviour
 
         int slot = SellingSlot;
         // RemovePiece가 selected에서도 빼므로 복사본으로 돈다.
-        foreach (var piece in selected.ToArray()) RemovePiece(piece);
+        var sold = selected.ToArray();
+        PiecesSold?.Invoke(slot, sold);
+        foreach (var piece in sold) RemovePiece(piece);
 
         var order = Board.Complete(slot);
         int bonus = Scores.AddOrderBonus(order, ruleSet.OrderBonusMultiplier);

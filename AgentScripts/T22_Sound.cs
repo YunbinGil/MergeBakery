@@ -42,6 +42,7 @@ try
     Debug.Log("T22 step 1");
     game.StartGame(classic);
     await Secs(0.1f);
+    Check(!Played("sfx_shop-bell"), "classic start: no door bell");
     Check(bgm.isPlaying && bgm.clip.name == "bgm_play" && bgm.pitch == 1f, $"classic bgm {bgm.clip?.name} x{bgm.pitch}");
     float bgmVol = bgm.volume;
 
@@ -161,8 +162,10 @@ try
 
     // 8) 영업 시작: 영업 BGM, 판매 흐름 소리
     Debug.Log("T22 step 8");
+    Clear();
     game.StartGame(shop);
     await Secs(0.1f);
+    Check(Played("sfx_shop-bell"), "shop start: door bell (#24)");
     Check(bgm.isPlaying && bgm.clip.name == "bgm_play" && Mathf.Approximately(bgm.pitch, 1.15f), $"shop bgm {bgm.clip?.name} x{bgm.pitch}");
     Clear();
     game.BeginSelling(0);
@@ -192,7 +195,10 @@ try
     Check(game.CanSell, "all selected");
     Clear();
     game.Sell();
-    Check(Played("tmp_sold") && !Played("sfx_sell-cancel"), "sold (no cancel sound)");
+    // #24: 판매음은 조각이 카드에 다 담겨 손님이 받아 갈 때 (OrderCardsView.OrderHandedOver).
+    Check(!Played("sfx_coin") && !Played("sfx_sell-cancel"), "no sound at sell press (no cancel sound)");
+    await Secs(0.9f);
+    Check(Played("sfx_coin") && !Played("sfx_sell-cancel"), "sold when handed over");
     await Secs(0.7f);
     Check(Played("sfx_new-order"), "new order after sale");
 

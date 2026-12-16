@@ -1,5 +1,5 @@
 // Play Mode (#45): 주문 교체 연출. 영업 모드에서
-// 1) 가운데 주문 판매 → 주문 목록 [0, 2, 새] / 사라지는 복제 카드 / 카드 1이 아래에서 올라옴 / 카드 2는 숨었다가 나타나고 new!
+// 1) 가운데 주문 판매 (#24: 조각이 다 담길 때까지 기다린 뒤) → 주문 목록 [0, 2, 새] / 사라지는 복제 카드 / 카드 1이 아래에서 올라옴 / 카드 2는 숨었다가 나타나고 new!
 //    연출 중 카드 1을 누르면 보이는 주문(예전 2번)이 판매 시작됨 / 끝나면 모두 제자리·불투명·new! 꺼짐·복제 카드 없음
 // 2) 한 프레임에 두 주문 시간 초과 → [2, 새, 새], 실패 슬롯 0·0, 복제 카드 2장
 // 3) 일시정지 중에는 연출이 멈춘다
@@ -61,7 +61,10 @@ Check(game.Orders.Count == 3 && Enumerable.Range(0, 3).All(AtRest) && Ghosts() =
     Check(game.IsSelling && game.SellingSlot == 1 && game.Orders[1] == before[2], "click during slide opens shown order");
     game.CancelSelling();
 
-    await RealSecs(0.25f);
+    // #24: 판매하면 조각이 카드에 다 담길 때까지 (떠오름 + 날아감 + 차례 출발) 다른 카드가 기다린다.
+    float hold = vso.FindProperty("liftDuration").floatValue + vso.FindProperty("flyDuration").floatValue
+        + vso.FindProperty("flyStagger").floatValue * (order.ItemCount - 1);
+    await RealSecs(0.25f + hold);
     Check(BadgeOn(2) && Alpha(2) > 0f, $"new card appearing with new! (alpha {Alpha(2):0.00})");
     await RealSecs(1.6f);
     Check(Enumerable.Range(0, 3).All(AtRest) && Ghosts() == 0, "after: all at rest, ghost gone, new! off");
