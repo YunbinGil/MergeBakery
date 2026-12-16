@@ -21,6 +21,7 @@ var borders = new System.Collections.Generic.Dictionary<string, Vector4>
     ["ui_heart"] = Vector4.zero,
     ["ui_star"] = Vector4.zero,
     ["ui_courier"] = Vector4.zero,
+    ["ui_check"] = Vector4.zero,
 };
 var log = new System.Text.StringBuilder();
 foreach (var kv in borders)

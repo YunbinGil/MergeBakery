@@ -145,6 +145,30 @@ def star():
     save(img, "ui_star")
 
 
+def check():
+    """11×11 도트 체크 배지 (주문 카드에서 판매할 조각으로 고른 품목). 주 버튼색 원, 흰 체크, 외곽선 #3B3030."""
+    shape = [
+        "...XXXXX...",
+        "..XGGGGGX..",
+        ".XGGGGGGSX.",
+        "XGGGGGGWGSX",
+        "XGGGGGWWGSX",
+        "XGWGGWWGGSX",
+        "XGWWWWGGGSX",
+        "XGGWWGGGGSX",
+        ".XGGGGGGSX.",
+        "..XSSSSSX..",
+        "...XXXXX...",
+    ]
+    colors = {"X": OUTLINE, "G": PRIMARY, "S": mix(PRIMARY, TEXT, 0.35), "W": WHITE}
+    img = Image.new("RGBA", (11, 11), CLEAR)
+    for y, row in enumerate(shape):
+        for x, c in enumerate(row):
+            if c in colors:
+                img.putpixel((x, y), colors[c])
+    save(img, "ui_check")
+
+
 def courier():
     """웨딩케이크 배달 버튼 위 그림: 빨간 헬멧을 쓴 흰 강아지(타이틀의 파티쉐)가 케이크 상자를 싣고 레몬색 스쿠터를 탄다.
     오른쪽을 보고 달린다. 44×32 도트. 부품마다 칠하고 외곽선은 그 부품 색의 어두운 톤(Tools/pixel_kit.py)."""
@@ -245,6 +269,7 @@ def main():
     save(Image.new("RGBA", (4, 4), WHITE), "ui_gauge_fill")
     heart()
     star()
+    check()
     courier()
 
 

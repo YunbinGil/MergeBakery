@@ -8,7 +8,8 @@ using UnityEngine.UI;
 /// 손님 주문 카드와 판매 입력. 카드는 Container 왼편에 위에서부터 슬롯 순서대로 세로로 쌓는다.
 /// 카드를 누르면 판매를 시작하고(시간 정지), 판 위 조각을 눌러 품목을 고르고, 카드 안 판매 버튼으로 판다.
 /// 같은 카드를 다시 누르거나 Esc를 누르면 판매를 취소한다. 손님 주문 규칙이 꺼져 있으면 카드 묶음을 숨긴다.
-/// 카드에는 판매하면 받는 보상(별 아이콘 + "매출 +N", 이름은 모드의 점수 이름)을 보여 주고, 카드 높이는 품목 수에 맞춘다.
+/// 품목은 글자 대신 조각 그림을 가로로 늘어놓고(판매 중 고른 품목에는 체크 배지), 아래 줄에 판매하면 받는 보상
+/// (별 아이콘 + "매출 +N", 이름은 모드의 점수 이름)을 보여 준다.
 /// UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class OrderCardsView : MonoBehaviour
@@ -21,8 +22,10 @@ public class OrderCardsView : MonoBehaviour
         public Button button;
         [Tooltip("카드 배경. 판매 중인 카드는 sellingCardColor로 칠한다")]
         public Image background;
-        [Tooltip("품목 목록 (리치 텍스트, 한 줄에 하나)")]
-        public TMP_Text items;
+        [Tooltip("품목 그림 칸 (왼쪽부터). 주문 품목 수만큼 켜고 조각 스프라이트를 넣는다")]
+        public Image[] itemIcons;
+        [Tooltip("품목 칸마다 체크 배지. 판매 중 그 품목을 골랐을 때만 켠다")]
+        public GameObject[] itemChecks;
         [Tooltip("남은 시간 (초)")]
         public TMP_Text time;
         [Tooltip("Filled·Horizontal 이미지. fillAmount = 남은 시간 / 제한 시간")]
@@ -52,10 +55,8 @@ public class OrderCardsView : MonoBehaviour
     [SerializeField] private float wallGap = 0.25f;
     [Tooltip("경계선 높이에서 카드 위쪽 끝까지 올리는 월드 높이")]
     [SerializeField] private float topOffset = 0f;
-    [Tooltip("품목 줄을 뺀 카드 높이 (위 시간 줄, 아래 보상 줄, 여백). 카드 높이 = 이 값 + 품목 수 × itemLineHeight")]
-    [SerializeField] private float cardFixedHeight = 180f;
-    [Tooltip("품목 한 줄의 높이 (캔버스 단위)")]
-    [SerializeField] private float itemLineHeight = 36f;
+    [Tooltip("품목 그림 크기: 조각 스프라이트 도트 하나를 몇 캔버스 단위로 그릴지 (2면 1080p에서 도트 = 2px로 고르게)")]
+    [SerializeField, Min(0.5f)] private float iconUnitsPerDot = 2f;
 
     [Header("글자")]
     [Tooltip("보상 점수 글자. {0}은 점수, {1}은 모드의 점수 이름 (영업 \"매출\")")]
@@ -64,8 +65,6 @@ public class OrderCardsView : MonoBehaviour
     [Header("색")]
     [SerializeField] private Color cardColor = new Color(0f, 0f, 0f, 0.45f);
     [SerializeField] private Color sellingCardColor = new Color(0.35f, 0.25f, 0.05f, 0.85f);
-    [SerializeField] private Color pendingItemColor = Color.white;
-    [SerializeField] private Color pickedItemColor = new Color(1f, 0.85f, 0.35f, 1f);
     [Tooltip("남은 시간이 이 초 이하면 시간 글자·게이지를 urgentColor로")]
     [SerializeField] private float urgentSeconds = 10f;
     [SerializeField] private Color timeColor = new Color(0.45f, 0.8f, 0.45f, 1f);
@@ -162,8 +161,6 @@ public class OrderCardsView : MonoBehaviour
         if (!on) return;
 
         var orders = game.Orders;
-        string pending = ColorUtility.ToHtmlStringRGBA(pendingItemColor);
-        string picked = ColorUtility.ToHtmlStringRGBA(pickedItemColor);
         for (int i = 0; i < cards.Length; i++)
         {
             var card = cards[i];
@@ -175,23 +172,27 @@ public class OrderCardsView : MonoBehaviour
             bool selling = game.IsSelling && game.SellingSlot == i;
             card.background.color = selling ? sellingCardColor : cardColor;
 
-            var text = new System.Text.StringBuilder();
-            for (int n = 0; n < order.ItemCount; n++)
+            for (int n = 0; n < card.itemIcons.Length; n++)
             {
-                if (n > 0) text.Append('\n');
-                int tier = order.TierAt(n);
-                string itemName = game.Config.Get(tier).name;
-                text.Append(selling && IsPicked(tier)
-                    ? $"<color=#{picked}>v {itemName}</color>"
-                    : $"<color=#{pending}>- {itemName}</color>");
+                var icon = card.itemIcons[n];
+                bool has = n < order.ItemCount;
+                if (icon.gameObject.activeSelf != has) icon.gameObject.SetActive(has);
+                bool picked = false;
+                if (has)
+                {
+                    int tier = order.TierAt(n);
+                    var sprite = game.Config.Get(tier).sprite;
+                    if (icon.sprite != sprite)
+                    {
+                        icon.sprite = sprite;
+                        // 조각 크기 그대로 정수배로 그린다 (큰 품목이 더 크게 보인다).
+                        icon.rectTransform.sizeDelta = sprite.rect.size * iconUnitsPerDot;
+                    }
+                    picked = selling && IsPicked(tier);
+                }
+                if (n < card.itemChecks.Length && card.itemChecks[n].activeSelf != picked) card.itemChecks[n].SetActive(picked);
             }
-            card.items.text = text.ToString();
             if (card.reward != null) card.reward.text = string.Format(rewardFormat, game.OrderBonusOf(order), game.ScoreName);
-
-            // 품목 수에 맞춰 카드 높이를 바꾼다 (세로 레이아웃 그룹이 위에서부터 다시 쌓는다).
-            var rootRt = (RectTransform)card.root.transform;
-            float height = cardFixedHeight + itemLineHeight * order.ItemCount;
-            if (!Mathf.Approximately(rootRt.sizeDelta.y, height)) rootRt.sizeDelta = new Vector2(rootRt.sizeDelta.x, height);
 
             if (card.sellButton.gameObject.activeSelf != selling) card.sellButton.gameObject.SetActive(selling);
             if (selling)
