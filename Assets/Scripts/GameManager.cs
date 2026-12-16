@@ -41,6 +41,7 @@ public class GameManager : MonoBehaviour
     private readonly DeadLineJudge deadLineJudge = new DeadLineJudge();
     private ScoreKeeper scoreKeeper;
     private OrderBoard orderBoard;
+    private Piece delivering;
     private OvenBaker ovenBaker;
     private ShopReputation reputation;
     private readonly List<Piece> bakedThisFrame = new List<Piece>();
@@ -121,7 +122,9 @@ public class GameManager : MonoBehaviour
     /// <summary>하트를 잃은 직후 경계선 판정을 쉬는 중인지.</summary>
     public bool InHeartLossGrace => Reputation != null && Reputation.InGrace;
     /// <summary>지금 웨딩케이크를 배달할 수 있는지: 가게 평판이 켜져 있고, 플레이 중이며, 판에 웨딩케이크가 있다.</summary>
-    public bool CanDeliver => IsPlaying && Reputation != null && FindDeliverable() != null;
+    public bool CanDeliver => IsPlaying && Reputation != null && delivering == null && FindDeliverable() != null;
+    /// <summary>배달 연출로 끌려가는 중인 웨딩케이크 (BeginDelivery ~ CompleteDelivery). 없으면 null.</summary>
+    public Piece DeliveringPiece => delivering;
     /// <summary>지금 배달하면 하트 +1도 받는지 (하트가 최대보다 적음). 배달 점수는 항상 받는다.</summary>
     public bool DeliveryGivesHeart => Reputation != null && Reputation.Hearts < Reputation.MaxHearts;
     /// <summary>배달 한 번에 받는 점수. 가게 평판이 꺼져 있으면 0.</summary>
@@ -255,6 +258,7 @@ public class GameManager : MonoBehaviour
 
     private void ClearBoard()
     {
+        DiscardDelivery();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
         deadLineJudge.Reset();
@@ -425,21 +429,54 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 웨딩케이크 하나를 배달한다 (영업 모드): 판에 가장 먼저 생긴 웨딩케이크를 지우고 배달 점수를 받고,
-    /// 하트가 최대보다 적으면 하트 +1도 받는다. 배달할 수 없으면 false.
+    /// 웨딩케이크 하나를 바로 배달한다 (영업 모드, 연출 없음): BeginDelivery 다음 바로 CompleteDelivery.
+    /// 배달할 수 없으면 false.
     /// </summary>
     public bool Deliver()
     {
-        if (!IsPlaying || Reputation == null) return false;
-        var cake = FindDeliverable();
-        if (cake == null) return false;
+        var cake = BeginDelivery();
+        return cake != null && CompleteDelivery(cake);
+    }
 
-        RemovePiece(cake);
+    /// <summary>
+    /// 배달 연출을 시작한다: 판에 가장 먼저 생긴 웨딩케이크를 판에서 빼서(조각 목록·경계선 판정·다음 배달에서 제외)
+    /// 물리를 끄고 돌려준다. 케이크를 옮기는 건 연출 쪽이 한다. 보상은 CompleteDelivery에서 받는다.
+    /// 배달할 수 없거나 이미 배달 중이면 null.
+    /// </summary>
+    public Piece BeginDelivery()
+    {
+        if (!CanDeliver) return null;
+        var cake = FindDeliverable();
+        pieces.Remove(cake);
+        selected.Remove(cake);
+        cake.Body.simulated = false;
+        delivering = cake;
+        return cake;
+    }
+
+    /// <summary>
+    /// 배달을 끝낸다: 끌려가던 케이크를 지우고 배달 점수를 받고, 하트가 최대보다 적으면 하트 +1도 받는다.
+    /// 그사이 판이 끝나서(게임오버·다시 시작·판 나가기) 케이크가 버려졌으면 false.
+    /// </summary>
+    public bool CompleteDelivery(Piece cake)
+    {
+        if (cake == null || cake != delivering || !IsPlaying) return false;
+        delivering = null;
+        Destroy(cake.gameObject);
+
         int score = Scores.AddDeliveryScore(ruleSet.DeliveryScoreMultiplier);
         bool heart = Reputation.Recover();
         if (heart) HeartGained?.Invoke(Reputation.Hearts);
         Delivered?.Invoke(score, heart);
         return true;
+    }
+
+    // 끌려가던 케이크를 보상 없이 버린다 (판이 끝날 때).
+    private void DiscardDelivery()
+    {
+        if (delivering == null) return;
+        Destroy(delivering.gameObject);
+        delivering = null;
     }
 
     // 판 위 웨딩케이크(최고 단계 일반 조각) 중 가장 먼저 생긴 것. 조각은 생길 때 목록 끝에 붙으므로 목록 앞쪽이 먼저 생긴 것이다.
@@ -504,6 +541,7 @@ public class GameManager : MonoBehaviour
     private void EndGame()
     {
         State = GameState.GameOver;
+        DiscardDelivery();
         foreach (var piece in pieces) piece.Body.simulated = false;
         // 게임오버·폐점 모두 여기서 이 모드의 최고 점수를 제출한다. 같은 점수는 신기록이 아니다.
         IsNewRecord = BestScores.Submit(ruleSet, Score);

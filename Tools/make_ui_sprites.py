@@ -275,6 +275,103 @@ def courier():
     save(cv.img, "ui_courier")
 
 
+PAW_W, PAW_HAND, PAW_H = 70, 92, 120  # 너비, 발(9-slice 위 테두리) 높이, 전체 높이 (도트)
+
+
+def paw():
+    """웨딩케이크 배달 연출의 흰 강아지 앞발 (#46). 발등(털) 쪽에서 본 모습: 다리보다 조금 넓은 발에
+    길쭉한 발가락 4개(가운데 둘이 길고 앞으로, 바깥 둘은 짧고 뒤로)가 깊은 홈으로 나뉘고, 끝에 뾰족한 발톱이 보인다.
+    발 안쪽(왼쪽) 위에 며느리발톱이 툭 튀어나와 강아지 발로 읽히게 한다. 발바닥 젤리는 보이지 않는다.
+    아래 다리 부분(y >= PAW_HAND)은 모든 줄이 같아서 9-slice(위 테두리 PAW_HAND)로 세로로 늘려도 도트가 깨지지 않는다.
+    털·그늘·외곽선은 ui_courier 강아지와 같은 색. 빛은 왼쪽 위라 오른쪽 가장자리 안쪽에 그늘 띠를 둔다."""
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    from pixel_kit import Canvas, ellipse, rect, polygon, edge_of
+
+    cv = Canvas(PAW_W, PAW_H)
+    fur, fur_shade, fur_out = WHITE, rgb("#DCD3C4"), mix(TEXT, WALL, 0.2)
+    fur_light = rgb("#FFFDF8")
+    fur_deep = mix(fur_shade, fur_out, 0.4)
+    nail, nail_shade, nail_out = rgb("#C9A496"), rgb("#A98274"), rgb("#6E5048")
+
+    leg_x0, leg_x1 = 9, PAW_W - 10
+    # 발가락 (가운데 둘이 길고 앞으로). (cx, cy, rx, ry)
+    toes = [(13.5, 34, 7.2, 12), (27.5, 22, 7.6, 15.5), (42.5, 22, 7.6, 15.5), (56.5, 34, 7.2, 12)]
+    toe_pts = [ellipse(cx, cy, rx, ry) for cx, cy, rx, ry in toes]
+    body = ellipse(35, 46, 32, 18) | polygon(
+        [(4, 44), (PAW_W - 4, 44), (leg_x1 + 1, 74), (leg_x1 + 1, PAW_HAND), (leg_x0, PAW_HAND), (leg_x0, 74)], PAW_W, PAW_H)
+    dew = ellipse(leg_x0 - 0.5, 79, 3.2, 4.5)  # 며느리발톱 혹 (발 안쪽 위)
+    hand = body | dew
+    for t in toe_pts:
+        hand |= t
+    hand = {p for p in hand if p[1] < PAW_HAND}
+    leg = rect(leg_x0, PAW_HAND, leg_x1, PAW_H - 1)
+    shape = hand | leg
+
+    def inside(x, y):
+        return (x, y) in shape or y >= PAW_H
+
+    # 발톱: 발가락 끝에서 앞으로 뾰족하게 (밑동 3도트 → 끝 1도트). 발보다 먼저 칠해 발가락이 밑동을 덮는다.
+    def claw(cx, top, lean=0):
+        pts = set()
+        widths = (1, 2, 2, 3, 3, 3, 3)
+        for i, w in enumerate(widths):
+            y = top - len(widths) + 1 + i
+            x0 = int(round(cx - w / 2 + lean * (len(widths) - 1 - i) / 4))
+            for x in range(x0, x0 + w):
+                pts.add((x, y))
+        e = edge_of(pts)
+        for x, y in pts:
+            cv.put(x, y, nail_out if (x, y) in e else (nail if x <= cx - 0.5 else nail_shade))
+    for (cx, cy, rx, ry), lean in zip(toes, (-1, 0, 0, 1)):
+        claw(cx, int(cy - ry) + 3, lean)
+    # 며느리발톱 끝 (혹 왼쪽으로 조금)
+    for x, y in ((leg_x0 - 6, 77), (leg_x0 - 7, 78), (leg_x0 - 6, 78), (leg_x0 - 7, 79), (leg_x0 - 6, 80)):
+        cv.put(x, y, nail_out)
+    cv.put(leg_x0 - 5, 78, nail); cv.put(leg_x0 - 5, 79, nail); cv.put(leg_x0 - 6, 79, nail)
+
+    # 털: 오른쪽 가장자리 안쪽은 그늘, 왼쪽 위 가장자리 안쪽은 밝게. 다리와 발목(아래 12줄)은 가로로만 따진다.
+    for x, y in shape:
+        flat = y >= PAW_HAND - 12
+        shade = any(not inside(x + d, y if flat else y + d // 2) for d in range(1, 8))
+        deep = any(not inside(x + d, y if flat else y + d // 2) for d in range(1, 3))
+        light = any(not inside(x - d, y if flat else y - d) for d in range(1, 3))
+        c = fur_deep if deep else fur_shade if shade else fur_light if light else fur
+        cv.put(x, y, c)
+
+    # 발가락마다 오른쪽 안쪽 그늘 (옆 발가락에 가려진 쪽)
+    for t, (cx, cy, rx, ry) in zip(toe_pts[:-1], toes[:-1]):
+        for x, y in t:
+            if y > cy + ry * 0.6 or (x, y) in edge_of(shape):
+                continue
+            if any((x + d, y) not in t for d in range(1, 4)):
+                cv.put(x, y, fur_shade)
+    # 발가락 사이 깊은 홈: 발가락이 갈라지는 곳에서 발등 쪽으로 길게, 끝으로 갈수록 옅게
+    for (ax, ay, arx, ary), (bx, by, brx, bry) in zip(toes, toes[1:]):
+        gx = int((ax + bx) / 2)
+        top = max(int(ay - ary), int(by - bry)) + 5
+        for i, y in enumerate(range(top, top + 22)):
+            if (gx, y) in hand:
+                cv.put(gx, y, fur_out if i < 6 else fur_deep if i < 15 else fur_shade)
+                if i < 10 and (gx + 1, y) in hand:
+                    cv.put(gx + 1, y, fur_shade)
+    # 털결: 다리 방향으로 짧은 결 몇 가닥 (발 부분만)
+    for x0, y0 in ((20, 54), (33, 60), (46, 53), (26, 70), (40, 72), (52, 66)):
+        for i in range(3):
+            cv.put(x0, y0 + i, fur_shade)
+    # 며느리발톱 혹 아래 주름
+    for x, y in ((leg_x0 + 1, 83), (leg_x0 + 2, 84), (leg_x0 + 3, 84)):
+        cv.put(x, y, fur_shade)
+
+    # 바깥 외곽선 (다리 아래 끝은 화면 밖이므로 닫지 않는다)
+    for x, y in edge_of(shape):
+        if y < PAW_H - 1:
+            cv.put(x, y, fur_out)
+    for x in (leg_x0, leg_x1):
+        cv.put(x, PAW_H - 1, fur_out)
+    save(cv.img, "ui_paw")
+
+
 def main():
     # 패널 (주문 카드·창): 흰 바탕, 아래 그림자 1줄. 12×12 도트, 테두리 L/R/T 3, B 4.
     save(box(12, 12, PANEL, lip=1, lip_color=BOARD, shadow=1), "ui_panel")
@@ -296,6 +393,7 @@ def main():
     check()
     slider_handle()
     courier()
+    paw()
 
 
 if __name__ == "__main__":

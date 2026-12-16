@@ -63,6 +63,8 @@ public class SoundCatalog : ScriptableObject
     public Sfx heartLost = new Sfx { priority = Priority.Warning };
     public Sfx heartGained = new Sfx { priority = Priority.Reward };
     public Sfx delivered = new Sfx { priority = Priority.Reward };
+    [Tooltip("배달 연출에서 앞발이 케이크를 탁 잡을 때 강아지 \"멍멍\" (#46)")]
+    public Sfx dogBark = new Sfx { priority = Priority.Merge };
 
     [Header("게임 종료")]
     public Sfx gameOver = new Sfx { priority = Priority.Warning };
