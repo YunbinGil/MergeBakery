@@ -8,19 +8,20 @@
 |---|---|---|---|
 | 단계 데이터 | `PieceTierConfig` | ScriptableObject | 단계별 `name`·`radius`·`sprite`·`tint`·`score`, 드롭 가능 단계 수, 특수 조각 외형과 크기 단계. 외형·크기·이름(`ApplyLook`, `RadiusOf`, `NameOf`) |
 | 드롭 입력 | `Dropper` | MonoBehaviour | 조준·드롭 입력, 쿨다운, 드롭 자리 막힘 검사, 현재·다음 조각 미리보기. 다음 조각이 바뀌면 `NextChanged` 이벤트 |
-| 규칙 세트 | `RuleSet` | ScriptableObject | 모드 이름(`ModeName`)과, 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기·가게 평판)과 특수 조각 드롭 확률·연속 방지, 주문 수·가중치·시간·보너스 배수, 굽기 시간·발현 가중치·반죽끼리 머지 단계·부풀기 시간, 시작·최대 하트와 하트를 잃은 뒤 판정 유예, 배달 점수 배수. 모드마다 에셋 하나(`ClassicRuleSet`, `ShopRuleSet`). `GameManager.Rules` |
+| 규칙 세트 | `RuleSet` | ScriptableObject | 모드 이름(`ModeName`)과 최고 점수 저장 키(`BestScoreKey`: `classic`, `shop`), 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기·가게 평판)과 특수 조각 드롭 확률·연속 방지, 주문 수·가중치·시간·보너스 배수, 굽기 시간·발현 가중치·반죽끼리 머지 단계·부풀기 시간, 시작·최대 하트와 하트를 잃은 뒤 판정 유예, 배달 점수 배수. 모드마다 에셋 하나(`ClassicRuleSet`, `ShopRuleSet`). `GameManager.Rules` |
 | 조각 정의 | `PieceKind`, `DropSpec` | enum, 구조체 | 조각 종류(일반·휘핑크림·반죽) + 단계 (특수 조각은 단계 -1) |
 | 드롭 조각 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 조각(`DropSpec`)을 규칙 세트에 따라 고른다. 연속 방지 기록을 가진다 |
 | 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 반죽의 남은 굽기 시간(`BakeRemaining`, `BakeRemainingRatio`), 구워져 일반 조각이 되며 부풀기(`Bake`). 다른 조각과 닿으면 `GameManager`에 머지 요청 |
 | 머지 판정 | `MergeRule` | static 클래스 | 두 조각이 머지되는지, 결과 단계는 무엇인지 (반죽끼리 → 파이, 굽기 전 반죽과 다른 조각은 머지 안 함). 휘핑크림이 바뀔 대상인지(`TryGetWhipCreamTarget`) |
 | 오븐 굽기 | `OvenBaker` | 일반 클래스 (`GameManager`가 소유) | 반죽의 굽기 시간 진행(`Tick`), 발현 단계 가중치 뽑기(`PickTier`), 반죽끼리 머지 단계. 규칙 세트가 없으면 `RuleSet` 기본값 |
 | 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지(머지 점수, 주문 보너스 `AddOrderBonus`, 웨딩케이크 배달 점수 `AddDeliveryScore`), 점수 누적과 변경 알림 |
+| 최고 점수 | `BestScores` | static 클래스 | 모드별 최고 점수를 기기(`PlayerPrefs`, 키 `BestScore.<BestScoreKey>`)에 저장하고 읽는다(`Get`). 판이 끝날 때 `Submit`: 기록보다 높을 때만 저장하고 신기록으로 알림 (같은 점수는 신기록 아님) |
 | 손님 주문 | `OrderBoard`, `CustomerOrder` | 일반 클래스 (`GameManager`가 소유, 손님 주문이 켜졌을 때만) | 주문 슬롯(위 카드부터), 주문 뽑기(품목 1~3개, 가중치), 제한 시간(`Tick`)과 실패 알림, 판매한 슬롯 교체(`Replace`) |
 | 게임오버 판정 | `DeadLineJudge` | 일반 클래스 (`GameManager`가 소유) | 경계선 위에 머문 시간을 재서 판정. 기본 규칙은 판 전체 타이머(`Tick` → 게임오버), 영업 모드는 조각별 타이머(`TickPerPiece` → 넘긴 조각 하나)와 하트를 잃은 직후 유예(`Hold`, 조각별 시간은 멈춤). 진행 상황(`Status`, `Progress`)을 읽기 전용으로 내보냄 |
 | 가게 평판 | `ShopReputation` | 일반 클래스 (`GameManager`가 소유, 가게 평판이 켜졌을 때만) | 영업 모드 하트 수(`Hearts`, `MaxHearts`), 하트 잃기(`Lose`)와 판정 유예 시간(`GraceRemaining`), 배달로 하트 회복(`Recover`, 최대까지). 0이 됐는지만 알려 주고 폐점은 `GameManager`가 한다 |
-| 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작, 웨딩케이크 배달(`Deliver`). 모드 선택 대기(`GameState.Ready`)와 모드의 규칙 세트로 시작(`StartGame`) |
-| 시작 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙. 누르면 `GameManager.StartGame`. `Ready`일 때만 보인다 |
-| 화면 | `Hud` | MonoBehaviour | 점수, NEXT 라벨과 품목 이름, 게임오버 패널(영업 모드는 "폐점" 문구), 경계선 게이지 |
+| 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작, 웨딩케이크 배달(`Deliver`), 판이 끝날 때 최고 점수 제출(`BestScore`, `IsNewRecord`, `BestScoreOf`). 모드 선택 대기(`GameState.Ready`)와 모드의 규칙 세트로 시작(`StartGame`) |
+| 시작 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙 + 그 모드의 `BEST` (시작 화면이 켜질 때마다 다시 읽음). 누르면 `GameManager.StartGame`. `Ready`일 때만 보인다 |
+| 화면 | `Hud` | MonoBehaviour | 점수와 BEST 점수(기록과 현재 점수 중 큰 쪽, 모드 선택 전엔 숨김), 게임오버 패널의 이번 점수·최고 점수·"신기록!", NEXT 라벨과 품목 이름, 게임오버 패널(영업 모드는 "폐점" 문구), 경계선 게이지 |
 | 하트 | `HeartsView` | MonoBehaviour (HUD 캔버스) | 점수 아래 하트 칸(최대 하트 수만큼). 하트를 잃으면 그 칸이 커졌다 흔들리며 빈 하트가 되고 화면이 짧게 붉게 번쩍임. 회복하면 그 칸이 하얗게 커졌다가 꽉 찬 하트로 돌아옴. 하트 스프라이트는 코드에서 만든다. 가게 평판이 꺼져 있으면 숨김 |
 | 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 하트 칸 오른쪽의 "웨딩케이크 배달" 버튼. 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`: "점수 +90 + 하트 1" / "점수 +90")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
 | 굽기 게이지 | `BakeGaugeView` | MonoBehaviour (HUD 캔버스) | 굽기 전 반죽마다 위에 남은 굽기 시간 원형 게이지 (링이 줄어들며 연한 황금색 → 짙은 캐러멜색). 링 스프라이트는 코드에서 만든다 |
@@ -29,7 +30,7 @@
 
 - 일반 클래스로 둔 역할은 씬·프리팹에 컴포넌트를 추가하지 않는다. 인스펙터에서 고치는 값(`spawnGraceTime`, `gameOverDelay`, 드롭 범위·쿨다운)은 지금처럼 `GameManager`·`Dropper`에 있고, 판정 때 넘겨준다.
 - `MergeRule`·`DeadLineJudge`는 판정만 한다. 조각을 만들고 지우거나 상태를 바꾸는 일은 `GameManager`가 한다.
-- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가, 손님 주문용으로 `OrdersEnabled`, `Orders`, 판매(`BeginSelling`, `CancelSelling`, `ToggleSelect`, `CanSelect`, `CanSell`, `Sell`, `SellingSlot`, `SelectedPieces`), 상태 `GameState.Selling`, 이벤트 `OrdersChanged`, `SellingChanged`, `OrderCompleted`, `OrderFailed`가, 모드용으로 상태 `GameState.Ready`와 `StartGame(RuleSet)`이, 가게 평판용으로 `ReputationEnabled`, `Hearts`, `MaxHearts`, `InHeartLossGrace`, 이벤트 `HeartsChanged`, `HeartLost`가, 웨딩케이크 배달용으로 `CanDeliver`, `DeliveryGivesHeart`, `DeliveryScore`, `Deliver`, 이벤트 `HeartGained`, `Delivered`가 더해졌다.
+- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가, 손님 주문용으로 `OrdersEnabled`, `Orders`, 판매(`BeginSelling`, `CancelSelling`, `ToggleSelect`, `CanSelect`, `CanSell`, `Sell`, `SellingSlot`, `SelectedPieces`), 상태 `GameState.Selling`, 이벤트 `OrdersChanged`, `SellingChanged`, `OrderCompleted`, `OrderFailed`가, 모드용으로 상태 `GameState.Ready`와 `StartGame(RuleSet)`이, 가게 평판용으로 `ReputationEnabled`, `Hearts`, `MaxHearts`, `InHeartLossGrace`, 이벤트 `HeartsChanged`, `HeartLost`가, 웨딩케이크 배달용으로 `CanDeliver`, `DeliveryGivesHeart`, `DeliveryScore`, `Deliver`, 이벤트 `HeartGained`, `Delivered`가, 최고 점수용으로 `BestScore`, `IsNewRecord`, `BestScoreOf(RuleSet)`가 더해졌다.
 - 실행하면 `GameState.Ready`로 모드 선택을 기다린다. `IsPlaying`이 false라 드롭·머지·경계선 판정·굽기·주문 시간이 쉬고, R 재시작도 먹지 않으며, 손님 주문은 꺼져 있다(`OrdersEnabled`).
 - `StartGame`은 규칙 세트를 바꾸고, 처음 쓸 때 그때 규칙으로 만들어 둔 `OrderBoard`·`OvenBaker`를 버린 뒤 `Restart`로 판을 연다. `Restart`(R)는 규칙 세트를 그대로 두므로 같은 모드가 이어진다. `Dropper`는 재시작 때 규칙 세트가 바뀌었으면 `DropPicker`를 새로 만든다.
 - 판매 중(`GameState.Selling`)에는 `Time.timeScale`을 0으로 두어 물리·주문 시간이 멈추고, `IsPlaying`이 false라 드롭·머지·경계선 판정·굽기가 쉰다.
@@ -56,7 +57,9 @@ GameManager.OrdersChanged·SellingChanged ──▶ OrderCardsView: 품목·판�
 Hud.LateUpdate ──(GameManager.DeadLineStatus·DeadLineProgress)──▶ 경계선 게이지
 BakeGaugeView.LateUpdate ──(GameManager.Pieces의 반죽 BakeRemainingRatio)──▶ 반죽 위 굽기 게이지
 Dropper.NextChanged (드롭·재시작·처음 채울 때) ──▶ Hud: NEXT 품목 이름 글자 (매 프레임 읽지 않음, 위치만 LateUpdate에서 미리보기에 맞춤)
-Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeeper·ShopReputation·OrderBoard 초기화, Restarted ──▶ Dropper 큐·DropPicker 연속 방지 초기화 (규칙 세트가 바뀌었으면 DropPicker 새로)
+EndGame (게임오버·폐점) ──▶ BestScores.Submit (기록보다 높으면 저장, IsNewRecord) ──▶ StateChanged ──▶ Hud: 이번 점수·최고 점수·신기록
+ScoreChanged ──▶ Hud: Score와 BEST (max(BestScore, 현재 점수), 저장은 판이 끝날 때만)
+Restart 입력 ──▶ GameManager.Restart (BestScore를 이 모드의 기록으로 다시 읽음) ──▶ DeadLineJudge·ScoreKeeper·ShopReputation·OrderBoard 초기화, Restarted ──▶ Dropper 큐·DropPicker 연속 방지 초기화 (규칙 세트가 바뀌었으면 DropPicker 새로)
 ```
 
 ## 변형 규칙이 들어갈 자리
@@ -75,3 +78,4 @@ Restart 입력 ──▶ GameManager.Restart ──▶ DeadLineJudge·ScoreKeepe
 | 모드 구성 (클래식: 오븐 굽기, 영업: 휘핑크림·손님 주문) | 구현됨 (#11). `ClassicRuleSet`·`ShopRuleSet` 에셋 + `ModeSelectView` → `GameManager.StartGame` |
 | 영업 모드 하트 (게임오버 대신 하트 -1, 그 조각만 삭제, 주문 실패 -1, 판정 유예, 0이면 폐점) | 구현됨 (#12). `ShopReputation`(하트·유예) + `DeadLineJudge.TickPerPiece`·`Hold` + `GameManager`(삭제·폐점) + `HeartsView`(표시·감소 피드백). 켜기·수치는 `RuleSet` |
 | 웨딩케이크 배달 (배달 점수, 하트 회복) | 구현됨 (#13). `GameManager.Deliver`(조각 목록 앞쪽 = 가장 먼저 생긴 웨딩케이크 하나) + `ScoreKeeper.AddDeliveryScore`(웨딩케이크 score × `RuleSet.deliveryScoreMultiplier`) + `ShopReputation.Recover` + `DeliveryButtonView`(버튼) + `HeartsView`(회복 피드백). 판매 중에는 배달하지 않는다 |
+| 모드별 최고 점수 (모드 선택 버튼, 플레이 중 BEST, 게임오버 화면 신기록) | 구현됨 (#14). `BestScores`(`PlayerPrefs`) + `RuleSet.bestScoreKey` + `GameManager.EndGame`(제출) + `Hud`·`ModeSelectView`(표시). 온라인 리더보드는 범위 밖 |

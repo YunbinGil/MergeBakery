@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ClassicRuleSet
   m_EditorClassIdentifier: Assembly-CSharp::RuleSet
   modeName: "\uD074\uB798\uC2DD"
+  bestScoreKey: classic
   whipCream: 0
   whipCreamChance: 0.06
   whipCreamMinGap: 8
@@ -24,6 +25,11 @@ MonoBehaviour:
   orderBaseTime: 40
   orderTimePerTier: 10
   orderBonusMultiplier: 2
+  shopReputation: 0
+  startHearts: 3
+  maxHearts: 3
+  heartLossGrace: 2
+  deliveryScoreMultiplier: 2
   ovenBaking: 1
   doughChance: 0.15
   doughMaxStreak: 2

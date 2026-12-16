@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 점수와 BEST 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구와 이번 점수·최고 점수·신기록, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class Hud : MonoBehaviour
 {
@@ -17,6 +17,13 @@ public class Hud : MonoBehaviour
     [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
     [SerializeField, TextArea] private string closedMessage = "폐점\n<size=48>Press R to restart</size>";
     [SerializeField] private float nextLabelOffset = 1.1f;
+
+    [Header("최고 점수")]
+    [Tooltip("점수 옆 BEST 점수. 플레이 중 현재 점수가 기록을 넘으면 함께 올라간다. 모드를 고르기 전에는 숨긴다")]
+    [SerializeField] private Text bestText;
+    [Tooltip("게임오버(폐점) 패널의 이번 점수·최고 점수·신기록 줄")]
+    [SerializeField] private Text resultText;
+    [SerializeField] private Color newRecordColor = new Color(1f, 0.82f, 0.2f, 1f);
 
     [Header("다음 조각 품목 이름")]
     [Tooltip("다음 조각이 바뀔 때 알려 주는 Dropper")]
@@ -100,7 +107,21 @@ public class Hud : MonoBehaviour
         deadLineGauge.sizeDelta = new Vector2((right.x - left.x) / canvas.scaleFactor, deadLineGauge.sizeDelta.y);
     }
 
-    private void OnScoreChanged(int score) => scoreText.text = $"Score: {score}";
+    private void OnScoreChanged(int score)
+    {
+        scoreText.text = $"Score: {score}";
+        if (bestText != null) bestText.text = $"BEST: {Mathf.Max(game.BestScore, score)}";
+    }
+
+    // 게임오버(폐점) 패널: 이번 점수와 최고 점수, 기록을 깼으면 신기록 표시.
+    private void ShowResult()
+    {
+        if (resultText == null) return;
+        string colorHex = ColorUtility.ToHtmlStringRGB(newRecordColor);
+        resultText.text = game.IsNewRecord
+            ? $"<color=#{colorHex}>신기록!</color>\n점수 {game.Score}\n최고 점수 {game.BestScore}"
+            : $"점수 {game.Score}\n최고 점수 {game.BestScore}";
+    }
 
     private void OnNextChanged(DropSpec next) => nextNameText.text = game.Config.NameOf(next);
 
@@ -113,5 +134,8 @@ public class Hud : MonoBehaviour
         bool started = state != GameManager.GameState.Ready;
         nextLabel.enabled = started;
         nextNameText.enabled = started;
+        if (bestText != null) bestText.enabled = started;
+        if (over) ShowResult();
+        OnScoreChanged(game.Score);
     }
 }

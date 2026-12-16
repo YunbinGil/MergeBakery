@@ -122,6 +122,15 @@ public class GameManager : MonoBehaviour
     public bool DeliveryGivesHeart => Reputation != null && Reputation.Hearts < Reputation.MaxHearts;
     /// <summary>배달 한 번에 받는 점수. 가게 평판이 꺼져 있으면 0.</summary>
     public int DeliveryScore => Reputation != null ? Scores.DeliveryScoreOf(ruleSet.DeliveryScoreMultiplier) : 0;
+    /// <summary>
+    /// 이 모드의 최고 점수. 판이 끝나 기록을 깬 뒤에는 새 기록. 플레이 중에는 저장된 기록 그대로다
+    /// (화면의 BEST는 현재 점수와 큰 쪽을 보여 준다).
+    /// </summary>
+    public int BestScore { get; private set; }
+    /// <summary>방금 끝난 판이 이 모드의 신기록인지 (GameOver일 때만 의미 있음).</summary>
+    public bool IsNewRecord { get; private set; }
+    /// <summary>모드(규칙 세트)별로 기기에 저장된 최고 점수. 모드 선택 화면용.</summary>
+    public int BestScoreOf(RuleSet rules) => BestScores.Get(rules);
     public bool IsSelling => State == GameState.Selling;
     /// <summary>판매 중인 주문 슬롯. 판매 중이 아니면 -1.</summary>
     public int SellingSlot { get; private set; } = -1;
@@ -422,6 +431,9 @@ public class GameManager : MonoBehaviour
     {
         State = GameState.GameOver;
         foreach (var piece in pieces) piece.Body.simulated = false;
+        // 게임오버·폐점 모두 여기서 이 모드의 최고 점수를 제출한다. 같은 점수는 신기록이 아니다.
+        IsNewRecord = BestScores.Submit(ruleSet, Score);
+        if (IsNewRecord) BestScore = Score;
         StateChanged?.Invoke(State);
     }
 
@@ -432,6 +444,8 @@ public class GameManager : MonoBehaviour
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
         deadLineJudge.Reset();
+        BestScore = BestScores.Get(ruleSet);
+        IsNewRecord = false;
         State = GameState.Playing;
         Scores.Reset();
         Reputation?.Reset();

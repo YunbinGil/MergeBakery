@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// GameManager가 Ready(모드 선택 대기)일 때만 보인다.
 /// </summary>
 /// <remarks>
-/// 버튼 글자는 규칙 세트의 모드 이름과 켜진 변형 규칙으로 채운다. 타이틀·전환 효과·모드 선택으로 돌아가기는 화면 흐름(#20)에서 한다.
+/// 버튼 글자는 규칙 세트의 모드 이름과 켜진 변형 규칙, 그 모드의 최고 점수(BEST)로 채운다. 타이틀·전환 효과·모드 선택으로 돌아가기는 화면 흐름(#20)에서 한다.
 /// </remarks>
 public class ModeSelectView : MonoBehaviour
 {
@@ -31,7 +31,17 @@ public class ModeSelectView : MonoBehaviour
         {
             var rules = mode.rules;
             mode.button.onClick.AddListener(() => game.StartGame(rules));
-            mode.label.text = $"{rules.ModeName}\n<size={mode.label.fontSize * 3 / 5}>{DescribeRules(rules)}</size>";
+        }
+    }
+
+    // 버튼 글자: 모드 이름, 켜진 변형 규칙, 그 모드의 최고 점수. 시작 화면이 켜질 때마다 기록을 다시 읽는다.
+    private void RefreshLabels()
+    {
+        foreach (var mode in modes)
+        {
+            int small = mode.label.fontSize * 3 / 5;
+            mode.label.text = $"{mode.rules.ModeName}\n<size={small}>{DescribeRules(mode.rules)}\n"
+                + $"BEST {game.BestScoreOf(mode.rules)}</size>";
         }
     }
 
@@ -46,6 +56,7 @@ public class ModeSelectView : MonoBehaviour
     private void OnStateChanged(GameManager.GameState state)
     {
         bool on = state == GameManager.GameState.Ready;
+        if (on) RefreshLabels();
         if (panel.activeSelf != on) panel.SetActive(on);
     }
 
