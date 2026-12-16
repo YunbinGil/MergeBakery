@@ -136,7 +136,14 @@ public class Piece : MonoBehaviour
         spriteRenderer.color = new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a);
     }
 
-    private void OnCollisionEnter2D(Collision2D collision) => TryMerge(collision);
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        TryMerge(collision);
+        // 머지되지 않은 충돌만 충돌음으로 알린다. 조각끼리는 양쪽 콜백 중 한쪽만.
+        if (game == null || IsMerging) return;
+        if (collision.collider.TryGetComponent(out Piece other) && GetInstanceID() > other.GetInstanceID()) return;
+        game.ReportImpact(this, collision.relativeVelocity.magnitude);
+    }
 
     private void OnCollisionStay2D(Collision2D collision) => TryMerge(collision);
 

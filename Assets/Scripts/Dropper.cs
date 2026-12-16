@@ -39,6 +39,8 @@ public class Dropper : MonoBehaviour
 
     /// <summary>다음 조각이 바뀌었을 때 (드롭, 재시작, 처음 채울 때). 인자는 새 다음 조각.</summary>
     public event Action<DropSpec> NextChanged;
+    /// <summary>조각을 떨어뜨렸을 때 (떨어뜨린 조각). 소리용.</summary>
+    public event Action<DropSpec> Dropped;
 
     private void Awake()
     {
@@ -106,6 +108,7 @@ public class Dropper : MonoBehaviour
         if (IsSpawnBlocked(x, current)) return false;
 
         game.SpawnPiece(current, new Vector2(x, dropY));
+        Dropped?.Invoke(current);
         current = next;
         next = picker.Pick();
         readyTime = Time.time + cooldown;
