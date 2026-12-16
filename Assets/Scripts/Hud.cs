@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 점수와 BEST 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구와 이번 점수·최고 점수·신기록, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 게임오버 패널의 "다시 하기"·"모드 선택" 버튼은 ScreenFlow로 보낸다.
 /// </summary>
 public class Hud : MonoBehaviour
 {
@@ -15,8 +16,15 @@ public class Hud : MonoBehaviour
     [Tooltip("게임오버 패널의 문구. 영업 모드(가게 평판)에서는 closedMessage로 바꾼다")]
     [SerializeField] private Text gameOverText;
     [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
-    [SerializeField, TextArea] private string closedMessage = "폐점\n<size=48>Press R to restart</size>";
+    [SerializeField, TextArea] private string closedMessage = "폐점";
     [SerializeField] private float nextLabelOffset = 1.1f;
+
+    [Header("게임오버 버튼")]
+    [SerializeField] private ScreenFlow flow;
+    [Tooltip("같은 모드로 다시 하기 (R과 같음)")]
+    [SerializeField] private Button playAgainButton;
+    [Tooltip("모드 선택 화면으로 돌아가기")]
+    [SerializeField] private Button modeSelectButton;
 
     [Header("최고 점수")]
     [Tooltip("점수 옆 BEST 점수. 플레이 중 현재 점수가 기록을 넘으면 함께 올라간다. 모드를 고르기 전에는 숨긴다")]
@@ -54,7 +62,19 @@ public class Hud : MonoBehaviour
         canvas = deadLineGauge.GetComponentInParent<Canvas>();
         deadLineRenderer = game.DeadLine.GetComponent<Renderer>();
         if (gameOverText != null) gameOverMessage = gameOverText.text;
+        if (playAgainButton != null) playAgainButton.onClick.AddListener(OnPlayAgainClicked);
+        if (modeSelectButton != null) modeSelectButton.onClick.AddListener(OnModeSelectClicked);
     }
+
+    private void OnDestroy()
+    {
+        if (playAgainButton != null) playAgainButton.onClick.RemoveListener(OnPlayAgainClicked);
+        if (modeSelectButton != null) modeSelectButton.onClick.RemoveListener(OnModeSelectClicked);
+    }
+
+    private void OnPlayAgainClicked() => flow.PlayAgain();
+
+    private void OnModeSelectClicked() => flow.ToModeSelect();
 
     private void OnEnable()
     {
@@ -130,8 +150,8 @@ public class Hud : MonoBehaviour
         bool over = state == GameManager.GameState.GameOver;
         gameOverPanel.SetActive(over);
         if (over && gameOverText != null) gameOverText.text = game.ReputationEnabled ? closedMessage : gameOverMessage;
-        // 모드를 고르기 전(시작 화면)에는 NEXT 라벨·품목 이름을 숨긴다.
-        bool started = state != GameManager.GameState.Ready;
+        // 모드를 고르기 전(타이틀·모드 선택 화면)에는 NEXT 라벨·품목 이름을 숨긴다.
+        bool started = game.HasStarted;
         nextLabel.enabled = started;
         nextNameText.enabled = started;
         if (bestText != null) bestText.enabled = started;

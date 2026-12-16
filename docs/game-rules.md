@@ -4,7 +4,12 @@
 
 ## 한 판의 흐름
 
-시작 → 조각 드롭 → 같은 단계끼리 머지 → 점수 → 게임오버 → R 키로 재시작
+타이틀 → 모드 선택 → 조각 드롭 → 같은 단계끼리 머지 → 점수 → 게임오버(영업 모드는 폐점) → 같은 모드로 다시 하기(R 키·버튼) 또는 모드 선택으로
+
+- 화면이 통째로 바뀔 때(타이틀 → 모드 선택, 모드 선택 → 플레이, 게임오버 → 다시 하기·모드 선택)는 화면이 어두워졌다 밝아진다. 전환 중에는 클릭·키 입력을 받지 않는다.
+- 판 위에 겹쳐 뜨는 게임오버(폐점) 패널과 일시정지 패널은 서서히 나타난다.
+- 플레이 중 일시정지할 수 있다 (오른쪽 위 버튼 또는 Esc). 일시정지 중에는 물리·굽기·경계선 판정·주문 시간·하트 유예가 모두 멈추고 드롭할 수 없다. 재개 버튼 또는 Esc로 이어 간다.
+- 판매 중에는 일시정지 버튼이 꺼지고, Esc는 판매 취소만 한다 (같은 Esc로 일시정지까지 되지 않음).
 
 ## 조작
 
@@ -14,7 +19,11 @@
 |---|---|---|
 | `Aim` | `<Pointer>/position` | 드롭 위치를 좌우로 이동 (컨테이너 안쪽으로 제한) |
 | `Drop` | `<Mouse>/leftButton`, `<Touchscreen>/primaryTouch/press` | 현재 조각을 떨어뜨림. 드롭 후 0.5초 쿨다운 |
-| `Restart` | `<Keyboard>/r` | 게임오버 상태에서만 재시작 |
+| `Restart` | `<Keyboard>/r` | 게임오버(폐점) 상태에서만 같은 모드로 다시 하기 (전환 효과 뒤 재시작) |
+| `Pause` | `<Keyboard>/escape` | 플레이 중 일시정지, 일시정지 중 재개 |
+| `Start` | `<Keyboard>/anyKey` | 타이틀 화면에서 모드 선택으로 (시작 버튼과 같음) |
+
+판매 취소(Esc)는 아직 이 에셋이 아니라 `OrderCardsView` 코드에 있다.
 
 ## 규칙
 
@@ -23,7 +32,7 @@
   - 휘핑크림: 확률 `whipCreamChance`, 직전 휘핑크림 뒤 `whipCreamMinGap`번 드롭 동안 나오지 않는다. 크기는 `whipCreamSizeTier` 단계(마카롱)와 같다.
   - 반죽: 확률 `doughChance`, 최대 `doughMaxStreak`개 연속. 크기는 드롭 가능 최대 단계(쿠키)와 같다.
   - 휘핑크림은 처음 닿은 일반 조각과 같은 단계의 일반 조각으로 바뀌고(크기도 그 단계를 따름), 닿아 있는 그 조각과 일반 규칙대로 머지된다. 반죽·최고 단계·다른 휘핑크림, 벽·바닥에만 닿으면 휘핑크림으로 남는다.
-  - 반죽은 `bakeTime`초 뒤 구워져 `bakeMinTier`부터의 `bakeTierWeights` 가중치로 뽑은 단계(기본 쿠키·도넛·머핀·파이)의 일반 조각이 된다. 그 단계 크기로 `bakeInflateDuration`초 동안 부풀고, 구워지는 순간부터 `spawnGraceTime` 유예를 다시 받는다. 판매 중·게임오버 중에는 굽기가 멈춘다.
+  - 반죽은 `bakeTime`초 뒤 구워져 `bakeMinTier`부터의 `bakeTierWeights` 가중치로 뽑은 단계(기본 쿠키·도넛·머핀·파이)의 일반 조각이 된다. 그 단계 크기로 `bakeInflateDuration`초 동안 부풀고, 구워지는 순간부터 `spawnGraceTime` 유예를 다시 받는다. 판매 중·일시정지 중·게임오버 중에는 굽기가 멈춘다.
   - 굽기 전 반죽은 일반 조각·휘핑크림과 머지하지 않고, 판매할 수도 없다. 반죽끼리 닿으면 즉시 `doughMergeTier`(기본 파이)가 되고 그 단계의 `score`를 얻는다.
   - 반죽 위에는 남은 굽기 시간 원형 게이지가 보인다.
 - 같은 단계 두 조각이 닿으면 두 중심의 중간에 한 단계 위 조각 하나가 생긴다. 두 조각의 평균 속도를 이어받는다.
@@ -34,7 +43,7 @@
   - 경계선 위에 조각이 없으면 숨긴다. 조각이 내려가면 바로 사라진다.
   - 경계선 위 조각이 모두 유예 중이면 빈 회색 게이지 (시간을 쌓지 않음).
   - 유예가 끝난 조각이 경계선 위에 있으면 빨간 부분이 `머문 시간 / gameOverDelay`만큼 찬다. 다 차면 게임오버.
-- 게임오버 때 모든 조각의 물리가 멈추고, R로 재시작하면 조각과 점수가 초기화된다(씬 재로드 없음).
+- 게임오버 때 모든 조각의 물리가 멈추고, R(또는 "다시 하기" 버튼)로 재시작하면 조각과 점수가 초기화된다(씬 재로드 없음). "모드 선택" 버튼은 조각과 점수를 비우고 모드 선택 화면으로 돌아간다.
 - 가게 평판(`RuleSet.shopReputation`, 영업 모드)이 켜지면 게임오버 대신 하트를 쓴다.
   - 하트 `startHearts`(3)개로 시작, 최대 `maxHearts`(3)개. 점수 아래에 하트 칸이 보인다.
   - 주문이 제한 시간을 넘기면 -1.
@@ -53,8 +62,13 @@
 | NEXT 품목 이름의 미리보기 아래 거리 | 씬 `Game` 오브젝트의 `Hud` (`다음 조각 품목 이름` 항목). 글자 크기·색은 `HUD/NextName` 오브젝트 |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
-| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·가게 평판, 하트 수·유예 시간 포함). 시작 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
-| 시작 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
+| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·가게 평판, 하트 수·유예 시간 포함). 모드 선택 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
+| 모드 선택 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
+| 타이틀 화면 배경·게임 이름·시작 버튼 | 씬 `HUD/Title` 오브젝트 |
+| 일시정지 버튼·패널 | 씬 `HUD/PauseButton`, `HUD/PausePanel` 오브젝트 |
+| 게임오버(폐점) 패널의 "다시 하기"·"모드 선택" 버튼 | 씬 `HUD/GameOverPanel` 아래 `PlayAgainButton`, `ModeSelectButton` |
+| 화면 전환 효과 시간(어두워짐·밝아짐)·색 | 씬 `HUD` 캔버스의 `ScreenTransition` |
+| 겹쳐 뜨는 패널이 나타나는 시간 | `HUD/GameOverPanel`, `HUD/PausePanel`의 `FadeInPanel` |
 | 하트 크기·간격·색, 감소 피드백 시간·번쩍임 색 | 씬 `HUD` 캔버스의 `HeartsView`. 하트 칸 위치는 `HUD/Hearts`, 폐점 문구는 `Game` 오브젝트의 `Hud` (`closedMessage`) |
 | 특수 조각 이름·스프라이트·색, 휘핑크림 크기 단계 | `Assets/Settings/PieceTierConfig.asset`의 `특수 조각` 항목 |
 

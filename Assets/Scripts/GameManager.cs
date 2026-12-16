@@ -1,21 +1,22 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
 /// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker,
 /// 손님 주문은 OrderBoard, 반죽 굽기는 OvenBaker, 영업 모드 하트는 ShopReputation이 맡는다.
-/// 실행하면 Ready 상태로 모드 선택을 기다리고, StartGame(모드의 규칙 세트)으로 한 판을 시작한다. 재시작은 같은 규칙 세트로 한다.
+/// 실행하면 Title(타이틀 화면)에서 시작해, ShowModeSelect로 Ready(모드 선택)가 되고, StartGame(모드의 규칙 세트)으로 한 판을 시작한다.
+/// 재시작은 같은 규칙 세트로 한다. 화면 사이 이동·전환 효과·키 입력(R, Esc)은 ScreenFlow가 맡는다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
     /// <summary>
-    /// Ready: 시작 화면에서 모드 선택을 기다리는 중. 드롭·머지·판정·굽기·주문 시간이 쉰다.
+    /// Title: 타이틀 화면. Ready: 모드 선택을 기다리는 중. 둘 다 판이 비어 있고 드롭·머지·판정·굽기·주문 시간이 쉰다.
     /// Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.
+    /// Paused: 일시정지. 시간이 멈추고 드롭·머지·판정·굽기·주문 시간이 쉰다. Playing에서만 들어간다.
     /// </summary>
-    public enum GameState { Ready, Playing, Selling, GameOver }
+    public enum GameState { Title, Ready, Playing, Selling, Paused, GameOver }
 
     [SerializeField] private PieceTierConfig config;
     [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙. 모드를 고르면 그 모드의 규칙 세트로 바뀐다")]
@@ -23,7 +24,6 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Piece piecePrefab;
     [SerializeField] private Transform pieceRoot;
     [SerializeField] private Transform deadLine;
-    [SerializeField] private InputActionReference restartAction;
 
     [Header("게임오버")]
     [Tooltip("드롭·머지 직후 이 시간 동안은 경계선 판정에서 뺀다")]
@@ -46,6 +46,7 @@ public class GameManager : MonoBehaviour
     private readonly List<Piece> bakedThisFrame = new List<Piece>();
     private readonly List<Piece> selected = new List<Piece>();
     private float timeScaleBeforeSelling = 1f;
+    private float timeScaleBeforePause = 1f;
 
     // 다른 컴포넌트(Hud 등)의 OnEnable이 이 오브젝트의 Awake보다 먼저 Score를 읽을 수 있어 처음 쓸 때 만든다.
     private ScoreKeeper Scores
@@ -92,8 +93,11 @@ public class GameManager : MonoBehaviour
     // 규칙 세트가 없어도 직접 만든 반죽이 구워지도록 항상 만든다 (값은 RuleSet 기본값).
     private OvenBaker Oven => ovenBaker ??= new OvenBaker(config, ruleSet);
 
-    public GameState State { get; private set; } = GameState.Ready;
+    public GameState State { get; private set; } = GameState.Title;
     public bool IsPlaying => State == GameState.Playing;
+    /// <summary>모드를 골라 판이 시작됐는지 (타이틀·모드 선택 화면이 아님). 일시정지·판매·게임오버 중에도 true.</summary>
+    public bool HasStarted => State != GameState.Title && State != GameState.Ready;
+    public bool IsPaused => State == GameState.Paused;
     public int Score => Scores.Score;
     public PieceTierConfig Config => config;
     /// <summary>이 판의 변형 규칙. null이면 모든 규칙이 꺼져 있다.</summary>
@@ -104,12 +108,12 @@ public class GameManager : MonoBehaviour
     /// <summary>경계선 위에 머문 시간 / gameOverDelay (0~1).</summary>
     public float DeadLineProgress => deadLineJudge.Progress;
     public Transform DeadLine => deadLine;
-    /// <summary>이 판에 손님 주문 규칙이 켜져 있는지. 모드 선택 전(Ready)에는 꺼져 있다.</summary>
-    public bool OrdersEnabled => State != GameState.Ready && ruleSet != null && ruleSet.CustomerOrders;
+    /// <summary>이 판에 손님 주문 규칙이 켜져 있는지. 모드 선택 전(Title, Ready)에는 꺼져 있다.</summary>
+    public bool OrdersEnabled => HasStarted && ruleSet != null && ruleSet.CustomerOrders;
     /// <summary>슬롯 순서(화면 위 카드부터)의 주문 목록. 손님 주문이 꺼져 있으면 비어 있다.</summary>
     public IReadOnlyList<CustomerOrder> Orders => Board != null ? Board.Orders : Array.Empty<CustomerOrder>();
-    /// <summary>이 판에 가게 평판(하트) 규칙이 켜져 있는지. 모드 선택 전(Ready)에는 꺼져 있다.</summary>
-    public bool ReputationEnabled => State != GameState.Ready && ruleSet != null && ruleSet.ShopReputation;
+    /// <summary>이 판에 가게 평판(하트) 규칙이 켜져 있는지. 모드 선택 전(Title, Ready)에는 꺼져 있다.</summary>
+    public bool ReputationEnabled => HasStarted && ruleSet != null && ruleSet.ShopReputation;
     /// <summary>남은 하트 수. 가게 평판이 꺼져 있으면 0.</summary>
     public int Hearts => Reputation != null ? Reputation.Hearts : 0;
     /// <summary>최대 하트 수. 가게 평판이 꺼져 있으면 0.</summary>
@@ -162,17 +166,10 @@ public class GameManager : MonoBehaviour
     /// <summary>하트를 잃은 원인.</summary>
     public enum HeartLossCause { OrderFailed, OverLine }
 
-    private void OnEnable()
-    {
-        restartAction.action.performed += OnRestartPerformed;
-        restartAction.action.Enable();
-    }
-
     private void OnDisable()
     {
-        restartAction.action.performed -= OnRestartPerformed;
-        restartAction.action.Disable();
         if (IsSelling) Time.timeScale = timeScaleBeforeSelling;
+        if (IsPaused) Time.timeScale = timeScaleBeforePause;
     }
 
     private void Start()
@@ -186,7 +183,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void StartGame(RuleSet rules)
     {
-        if (IsSelling) EndSelling();
+        LeaveTimeStop();
         // 손님 주문·굽기는 처음 쓸 때 그때의 규칙 세트로 만들어 두므로, 규칙 세트가 바뀌면 버리고 새로 만든다.
         if (orderBoard != null) orderBoard.Failed -= OnOrderFailed;
         orderBoard = null;
@@ -196,9 +193,53 @@ public class GameManager : MonoBehaviour
         Restart();
     }
 
-    private void OnRestartPerformed(InputAction.CallbackContext _)
+    /// <summary>
+    /// 판을 비우고 모드 선택 화면(Ready)으로 간다 (타이틀에서 넘어올 때, 게임오버 뒤 모드 선택으로 돌아갈 때).
+    /// 규칙 세트는 다음 StartGame에서 바뀐다.
+    /// </summary>
+    public void ShowModeSelect()
     {
-        if (State == GameState.GameOver) Restart();
+        LeaveTimeStop();
+        ClearBoard();
+        IsNewRecord = false;
+        Scores.Reset();
+        State = GameState.Ready;
+        StateChanged?.Invoke(State);
+    }
+
+    /// <summary>일시정지한다: 시간을 멈추고 드롭·머지·판정·굽기·주문 시간을 쉰다. 플레이 중일 때만 (판매 중에는 안 됨).</summary>
+    public bool Pause()
+    {
+        if (!IsPlaying) return false;
+        timeScaleBeforePause = Time.timeScale;
+        Time.timeScale = 0f;
+        State = GameState.Paused;
+        StateChanged?.Invoke(State);
+        return true;
+    }
+
+    /// <summary>일시정지를 풀고 이어서 플레이한다. 일시정지 중일 때만.</summary>
+    public bool Resume()
+    {
+        if (!IsPaused) return false;
+        Time.timeScale = timeScaleBeforePause;
+        State = GameState.Playing;
+        StateChanged?.Invoke(State);
+        return true;
+    }
+
+    // 판매·일시정지로 멈춘 시간을 되돌린다 (다른 화면으로 갈 때). 상태는 부르는 쪽이 바로 정한다.
+    private void LeaveTimeStop()
+    {
+        if (IsSelling) EndSelling();
+        if (IsPaused) Time.timeScale = timeScaleBeforePause;
+    }
+
+    private void ClearBoard()
+    {
+        foreach (var piece in pieces) Destroy(piece.gameObject);
+        pieces.Clear();
+        deadLineJudge.Reset();
     }
 
     public Piece SpawnPiece(int tier, Vector2 position) => SpawnPiece(DropSpec.Normal(tier), position);
@@ -440,10 +481,8 @@ public class GameManager : MonoBehaviour
     /// <summary>지금 규칙 세트(모드)를 그대로 두고 새 판을 시작한다.</summary>
     public void Restart()
     {
-        if (IsSelling) EndSelling();
-        foreach (var piece in pieces) Destroy(piece.gameObject);
-        pieces.Clear();
-        deadLineJudge.Reset();
+        LeaveTimeStop();
+        ClearBoard();
         BestScore = BestScores.Get(ruleSet);
         IsNewRecord = false;
         State = GameState.Playing;
