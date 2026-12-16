@@ -17,6 +17,8 @@ public class SoundPlayer : MonoBehaviour
     [SerializeField] private SoundCatalog catalog;
     [Tooltip("웨딩케이크 배달 연출 (앞발이 케이크를 잡을 때 멍멍)")]
     [SerializeField] private DeliveryButtonView delivery;
+    [Tooltip("주문 완료 연출 (#24). 있으면 판매음·새 주문음을 조각이 카드에 다 담길 때(손님이 받아 감)에 맞춘다")]
+    [SerializeField] private OrderCardsView orderCards;
     [Tooltip("효과음 동시 재생 수")]
     [SerializeField] private int voices = 16;
     [Tooltip("공통 클릭음을 붙이지 않는 버튼 (자기 소리가 따로 있는 버튼: 주문 카드·판매·배달·일시정지·계속하기)")]
@@ -66,6 +68,7 @@ public class SoundPlayer : MonoBehaviour
         SoundVolume.Changed += OnVolumeChanged;
         if (dropper != null) dropper.Dropped += OnDropped;
         if (delivery != null) delivery.PawGrabbed += OnPawGrabbed;
+        if (orderCards != null) orderCards.OrderHandedOver += OnOrderHandedOver;
         if (game == null) return;
         game.Merged += OnMerged;
         game.WhipCreamChanged += OnWhipCreamChanged;
@@ -85,6 +88,7 @@ public class SoundPlayer : MonoBehaviour
         SoundVolume.Changed -= OnVolumeChanged;
         if (dropper != null) dropper.Dropped -= OnDropped;
         if (delivery != null) delivery.PawGrabbed -= OnPawGrabbed;
+        if (orderCards != null) orderCards.OrderHandedOver -= OnOrderHandedOver;
         foreach (var button in clickButtons) if (button != null) button.onClick.RemoveListener(OnButtonClicked);
         clickButtons.Clear();
         if (game == null) return;
@@ -362,6 +366,12 @@ public class SoundPlayer : MonoBehaviour
     private void OnOrderCompleted(int slot, CustomerOrder order, int bonus)
     {
         soldJustNow = true;
+        if (orderCards != null) return; // 손님이 받아 갈 때 (OnOrderHandedOver)
+        OnOrderHandedOver();
+    }
+
+    private void OnOrderHandedOver()
+    {
         Play(catalog.sold);
         PlayLater(catalog.newOrder, catalog.newOrderDelay);
     }
@@ -387,6 +397,8 @@ public class SoundPlayer : MonoBehaviour
         lastSelectedCount = 0;
         lastCanSell = false;
         soldJustNow = false;
+        // 영업 모드는 판을 시작할 때마다 가게 문을 연다.
+        if (game.ReputationEnabled) Play(catalog.shopBell);
         RefreshBgm();
     }
 

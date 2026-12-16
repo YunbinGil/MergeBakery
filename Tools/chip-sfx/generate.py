@@ -175,6 +175,23 @@ def arp_tones(notes, step, wave="square", duty=0.25, decay=0.12, sustain=0.03, v
             for i, n in enumerate(notes)]
 
 
+def bell_strike(freq, at, volume=1.0):
+    """작은 놋쇠 종 한 번: 삼각파 기본음 + 종 특유의 어긋난 배음(2.76배, 5.4배)을 사인파로."""
+    return [
+        dict(wave="triangle", freq=freq, sustain=0.004, decay=0.32, at=at, volume=0.8 * volume),
+        dict(wave="sine", freq=freq * 2.76, sustain=0.0, decay=0.16, at=at, volume=0.45 * volume),
+        dict(wave="sine", freq=freq * 5.4, sustain=0.0, decay=0.06, at=at, volume=0.25 * volume),
+    ]
+
+
+# 가게 문 종 "딸랑딸랑" (#24): 문에 달린 작은 종 두 개가 번갈아 흔들리며 잦아든다. 영업 시작(문 엶)과 영업 종료(문 닫음)에 같이 쓴다.
+SHOP_BELL = [
+    part
+    for at, freq, v in ((0.0, note("E6"), 1.0), (0.075, note("C#6"), 0.85), (0.15, note("E6"), 0.75),
+                        (0.225, note("C#6"), 0.6), (0.31, note("E6"), 0.45), (0.41, note("C#6"), 0.3))
+    for part in bell_strike(freq, at, v)
+]
+
 SFX = {
     # 조각
     "sfx_drop": dict(tones=[
@@ -231,6 +248,12 @@ SFX = {
     # 손님 주문
     "sfx_new-order": dict(reverb=0.15, tones=
         arp_tones(["E6", "C6"], 0.13, duty=0.25, sustain=0.04, decay=0.2, volume=0.8)),
+    # 판매 완료 (#24): 코인 먹는 "띠링". 짧은 낮은 음에서 높은 음으로 뛰어 길게 울린다.
+    "sfx_coin": dict(reverb=0.12, tones=[
+        dict(wave="square", freq="B5", duty=0.5, sustain=0.055, decay=0.005, lowpass=7000, volume=0.8),
+        dict(wave="square", freq="E6", duty=0.5, sustain=0.08, decay=0.32, lowpass=7000, at=0.06, volume=0.8),
+        dict(wave="triangle", freq="E5", sustain=0.06, decay=0.25, at=0.06, volume=0.4),
+    ]),
     "sfx_order-hurry": dict(gain=0.65, tones=
         arp_tones(["A5", "A5"], 0.09, duty=0.5, sustain=0.035, decay=0.03, lowpass=5000)),
     "sfx_sell-start": dict(gain=0.55, tones=[
@@ -273,20 +296,14 @@ SFX = {
         arp_tones(["G4", "E4", "C4"], 0.16, duty=0.5, sustain=0.08, decay=0.08, lowpass=3000) + [
         dict(wave="square", freq="C4", at=0.48, slide=-1.0, duty=0.5, sustain=0.2, decay=0.35, vib_depth=0.3, vib_speed=7, lowpass=2500),
     ]),
-    "sfx_shop-closed": dict(reverb=0.25, tones=[
-        dict(wave="triangle", freq="G5", sustain=0.02, decay=0.45, at=0.0),
-        dict(wave="sine", freq=note("G5") * 2.76, sustain=0.0, decay=0.2, at=0.0, volume=0.25),
-        dict(wave="triangle", freq="E5", sustain=0.02, decay=0.45, at=0.22),
-        dict(wave="sine", freq=note("E5") * 2.76, sustain=0.0, decay=0.2, at=0.22, volume=0.25),
-        dict(wave="triangle", freq="C5", sustain=0.05, decay=0.6, at=0.44),
-        dict(wave="sine", freq=note("C5") * 2.76, sustain=0.0, decay=0.25, at=0.44, volume=0.25),
-        # 문 닫힘: 낮고 둥근 "덜컥" 두 번 (노이즈 없이 삼각파·사인파로)
-        dict(wave="triangle", freq=150, slide=-1.1, sustain=0.02, decay=0.12, at=0.78, lowpass=900, volume=0.7),
-        dict(wave="sine", freq=85, slide=-0.6, sustain=0.02, decay=0.16, at=0.78, volume=0.6),
-        dict(wave="triangle", freq=120, slide=-1.0, sustain=0.02, decay=0.14, at=0.93, lowpass=800, volume=0.5),
-        # 마지막 낮은 도 여운
-        dict(wave="triangle", freq="C4", sustain=0.1, decay=0.6, at=0.95, volume=0.35),
+    # 영업 종료: 영업 시작과 같은 문 종(SHOP_BELL) → 문 닫힘 "덜컥" 두 번 → 낮은 도 여운.
+    "sfx_shop-closed": dict(reverb=0.25, tones=SHOP_BELL + [
+        dict(wave="triangle", freq=150, slide=-1.1, sustain=0.02, decay=0.12, at=0.62, lowpass=900, volume=0.7),
+        dict(wave="sine", freq=85, slide=-0.6, sustain=0.02, decay=0.16, at=0.62, volume=0.6),
+        dict(wave="triangle", freq=120, slide=-1.0, sustain=0.02, decay=0.14, at=0.77, lowpass=800, volume=0.5),
+        dict(wave="triangle", freq="C4", sustain=0.1, decay=0.6, at=0.79, volume=0.35),
     ]),
+    "sfx_shop-bell": dict(reverb=0.2, tones=SHOP_BELL),
     "sfx_new-record": dict(reverb=0.2, tones=
         arp_tones(["C5", "E5", "G5", "C6", "E6"], 0.07, decay=0.12) + [
         dict(wave="square", freq="G6", duty=0.125, at=0.35, sustain=0.25, decay=0.3, vib_depth=0.5, vib_speed=12, volume=0.6),
@@ -354,6 +371,7 @@ LABELS = {
     "sfx_bake-puff-3": ("오븐 굽기", "부풀기: 파이"),
     "sfx_dough-pie": ("오븐 굽기", "반죽끼리 → 파이"),
     "sfx_new-order": ("손님 주문", "새 주문 등장"),
+    "sfx_coin": ("손님 주문", "판매 완료 (코인)"),
     "sfx_order-hurry": ("손님 주문", "주문 시간 임박"),
     "sfx_sell-start": ("손님 주문", "판매 시작"),
     "sfx_sell-cancel": ("손님 주문", "판매 취소"),
@@ -365,7 +383,8 @@ LABELS = {
     "sfx_heart-gained": ("가게 평판·배달", "하트 회복"),
     "tmp_delivered": ("가게 평판·배달", "웨딩케이크 배달 (임시)"),
     "sfx_game-over": ("게임 종료", "게임오버 (클래식)"),
-    "sfx_shop-closed": ("게임 종료", "폐점 (영업)"),
+    "sfx_shop-closed": ("게임 종료", "영업 종료 (문 종 + 문 닫힘)"),
+    "sfx_shop-bell": ("게임 종료", "영업 시작 (문 종)"),
     "sfx_new-record": ("게임 종료", "신기록"),
     "sfx_button": ("UI", "버튼"),
     "sfx_pause-open": ("UI", "일시정지 열기"),

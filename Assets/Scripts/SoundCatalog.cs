@@ -68,7 +68,10 @@ public class SoundCatalog : ScriptableObject
 
     [Header("게임 종료")]
     public Sfx gameOver = new Sfx { priority = Priority.Warning };
+    [Tooltip("영업 종료: 영업 시작과 같은 문 종 + 문 닫힘 (#24)")]
     public Sfx shopClosed = new Sfx { priority = Priority.Warning };
+    [Tooltip("영업 시작(다시 시작 포함): 가게 문을 열면 울리는 문 종 \"딸랑딸랑\" (#24)")]
+    public Sfx shopBell = new Sfx { priority = Priority.Warning };
     public Sfx newRecord = new Sfx { priority = Priority.Reward };
 
     [Header("UI")]
