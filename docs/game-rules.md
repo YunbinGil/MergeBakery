@@ -35,6 +35,13 @@
   - 경계선 위 조각이 모두 유예 중이면 빈 회색 게이지 (시간을 쌓지 않음).
   - 유예가 끝난 조각이 경계선 위에 있으면 빨간 부분이 `머문 시간 / gameOverDelay`만큼 찬다. 다 차면 게임오버.
 - 게임오버 때 모든 조각의 물리가 멈추고, R로 재시작하면 조각과 점수가 초기화된다(씬 재로드 없음).
+- 가게 평판(`RuleSet.shopReputation`, 영업 모드)이 켜지면 게임오버 대신 하트를 쓴다.
+  - 하트 `startHearts`(3)개로 시작, 최대 `maxHearts`(3)개. 점수 아래에 하트 칸이 보인다.
+  - 주문이 제한 시간을 넘기면 -1.
+  - 경계선은 조각마다 따로 시간을 잰다. `gameOverDelay`를 넘긴 조각 하나만 점수 없이 지우고 -1. 다른 조각은 각자 시간을 이어 간다. 게이지는 가장 오래 머문 조각 기준.
+  - 하트를 잃은 뒤 `heartLossGrace`(2초) 동안은 경계선 판정을 하지 않는다. 그동안 조각별 시간은 멈춰 있다가 이어진다 (0으로 되돌리지 않음). 게이지는 회색.
+  - 하트를 잃으면 그 칸이 커졌다 흔들리며 빈 하트가 되고, 화면이 짧게 붉게 번쩍인다.
+  - 0이 되면 폐점(게임오버, "폐점" 문구). R로 재시작하면 하트도 다시 찬다.
 
 ## 수치를 고치는 곳
 
@@ -46,8 +53,9 @@
 | NEXT 품목 이름의 미리보기 아래 거리 | 씬 `Game` 오브젝트의 `Hud` (`다음 조각 품목 이름` 항목). 글자 크기·색은 `HUD/NextName` 오브젝트 |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
-| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문). 시작 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
+| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·가게 평판, 하트 수·유예 시간 포함). 시작 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
 | 시작 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
+| 하트 크기·간격·색, 감소 피드백 시간·번쩍임 색 | 씬 `HUD` 캔버스의 `HeartsView`. 하트 칸 위치는 `HUD/Hearts`, 폐점 문구는 `Game` 오브젝트의 `Hud` (`closedMessage`) |
 | 특수 조각 이름·스프라이트·색, 휘핑크림 크기 단계 | `Assets/Settings/PieceTierConfig.asset`의 `특수 조각` 항목 |
 
 단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.

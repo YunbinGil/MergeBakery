@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 점수, 다음 조각 라벨·품목 이름, 게임오버 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class Hud : MonoBehaviour
 {
@@ -12,6 +12,10 @@ public class Hud : MonoBehaviour
     [SerializeField] private Text nextLabel;
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
+    [Tooltip("게임오버 패널의 문구. 영업 모드(가게 평판)에서는 closedMessage로 바꾼다")]
+    [SerializeField] private Text gameOverText;
+    [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
+    [SerializeField, TextArea] private string closedMessage = "폐점\n<size=48>Press R to restart</size>";
     [SerializeField] private float nextLabelOffset = 1.1f;
 
     [Header("다음 조각 품목 이름")]
@@ -36,11 +40,13 @@ public class Hud : MonoBehaviour
 
     private Canvas canvas;
     private Renderer deadLineRenderer;
+    private string gameOverMessage;
 
     private void Awake()
     {
         canvas = deadLineGauge.GetComponentInParent<Canvas>();
         deadLineRenderer = game.DeadLine.GetComponent<Renderer>();
+        if (gameOverText != null) gameOverMessage = gameOverText.text;
     }
 
     private void OnEnable()
@@ -100,7 +106,9 @@ public class Hud : MonoBehaviour
 
     private void OnStateChanged(GameManager.GameState state)
     {
-        gameOverPanel.SetActive(state == GameManager.GameState.GameOver);
+        bool over = state == GameManager.GameState.GameOver;
+        gameOverPanel.SetActive(over);
+        if (over && gameOverText != null) gameOverText.text = game.ReputationEnabled ? closedMessage : gameOverMessage;
         // 모드를 고르기 전(시작 화면)에는 NEXT 라벨·품목 이름을 숨긴다.
         bool started = state != GameManager.GameState.Ready;
         nextLabel.enabled = started;
