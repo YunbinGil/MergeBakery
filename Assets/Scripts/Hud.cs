@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
-/// 점수와 BEST 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구와 이번 점수·최고 점수·신기록, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
+/// 점수와 최고 점수, 다음 조각 라벨·품목 이름, 게임오버(영업 모드는 폐점) 문구와 이번 점수·최고 점수·신기록, 경계선 게이지를 갱신한다. UI 오브젝트는 씬에 미리 만들어 둔다.
 /// 게임오버 패널의 "다시 하기"·"모드 선택" 버튼은 ScreenFlow로 보낸다.
 /// </summary>
 public class Hud : MonoBehaviour
@@ -11,6 +11,12 @@ public class Hud : MonoBehaviour
     [SerializeField] private GameManager game;
     [SerializeField] private Camera worldCamera;
     [SerializeField] private TMP_Text scoreText;
+    [Tooltip("점수·최고 점수 뒤 패널. 글자 길이에 맞춰 너비를 늘리고, 모드를 고르기 전에는 숨긴다")]
+    [SerializeField] private RectTransform scorePanel;
+    [Tooltip("패널 안쪽 좌우 여백 (글자 너비에 더한다)")]
+    [SerializeField] private float scorePanelPadding = 24f;
+    [Tooltip("점수 패널의 최소 너비")]
+    [SerializeField] private float scorePanelMinWidth = 240f;
     [SerializeField] private TMP_Text nextLabel;
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
@@ -33,6 +39,10 @@ public class Hud : MonoBehaviour
     [Tooltip("게임오버(폐점) 패널의 이번 점수·최고 점수·신기록 줄")]
     [SerializeField] private TMP_Text resultText;
     [SerializeField] private Color newRecordColor = new Color(1f, 0.82f, 0.2f, 1f);
+    [Tooltip("결과 줄: 이번 점수 글자 크기 (가장 크게)")]
+    [SerializeField, Min(1)] private int resultScoreSize = 72;
+    [Tooltip("결과 줄: 최고 점수·라벨 글자 크기")]
+    [SerializeField, Min(1)] private int resultBestSize = 36;
 
     [Header("다음 조각 품목 이름")]
     [Tooltip("다음 조각이 바뀔 때 알려 주는 Dropper")]
@@ -130,18 +140,37 @@ public class Hud : MonoBehaviour
 
     private void OnScoreChanged(int score)
     {
-        scoreText.text = $"Score: {score}";
-        if (bestText != null) bestText.text = $"BEST: {Mathf.Max(game.BestScore, score)}";
+        // 점수 이름은 모드마다 다르다 (영업 "매출", 클래식 "혈당").
+        string label = game.ScoreName;
+        scoreText.text = $"{label} {score}";
+        if (bestText != null) bestText.text = $"최고 {label} {Mathf.Max(game.BestScore, score)}";
+        FitScorePanel();
     }
 
-    // 게임오버(폐점) 패널: 이번 점수와 최고 점수, 기록을 깼으면 신기록 표시.
+    // 점수가 길어지면(6자리 이상) 패널을 글자에 맞춰 넓힌다. 글자는 패널 왼쪽에 붙어 있다.
+    private void FitScorePanel()
+    {
+        if (scorePanel == null) return;
+        float width = scoreText.GetPreferredValues(scoreText.text).x;
+        if (bestText != null) width = Mathf.Max(width, bestText.GetPreferredValues(bestText.text).x);
+        // UI 도트(4단위)에 맞춰 올린다.
+        float panelWidth = Mathf.Max(scorePanelMinWidth, Mathf.Ceil((width + scorePanelPadding * 2f) / 4f) * 4f);
+        scorePanel.sizeDelta = new Vector2(panelWidth, scorePanel.sizeDelta.y);
+        scoreText.rectTransform.sizeDelta = new Vector2(panelWidth - scorePanelPadding * 2f, scoreText.rectTransform.sizeDelta.y);
+        if (bestText != null)
+            bestText.rectTransform.sizeDelta = new Vector2(panelWidth - scorePanelPadding * 2f, bestText.rectTransform.sizeDelta.y);
+    }
+
+    // 게임오버(폐점) 패널: 이번 점수를 가장 크게, 최고 점수는 작게. 기록을 깼으면 최고 점수 줄 대신 신기록 표시.
     private void ShowResult()
     {
         if (resultText == null) return;
         string colorHex = ColorUtility.ToHtmlStringRGB(newRecordColor);
+        string label = game.ScoreName;
+        string scoreLine = $"<size={resultBestSize}>이번 {label}</size>\n<size={resultScoreSize}>{game.Score}</size>";
         resultText.text = game.IsNewRecord
-            ? $"<color=#{colorHex}>신기록!</color>\n점수 {game.Score}\n최고 점수 {game.BestScore}"
-            : $"점수 {game.Score}\n최고 점수 {game.BestScore}";
+            ? $"{scoreLine}\n<size={resultBestSize}><color=#{colorHex}>신기록!</color></size>"
+            : $"{scoreLine}\n<size={resultBestSize}>최고 {label} {game.BestScore}</size>";
     }
 
     private void OnNextChanged(DropSpec next) => nextNameText.text = game.Config.NameOf(next);
@@ -156,6 +185,8 @@ public class Hud : MonoBehaviour
         nextLabel.enabled = started;
         nextNameText.enabled = started;
         if (bestText != null) bestText.enabled = started;
+        scoreText.enabled = started;
+        if (scorePanel != null && scorePanel.gameObject.activeSelf != started) scorePanel.gameObject.SetActive(started);
         if (over) ShowResult();
         OnScoreChanged(game.Score);
     }

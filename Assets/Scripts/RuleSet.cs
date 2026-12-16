@@ -19,6 +19,8 @@ public class RuleSet : ScriptableObject
     [Header("모드")]
     [Tooltip("시작 화면 버튼에 보이는 모드 이름")]
     [SerializeField] private string modeName = "";
+    [Tooltip("화면에 점수 대신 쓰는 이름 (예: 영업 \"매출\", 클래식 \"혈당\"). 비어 있으면 \"점수\"")]
+    [SerializeField] private string scoreName = "";
     [Tooltip("최고 점수를 기기에 저장할 때 쓰는 모드 키 (예: classic, shop). 비어 있으면 에셋 이름. 바꾸면 그 모드의 기존 기록을 못 읽는다")]
     [SerializeField] private string bestScoreKey = "";
 
@@ -77,6 +79,8 @@ public class RuleSet : ScriptableObject
 
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
     public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
+    /// <summary>화면에 점수 대신 쓰는 이름 (점수 패널, 게임오버 결과, 모드 버튼, 배달·주문 보상). 비어 있으면 "점수".</summary>
+    public string ScoreName => string.IsNullOrEmpty(scoreName) ? "점수" : scoreName;
     /// <summary>모드별 최고 점수 저장 키. 비어 있으면 에셋 이름.</summary>
     public string BestScoreKey => string.IsNullOrEmpty(bestScoreKey) ? name : bestScoreKey;
 

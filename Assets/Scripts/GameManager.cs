@@ -126,6 +126,10 @@ public class GameManager : MonoBehaviour
     public bool DeliveryGivesHeart => Reputation != null && Reputation.Hearts < Reputation.MaxHearts;
     /// <summary>배달 한 번에 받는 점수. 가게 평판이 꺼져 있으면 0.</summary>
     public int DeliveryScore => Reputation != null ? Scores.DeliveryScoreOf(ruleSet.DeliveryScoreMultiplier) : 0;
+    /// <summary>화면에 점수 대신 쓰는 이름 (영업 "매출", 클래식 "혈당"). 모드를 고르기 전이나 규칙 세트가 없으면 "점수".</summary>
+    public string ScoreName => ruleSet != null ? ruleSet.ScoreName : "점수";
+    /// <summary>이 주문을 판매하면 받는 보너스 점수. 손님 주문이 꺼져 있으면 0.</summary>
+    public int OrderBonusOf(CustomerOrder order) => ruleSet != null ? Scores.OrderBonusOf(order, ruleSet.OrderBonusMultiplier) : 0;
     /// <summary>
     /// 이 모드의 최고 점수. 판이 끝나 기록을 깬 뒤에는 새 기록. 플레이 중에는 저장된 기록 그대로다
     /// (화면의 BEST는 현재 점수와 큰 쪽을 보여 준다).
