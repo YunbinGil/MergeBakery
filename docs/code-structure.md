@@ -19,13 +19,14 @@
 | 손님 주문 | `OrderBoard`, `CustomerOrder` | 일반 클래스 (`GameManager`가 소유, 손님 주문이 켜졌을 때만) | 주문 슬롯(위 카드부터), 주문 뽑기(품목 1~3개, 가중치), 제한 시간(`Tick`)과 실패 알림, 판매한 슬롯 교체(`Replace`) |
 | 게임오버 판정 | `DeadLineJudge` | 일반 클래스 (`GameManager`가 소유) | 경계선 위에 머문 시간을 재서 판정. 기본 규칙은 판 전체 타이머(`Tick` → 게임오버), 영업 모드는 조각별 타이머(`TickPerPiece` → 넘긴 조각 하나)와 하트를 잃은 직후 유예(`Hold`, 조각별 시간은 멈춤). 진행 상황(`Status`, `Progress`)을 읽기 전용으로 내보냄 |
 | 가게 평판 | `ShopReputation` | 일반 클래스 (`GameManager`가 소유, 가게 평판이 켜졌을 때만) | 영업 모드 하트 수(`Hearts`, `MaxHearts`), 하트 잃기(`Lose`)와 판정 유예 시간(`GraceRemaining`), 배달로 하트 회복(`Recover`, 최대까지). 0이 됐는지만 알려 주고 폐점은 `GameManager`가 한다 |
-| 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작, 웨딩케이크 배달(`Deliver`), 판이 끝날 때 최고 점수 제출(`BestScore`, `IsNewRecord`, `BestScoreOf`). 타이틀(`GameState.Title`), 판을 비우고 모드 선택 대기(`ShowModeSelect` → `GameState.Ready`), 모드의 규칙 세트로 시작(`StartGame`), 일시정지·재개(`Pause`, `Resume` → `GameState.Paused`) |
-| 화면 흐름 | `ScreenFlow` | MonoBehaviour (HUD 캔버스) | 화면 사이 이동(`ToModeSelect`, `StartMode`, `PlayAgain`, `Pause`, `Resume`)과 키 입력(입력 에셋 `Gameplay/Restart`: 게임오버에서 다시 하기, `Gameplay/Pause`: 일시정지·재개). 화면이 통째로 바뀌는 이동은 `ScreenTransition`을 거친다. 판매를 Esc로 취소한 그 프레임에는 일시정지하지 않는다 |
+| 조율 | `GameManager` | MonoBehaviour | 판 상태, 판 위 조각 목록, 조각 생성·삭제, 머지 실행, 게임오버·재시작, 웨딩케이크 배달(`Deliver`), 판이 끝날 때 최고 점수 제출(`BestScore`, `IsNewRecord`, `BestScoreOf`). 타이틀(`GameState.Title`), 판을 비우고 모드 선택 대기(`ShowModeSelect` → `GameState.Ready`), 판을 비우고 타이틀로(`ShowTitle` → `GameState.Title`), 모드의 규칙 세트로 시작(`StartGame`), 일시정지·재개(`Pause`, `Resume` → `GameState.Paused`) |
+| 화면 흐름 | `ScreenFlow` | MonoBehaviour (HUD 캔버스) | 화면 사이 이동(`ToModeSelect`, `ToTitle`, `StartMode`, `PlayAgain`, `Pause`, `Resume`; 일시정지 중에도 `PlayAgain`·`ToModeSelect`·`ToTitle`로 하던 판을 버리고 나감)과 키 입력(입력 에셋 `Gameplay/Restart`: 게임오버에서만 다시 하기, `Gameplay/Pause`: 일시정지·재개). 화면이 통째로 바뀌는 이동은 `ScreenTransition`을 거친다. 판매를 Esc로 취소한 그 프레임에는 일시정지하지 않는다 |
 | 전환 효과 | `ScreenTransition` | MonoBehaviour (HUD 캔버스) | 맨 위 덮개(`TransitionOverlay`)로 어두워졌다(0.25초) 가장 어두울 때 화면을 바꾸고 밝아진다(0.25초). 전환 중(`IsBusy`)엔 덮개가 입력을 막는다. `unscaledDeltaTime` |
 | 겹쳐 뜨는 화면 나타나기 | `FadeInPanel` | MonoBehaviour (패널) | 켜질 때마다 `CanvasGroup` 알파를 0 → 1 (0.3초). 게임오버(폐점) 패널과 일시정지 패널에 붙는다 |
 | 타이틀 화면 | `TitleView` | MonoBehaviour (HUD 캔버스) | 타이틀 일러스트(`Assets/Sources/titleBackground.jpeg`, 로고 포함)와 아래쪽 시작 버튼. 버튼이나 아무 키(입력 에셋 `Gameplay/Start`) → `ScreenFlow.ToModeSelect`. `Title`일 때만 보인다 |
 | 모드 선택 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙 + 그 모드의 최고 점수 (화면이 켜질 때마다 다시 읽음). 화면 전체에 베이커리 내부 그림을 깔아 판을 가린다. 누르면 `ScreenFlow.StartMode`. `Ready`일 때만 보인다 |
-| 일시정지 | `PauseView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 일시정지 버튼(판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있음)과 일시정지 패널("일시정지", 재개 버튼). `ScreenFlow.Pause`·`Resume` |
+| 일시정지 | `PauseView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 일시정지 버튼(판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있음)과 일시정지 패널 메뉴(하던 게임 계속하기 → `ScreenFlow.Resume`, 다시 시작 → `PlayAgain`, 모드 선택 → `ToModeSelect`, 타이틀로 돌아가기 → `ToTitle`), 효과음·배경음악 슬라이더 → `SoundVolume.Set` (패널을 열 때 저장값으로 맞춤) |
+| 음량 | `SoundVolume` | static 클래스 | 효과음·BGM 음량(0~1)을 기기(`PlayerPrefs`, 키 `volume.sfx`·`volume.bgm`, 기본 1)에 저장하고 읽는다(`Sfx`, `Bgm`, `Get`, `Set`), 바뀌면 `Changed`. 값만 들고 있고, 소리 재생 쪽(#22)이 읽어 적용한다 |
 | 화면 | `Hud` | MonoBehaviour | 점수와 최고 점수(기록과 현재 점수 중 큰 쪽, 모드 선택 전엔 점수 패널째 숨김, 점수가 길어지면 패널 너비를 글자에 맞춤), 게임오버 패널의 이번 점수(크게)·최고 점수·"신기록!", "다음" 라벨과 품목 이름, 게임오버 패널(영업 모드는 "폐점" 문구, "다시 하기 (R)"·"모드 선택" 버튼 → `ScreenFlow`), 경계선 게이지 |
 | 하트 | `HeartsView` | MonoBehaviour (HUD 캔버스) | 점수 아래 하트 칸(최대 하트 수만큼). 하트를 잃으면 그 칸이 커졌다 흔들리며 빈 하트가 되고 화면이 짧게 붉게 번쩍임. 회복하면 그 칸이 하얗게 커졌다가 꽉 찬 하트로 돌아옴. 하트 스프라이트는 코드에서 만든다. 가게 평판이 꺼져 있으면 숨김 |
 | 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 "웨딩케이크 배달" 버튼. 글자 위에 배달원 그림(`ui_courier`, 누를 수 없으면 흐리게). 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`, `ScoreName`: "매출 +90 + 하트 1" / "매출 +90")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
@@ -35,10 +36,11 @@
 
 - 일반 클래스로 둔 역할은 씬·프리팹에 컴포넌트를 추가하지 않는다. 인스펙터에서 고치는 값(`spawnGraceTime`, `gameOverDelay`, 드롭 범위·쿨다운)은 지금처럼 `GameManager`·`Dropper`에 있고, 판정 때 넘겨준다.
 - `MergeRule`·`DeadLineJudge`는 판정만 한다. 조각을 만들고 지우거나 상태를 바꾸는 일은 `GameManager`가 한다.
-- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가, 손님 주문용으로 `OrdersEnabled`, `Orders`, 판매(`BeginSelling`, `CancelSelling`, `ToggleSelect`, `CanSelect`, `CanSell`, `Sell`, `SellingSlot`, `SelectedPieces`), 상태 `GameState.Selling`, 이벤트 `OrdersChanged`, `SellingChanged`, `OrderCompleted`, `OrderFailed`가, 모드용으로 상태 `GameState.Ready`와 `StartGame(RuleSet)`이, 화면 흐름용으로 상태 `GameState.Title`·`GameState.Paused`와 `HasStarted`, `IsPaused`, `ShowModeSelect`, `Pause`, `Resume`이, 가게 평판용으로 `ReputationEnabled`, `Hearts`, `MaxHearts`, `InHeartLossGrace`, 이벤트 `HeartsChanged`, `HeartLost`가, 웨딩케이크 배달용으로 `CanDeliver`, `DeliveryGivesHeart`, `DeliveryScore`, `Deliver`, 이벤트 `HeartGained`, `Delivered`가, 최고 점수용으로 `BestScore`, `IsNewRecord`, `BestScoreOf(RuleSet)`가, 주문 카드 보상 표시용으로 `OrderBonusOf(CustomerOrder)`가, 모드별 점수 이름(영업 "매출", 클래식 "혈당")용으로 `ScoreName`이 더해졌다.
+- 외부에서 쓰는 `GameManager`의 API(`Score`, `State`, `Pieces`, `Config`, `SpawnPiece`, `Restart`, 이벤트)는 정리 전과 같다. 게이지용으로 `DeadLineStatus`, `DeadLineProgress`, `DeadLine`이, 규칙 세트용으로 `Rules`, `SpawnPiece(DropSpec, …)`가, 손님 주문용으로 `OrdersEnabled`, `Orders`, 판매(`BeginSelling`, `CancelSelling`, `ToggleSelect`, `CanSelect`, `CanSell`, `Sell`, `SellingSlot`, `SelectedPieces`), 상태 `GameState.Selling`, 이벤트 `OrdersChanged`, `SellingChanged`, `OrderCompleted`, `OrderFailed`가, 모드용으로 상태 `GameState.Ready`와 `StartGame(RuleSet)`이, 화면 흐름용으로 상태 `GameState.Title`·`GameState.Paused`와 `HasStarted`, `IsPaused`, `ShowModeSelect`, `ShowTitle`, `Pause`, `Resume`이, 가게 평판용으로 `ReputationEnabled`, `Hearts`, `MaxHearts`, `InHeartLossGrace`, 이벤트 `HeartsChanged`, `HeartLost`가, 웨딩케이크 배달용으로 `CanDeliver`, `DeliveryGivesHeart`, `DeliveryScore`, `Deliver`, 이벤트 `HeartGained`, `Delivered`가, 최고 점수용으로 `BestScore`, `IsNewRecord`, `BestScoreOf(RuleSet)`가, 주문 카드 보상 표시용으로 `OrderBonusOf(CustomerOrder)`가, 모드별 점수 이름(영업 "매출", 클래식 "혈당")용으로 `ScoreName`이 더해졌다.
 - 실행하면 `GameState.Title`(타이틀)에서 시작하고, `ShowModeSelect`로 `GameState.Ready`(모드 선택)가 된다. 둘 다 `HasStarted`가 false라 판이 비어 있고, `IsPlaying`이 false라 드롭·머지·경계선 판정·굽기·주문 시간이 쉬고, R 재시작도 먹지 않으며, 손님 주문·가게 평판은 꺼져 있다(`OrdersEnabled`, `ReputationEnabled`).
-- `ShowModeSelect`는 게임오버 뒤 모드 선택으로 돌아갈 때도 쓴다: 판의 조각을 지우고 점수를 0으로 되돌린다. 규칙 세트는 다음 `StartGame`에서 바뀐다.
-- 일시정지(`GameState.Paused`)는 플레이 중에만 들어간다(판매 중엔 안 됨). 판매와 같은 방식으로 `Time.timeScale`을 0으로 두고 원래 값을 기억했다가 `Resume`에서 되돌린다. 다른 화면으로 갈 때(`StartGame`, `Restart`, `ShowModeSelect`)는 판매·일시정지로 멈춘 시간을 먼저 되돌린다.
+- `ShowModeSelect`는 게임오버 뒤나 일시정지 중 모드 선택으로 돌아갈 때도 쓴다: 판의 조각을 지우고 점수를 0으로 되돌린다. 규칙 세트는 다음 `StartGame`에서 바뀐다. `ShowTitle`도 같고 상태만 `Title`이다.
+- 최고 점수는 `EndGame`(게임오버·폐점)에서만 제출한다. 그래서 일시정지 메뉴의 다시 시작(`Restart`)·모드 선택(`ShowModeSelect`)·타이틀(`ShowTitle`)로 버린 판은 기록되지 않는다.
+- 일시정지(`GameState.Paused`)는 플레이 중에만 들어간다(판매 중엔 안 됨). 판매와 같은 방식으로 `Time.timeScale`을 0으로 두고 원래 값을 기억했다가 `Resume`에서 되돌린다. 다른 화면으로 갈 때(`StartGame`, `Restart`, `ShowModeSelect`, `ShowTitle`)는 판매·일시정지로 멈춘 시간을 먼저 되돌린다.
 - R 재시작 키는 `GameManager`에서 `ScreenFlow`로 옮겼다 (전환 효과를 거치게).
 - `StartGame`은 규칙 세트를 바꾸고, 처음 쓸 때 그때 규칙으로 만들어 둔 `OrderBoard`·`OvenBaker`를 버린 뒤 `Restart`로 판을 연다. `Restart`(R)는 규칙 세트를 그대로 두므로 같은 모드가 이어진다. `Dropper`는 재시작 때 규칙 세트가 바뀌었으면 `DropPicker`를 새로 만든다.
 - 판매 중(`GameState.Selling`)에는 `Time.timeScale`을 0으로 두어 물리·주문 시간이 멈추고, `IsPlaying`이 false라 드롭·머지·경계선 판정·굽기가 쉰다.
@@ -49,7 +51,11 @@
 ```
 타이틀 시작 버튼·아무 키 ──▶ TitleView ──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (Title → Ready)
 모드 선택 버튼 ──▶ ModeSelectView ──▶ ScreenFlow.StartMode ──(ScreenTransition)──▶ GameManager.StartGame(모드의 RuleSet) ──▶ Restart (Ready → Playing, 모드 선택 화면 숨김)
-일시정지 버튼·Esc ──▶ PauseView·ScreenFlow ──▶ GameManager.Pause (Playing → Paused, 시간 정지) / 재개 버튼·Esc ──▶ GameManager.Resume
+일시정지 버튼·Esc ──▶ PauseView·ScreenFlow ──▶ GameManager.Pause (Playing → Paused, 시간 정지) / 계속하기 버튼·Esc ──▶ GameManager.Resume
+일시정지 메뉴 ──"다시 시작"──▶ ScreenFlow.PlayAgain ──(ScreenTransition)──▶ GameManager.Restart (같은 모드, 최고 점수 제출 없음)
+             ──"모드 선택"──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (판 비움, Ready)
+             ──"타이틀로 돌아가기"──▶ ScreenFlow.ToTitle ──(ScreenTransition)──▶ GameManager.ShowTitle (판 비움, Title)
+             ──음량 슬라이더──▶ SoundVolume.Set (PlayerPrefs 저장)
 게임오버(폐점) 패널 (FadeInPanel로 나타남) ──"다시 하기"·R──▶ ScreenFlow.PlayAgain ──(ScreenTransition)──▶ GameManager.Restart (같은 모드)
                                          ──"모드 선택"──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (판 비움, Ready)
 Dropper ──(DropPicker.Pick: GameManager.Rules에 따라 DropSpec)──▶ GameManager.SpawnPiece
