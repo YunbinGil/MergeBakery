@@ -29,11 +29,12 @@ public class CustomerOrder
 }
 
 /// <summary>
-/// 손님 주문 카드 여러 장을 관리한다: 주문 뽑기, 제한 시간 초과, 판매한 슬롯 교체.
+/// 손님 주문 카드 여러 장을 관리한다: 주문 뽑기, 제한 시간 초과, 판매한 주문 빼기.
 /// 조각 선택·판매와 점수는 GameManager가 한다. 규칙과 수치는 docs/game-design.md "손님 주문".
 /// </summary>
 /// <remarks>
-/// 슬롯 번호가 작을수록 화면 위쪽 카드다. 판매되거나 실패한 슬롯에는 바로 새 주문이 뜬다.
+/// 슬롯 번호가 작을수록 화면 위쪽 카드다. 판매되거나 실패한 주문은 목록에서 빠지고(아래 주문들이 한 칸씩 올라감),
+/// 새 주문은 맨 끝(맨 아래)에 붙는다. 주문 수는 늘 같다.
 /// </remarks>
 public class OrderBoard
 {
@@ -50,7 +51,10 @@ public class OrderBoard
 
     public IReadOnlyList<CustomerOrder> Orders => orders;
 
-    /// <summary>시간 초과로 슬롯의 주문이 실패했을 때 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다.</summary>
+    /// <summary>
+    /// 시간 초과로 주문이 실패했을 때 (실패한 주문이 있던 슬롯, 실패한 주문).
+    /// 이미 목록에서 빠졌고 맨 끝에 새 주문이 붙어 있다.
+    /// </summary>
     public event Action<int, CustomerOrder> Failed;
 
     /// <summary>모든 슬롯에 새 주문을 띄운다. 처음과 재시작 때.</summary>
@@ -60,25 +64,32 @@ public class OrderBoard
         for (int i = 0; i < Mathf.Max(1, rules.OrderSlotCount); i++) orders.Add(CreateOrder());
     }
 
-    /// <summary>남은 시간을 줄이고, 시간이 다 된 주문은 실패시키고 새 주문으로 바꾼다.</summary>
+    /// <summary>남은 시간을 줄이고, 시간이 다 된 주문은 실패시켜 빼고 맨 끝에 새 주문을 붙인다.</summary>
     public void Tick(float deltaTime)
     {
-        for (int i = 0; i < orders.Count; i++)
+        // 이번 틱의 주문만 시간을 줄인다 (끝에 붙은 새 주문은 다음 틱부터).
+        int count = orders.Count;
+        for (int i = 0; i < count; i++)
         {
             var order = orders[i];
             order.Remaining -= deltaTime;
             if (order.Remaining > 0f) continue;
             order.Remaining = 0f;
-            orders[i] = CreateOrder();
+            orders.RemoveAt(i);
+            orders.Add(CreateOrder());
             Failed?.Invoke(i, order);
+            // 빠진 자리로 다음 주문이 올라왔으니 같은 i를 다시 본다.
+            i--;
+            count--;
         }
     }
 
-    /// <summary>판매한 슬롯에 새 주문을 띄우고, 판매된 주문을 돌려준다.</summary>
-    public CustomerOrder Replace(int slot)
+    /// <summary>판매한 슬롯의 주문을 빼고(아래 주문들이 한 칸씩 올라감) 맨 끝에 새 주문을 붙인다. 판매된 주문을 돌려준다.</summary>
+    public CustomerOrder Complete(int slot)
     {
         var sold = orders[slot];
-        orders[slot] = CreateOrder();
+        orders.RemoveAt(slot);
+        orders.Add(CreateOrder());
         return sold;
     }
 

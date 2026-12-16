@@ -377,7 +377,7 @@ public class GameManager : MonoBehaviour
         // RemovePiece가 selected에서도 빼므로 복사본으로 돈다.
         foreach (var piece in selected.ToArray()) RemovePiece(piece);
 
-        var order = Board.Replace(slot);
+        var order = Board.Complete(slot);
         int bonus = Scores.AddOrderBonus(order, ruleSet.OrderBonusMultiplier);
         EndSelling();
 
