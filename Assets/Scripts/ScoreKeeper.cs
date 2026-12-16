@@ -5,8 +5,7 @@ using System;
 /// </summary>
 /// <remarks>
 /// 손님 주문 보너스(#9): 품목별 단계 score 배수의 합 (AddOrderBonus).
-/// 변형 규칙 자리 (docs/game-design.md, 아직 구현하지 않음):
-/// - 웨딩케이크 배달 점수: 최고 단계 score의 배수.
+/// 웨딩케이크 배달 점수(#13): 최고 단계 score의 배수 (AddDeliveryScore).
 /// 점수 종류마다 AddXxx 메서드를 하나씩 두고, 값은 PieceTierConfig의 score에서 계산한다.
 /// </remarks>
 public class ScoreKeeper
@@ -39,6 +38,17 @@ public class ScoreKeeper
         int bonus = OrderBonusOf(order, multiplier);
         Add(bonus);
         return bonus;
+    }
+
+    /// <summary>웨딩케이크 배달 점수: 최고 단계 score × multiplier.</summary>
+    public int DeliveryScoreOf(int multiplier) => config.Get(config.MaxTier).score * multiplier;
+
+    /// <summary>웨딩케이크를 배달했을 때: DeliveryScoreOf만큼 더하고 그 값을 돌려준다.</summary>
+    public int AddDeliveryScore(int multiplier)
+    {
+        int score = DeliveryScoreOf(multiplier);
+        Add(score);
+        return score;
     }
 
     public void Reset()
