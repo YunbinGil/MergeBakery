@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// 손님 주문 카드와 판매 입력. 카드는 Container 왼편에 위에서부터 슬롯 순서대로 세로로 쌓는다.
 /// 카드를 누르면 판매를 시작하고(시간 정지), 판 위 조각을 눌러 품목을 고르고, 카드 안 판매 버튼으로 판다.
 /// 같은 카드를 다시 누르거나 Esc를 누르면 판매를 취소한다. 손님 주문 규칙이 꺼져 있으면 카드 묶음을 숨긴다.
+/// 카드에는 판매하면 받는 보상(별 아이콘 + "매출 +N", 이름은 모드의 점수 이름)을 보여 주고, 카드 높이는 품목 수에 맞춘다.
 /// UI 오브젝트는 씬에 미리 만들어 둔다.
 /// </summary>
 public class OrderCardsView : MonoBehaviour
@@ -29,6 +30,8 @@ public class OrderCardsView : MonoBehaviour
         [Tooltip("판매 버튼. 판매 중인 카드에만 보이고, 품목을 모두 고르면 누를 수 있다")]
         public Button sellButton;
         public TMP_Text sellLabel;
+        [Tooltip("보상 점수 글자 (\"보상 N점\"). 앞에 별 아이콘을 따로 둔다")]
+        public TMP_Text reward;
     }
 
     [SerializeField] private GameManager game;
@@ -49,6 +52,14 @@ public class OrderCardsView : MonoBehaviour
     [SerializeField] private float wallGap = 0.25f;
     [Tooltip("경계선 높이에서 카드 위쪽 끝까지 올리는 월드 높이")]
     [SerializeField] private float topOffset = 0f;
+    [Tooltip("품목 줄을 뺀 카드 높이 (위 시간 줄, 아래 보상 줄, 여백). 카드 높이 = 이 값 + 품목 수 × itemLineHeight")]
+    [SerializeField] private float cardFixedHeight = 180f;
+    [Tooltip("품목 한 줄의 높이 (캔버스 단위)")]
+    [SerializeField] private float itemLineHeight = 36f;
+
+    [Header("글자")]
+    [Tooltip("보상 점수 글자. {0}은 점수, {1}은 모드의 점수 이름 (영업 \"매출\")")]
+    [SerializeField] private string rewardFormat = "{1} +{0}";
 
     [Header("색")]
     [SerializeField] private Color cardColor = new Color(0f, 0f, 0f, 0.45f);
@@ -175,6 +186,12 @@ public class OrderCardsView : MonoBehaviour
                     : $"<color=#{pending}>- {itemName}</color>");
             }
             card.items.text = text.ToString();
+            if (card.reward != null) card.reward.text = string.Format(rewardFormat, game.OrderBonusOf(order), game.ScoreName);
+
+            // 품목 수에 맞춰 카드 높이를 바꾼다 (세로 레이아웃 그룹이 위에서부터 다시 쌓는다).
+            var rootRt = (RectTransform)card.root.transform;
+            float height = cardFixedHeight + itemLineHeight * order.ItemCount;
+            if (!Mathf.Approximately(rootRt.sizeDelta.y, height)) rootRt.sizeDelta = new Vector2(rootRt.sizeDelta.x, height);
 
             if (card.sellButton.gameObject.activeSelf != selling) card.sellButton.gameObject.SetActive(selling);
             if (selling)

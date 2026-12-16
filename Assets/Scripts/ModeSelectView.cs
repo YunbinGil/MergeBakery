@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// GameManager가 Ready(모드 선택 대기)일 때만 보인다.
 /// </summary>
 /// <remarks>
-/// 버튼 글자는 규칙 세트의 모드 이름과 켜진 변형 규칙, 그 모드의 최고 점수(BEST)로 채운다. 화면 사이 이동은 ScreenFlow가 한다.
+/// 버튼 글자는 규칙 세트의 모드 이름과 켜진 변형 규칙, 그 모드의 최고 점수로 채운다. 화면 사이 이동은 ScreenFlow가 한다.
 /// </remarks>
 public class ModeSelectView : MonoBehaviour
 {
@@ -44,7 +44,7 @@ public class ModeSelectView : MonoBehaviour
             // 둘째·셋째 줄은 절반 크기 (Ramche는 12px 격자라 12의 배수 크기에서 도트가 고르다).
             int small = Mathf.RoundToInt(mode.label.fontSize / 2f);
             mode.label.text = $"{mode.rules.ModeName}\n<size={small}>{DescribeRules(mode.rules)}\n"
-                + $"BEST {game.BestScoreOf(mode.rules)}</size>";
+                + $"최고 {mode.rules.ScoreName} {game.BestScoreOf(mode.rules)}</size>";
         }
     }
 

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ClassicRuleSet
   m_EditorClassIdentifier: Assembly-CSharp::RuleSet
   modeName: "\uD074\uB798\uC2DD"
+  scoreName: "\uD608\uB2F9"
   bestScoreKey: classic
   whipCream: 0
   whipCreamChance: 0.06

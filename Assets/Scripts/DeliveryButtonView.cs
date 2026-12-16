@@ -4,7 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 영업 모드 웨딩케이크 배달 버튼 (HUD 캔버스). 판에 웨딩케이크가 있을 때만 누를 수 있고,
-/// 지금 누르면 받을 보상("점수 +90 + 하트 1" / "점수 +90", 숫자는 배달 점수)을 보여 준다. 누르면 GameManager.Deliver.
+/// 지금 누르면 받을 보상("매출 +90 + 하트 1" / "매출 +90", 숫자는 배달 점수, 이름은 모드의 점수 이름)을 보여 준다.
+/// 글자 위에는 배달원 그림(icon)을 두고, 누를 수 없을 때는 흐리게 칠한다. 누르면 GameManager.Deliver.
 /// 가게 평판이 꺼져 있으면(클래식, 시작 화면) 숨긴다. 규칙은 docs/game-design.md "영업 모드: 가게 평판".
 /// </summary>
 /// <remarks>
@@ -19,10 +20,13 @@ public class DeliveryButtonView : MonoBehaviour
     [Tooltip("버튼 글자: 제목과 받을 보상")]
     [SerializeField] private TMP_Text label;
     [SerializeField] private string title = "웨딩케이크 배달";
-    [Tooltip("하트가 최대보다 적을 때의 보상 글자. {0}은 배달 점수")]
-    [SerializeField] private string rewardWithHeart = "점수 +{0} + 하트 1";
-    [Tooltip("하트가 꽉 찼을 때의 보상 글자. {0}은 배달 점수")]
-    [SerializeField] private string rewardScoreOnly = "점수 +{0}";
+    [Tooltip("하트가 최대보다 적을 때의 보상 글자. {0}은 배달 점수, {1}은 모드의 점수 이름")]
+    [SerializeField] private string rewardWithHeart = "{1} +{0} + 하트 1";
+    [Tooltip("하트가 꽉 찼을 때의 보상 글자. {0}은 배달 점수, {1}은 모드의 점수 이름")]
+    [SerializeField] private string rewardScoreOnly = "{1} +{0}";
+    [Tooltip("글자 위 배달원 그림. 누를 수 없을 때 disabledIconColor로 칠한다")]
+    [SerializeField] private Image icon;
+    [SerializeField] private Color disabledIconColor = new Color(1f, 1f, 1f, 0.45f);
     [Tooltip("보상 줄의 글자 크기")]
     [SerializeField, Min(1)] private int rewardSize = 24;
 
@@ -63,7 +67,8 @@ public class DeliveryButtonView : MonoBehaviour
         if (button.gameObject.activeSelf != show) button.gameObject.SetActive(show);
         if (!show) return;
         button.interactable = canDeliver;
-        string reward = string.Format(heart ? rewardWithHeart : rewardScoreOnly, deliveryScore);
+        if (icon != null) icon.color = canDeliver ? Color.white : disabledIconColor;
+        string reward = string.Format(heart ? rewardWithHeart : rewardScoreOnly, deliveryScore, game.ScoreName);
         label.text = $"{title}\n<size={rewardSize}>{reward}</size>";
     }
 }

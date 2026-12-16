@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ShopRuleSet
   m_EditorClassIdentifier: Assembly-CSharp::RuleSet
   modeName: "\uC601\uC5C5"
+  scoreName: "\uB9E4\uCD9C"
   bestScoreKey: shop
   whipCream: 1
   whipCreamChance: 0.3
@@ -30,7 +31,7 @@ MonoBehaviour:
   maxHearts: 3
   heartLossGrace: 2
   deliveryScoreMultiplier: 2
-  ovenBaking: 1
+  ovenBaking: 0
   doughChance: 0.35
   doughMaxStreak: 2
   bakeTime: 4
