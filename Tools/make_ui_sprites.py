@@ -169,6 +169,30 @@ def check():
     save(img, "ui_check")
 
 
+def slider_handle():
+    """7×11 도트 슬라이더 손잡이 (일시정지 음량). 보조 버튼처럼 흰 바탕, 벽색 턱, 외곽선 #3B3030."""
+    shape = [
+        ".XXXXX.",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XWWWWWX",
+        "XLLLLLX",
+        "XLLLLLX",
+        ".XXXXX.",
+    ]
+    colors = {"X": OUTLINE, "W": PANEL, "L": WALL}
+    img = Image.new("RGBA", (7, 11), CLEAR)
+    for y, row in enumerate(shape):
+        for x, c in enumerate(row):
+            if c in colors:
+                img.putpixel((x, y), colors[c])
+    save(img, "ui_slider_handle")
+
+
 def courier():
     """웨딩케이크 배달 버튼 위 그림: 빨간 헬멧을 쓴 흰 강아지(타이틀의 파티쉐)가 케이크 상자를 싣고 레몬색 스쿠터를 탄다.
     오른쪽을 보고 달린다. 44×32 도트. 부품마다 칠하고 외곽선은 그 부품 색의 어두운 톤(Tools/pixel_kit.py)."""
@@ -270,6 +294,7 @@ def main():
     heart()
     star()
     check()
+    slider_handle()
     courier()
 
 

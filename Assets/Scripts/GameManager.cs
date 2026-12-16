@@ -198,16 +198,22 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 판을 비우고 모드 선택 화면(Ready)으로 간다 (타이틀에서 넘어올 때, 게임오버 뒤 모드 선택으로 돌아갈 때).
-    /// 규칙 세트는 다음 StartGame에서 바뀐다.
+    /// 판을 비우고 모드 선택 화면(Ready)으로 간다 (타이틀에서 넘어올 때, 게임오버 뒤나 일시정지 중 모드 선택으로 돌아갈 때).
+    /// 규칙 세트는 다음 StartGame에서 바뀐다. 끝나지 않은 판의 점수는 최고 점수에 제출하지 않는다.
     /// </summary>
-    public void ShowModeSelect()
+    public void ShowModeSelect() => LeaveBoard(GameState.Ready);
+
+    /// <summary>판을 비우고 타이틀 화면(Title)으로 간다 (일시정지 중 타이틀로 돌아갈 때). 끝나지 않은 판의 점수는 제출하지 않는다.</summary>
+    public void ShowTitle() => LeaveBoard(GameState.Title);
+
+    // 판을 비우고 판 밖 화면(타이틀·모드 선택)으로 간다. 최고 점수는 EndGame에서만 제출하므로 여기서 버린 판은 기록되지 않는다.
+    private void LeaveBoard(GameState next)
     {
         LeaveTimeStop();
         ClearBoard();
         IsNewRecord = false;
         Scores.Reset();
-        State = GameState.Ready;
+        State = next;
         StateChanged?.Invoke(State);
     }
 

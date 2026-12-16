@@ -4,10 +4,11 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 화면 사이 이동: 타이틀 → 모드 선택 → 플레이 ⇄ 일시정지 → 게임오버(폐점) → 다시 하기 / 모드 선택.
+/// 일시정지 중에는 다시 시작·모드 선택·타이틀로 나갈 수도 있다 (하던 판은 버리고 최고 점수에 반영하지 않음).
 /// 화면이 통째로 바뀌는 이동은 ScreenTransition의 전환 효과를 거친다. 키 입력(R: 다시 하기, Esc: 일시정지·재개)도 여기서 받는다.
 /// </summary>
 /// <remarks>
-/// 판 상태를 바꾸는 일은 GameManager(ShowModeSelect, StartGame, Restart, Pause, Resume)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
+/// 판 상태를 바꾸는 일은 GameManager(ShowTitle, ShowModeSelect, StartGame, Restart, Pause, Resume)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
 /// 판매 중 Esc는 판매 취소(OrderCardsView)라서, 판매가 끝난 그 프레임의 Esc로는 일시정지하지 않는다.
 /// </remarks>
 public class ScreenFlow : MonoBehaviour
@@ -44,12 +45,19 @@ public class ScreenFlow : MonoBehaviour
         pauseAction.action.Disable();
     }
 
-    /// <summary>타이틀 또는 게임오버(폐점) 화면에서 모드 선택 화면으로 간다.</summary>
+    /// <summary>타이틀, 게임오버(폐점) 화면 또는 일시정지 중에 모드 선택 화면으로 간다. 일시정지 중이면 하던 판을 버린다.</summary>
     public bool ToModeSelect()
     {
         var state = game.State;
-        if (state != GameManager.GameState.Title && state != GameManager.GameState.GameOver) return false;
+        if (state != GameManager.GameState.Title && state != GameManager.GameState.GameOver && state != GameManager.GameState.Paused) return false;
         return Go(game.ShowModeSelect);
+    }
+
+    /// <summary>일시정지 중에 하던 판을 버리고 타이틀 화면으로 간다.</summary>
+    public bool ToTitle()
+    {
+        if (game.State != GameManager.GameState.Paused) return false;
+        return Go(game.ShowTitle);
     }
 
     /// <summary>모드 선택 화면에서 그 모드로 한 판을 시작한다.</summary>
@@ -59,10 +67,11 @@ public class ScreenFlow : MonoBehaviour
         return Go(() => game.StartGame(rules));
     }
 
-    /// <summary>게임오버(폐점) 화면에서 같은 모드로 다시 한다.</summary>
+    /// <summary>게임오버(폐점) 화면 또는 일시정지 중에 같은 모드로 다시 한다. 일시정지 중이면 하던 판을 버린다.</summary>
     public bool PlayAgain()
     {
-        if (game.State != GameManager.GameState.GameOver) return false;
+        var state = game.State;
+        if (state != GameManager.GameState.GameOver && state != GameManager.GameState.Paused) return false;
         return Go(game.Restart);
     }
 
@@ -80,7 +89,11 @@ public class ScreenFlow : MonoBehaviour
         return true;
     }
 
-    private void OnRestartPerformed(InputAction.CallbackContext _) => PlayAgain();
+    // R은 게임오버(폐점) 화면에서만 다시 하기다. 일시정지 중에는 버튼으로만 다시 시작한다 (실수로 판을 버리지 않게).
+    private void OnRestartPerformed(InputAction.CallbackContext _)
+    {
+        if (game.State == GameManager.GameState.GameOver) PlayAgain();
+    }
 
     private void OnPausePerformed(InputAction.CallbackContext _)
     {
