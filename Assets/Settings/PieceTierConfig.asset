@@ -15,56 +15,56 @@ MonoBehaviour:
   tiers:
   - name: "\uC2A4\uD504\uB9C1\uD074"
     radius: 0.25
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.95, g: 0.3, b: 0.3, a: 1}
+    sprite: {fileID: 21300000, guid: aa8305e996b51f34b83e42c7c3c44929, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 1
   - name: "\uCD08\uCF54\uCE69"
     radius: 0.33
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+    sprite: {fileID: 21300000, guid: e03e34a3df57706458153679f35e4fad, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 3
   - name: "\uB9C8\uCE74\uB871"
     radius: 0.42
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.98, g: 0.82, b: 0.25, a: 1}
+    sprite: {fileID: 21300000, guid: 423354cbd0d986b43b88349dafebcd7d, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 6
   - name: "\uCFE0\uD0A4"
     radius: 0.52
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.6, g: 0.85, b: 0.3, a: 1}
+    sprite: {fileID: 21300000, guid: 711224354ad8b4447a8d9b807a1d344a, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 10
   - name: "\uB3C4\uB11B"
     radius: 0.63
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.25, g: 0.75, b: 0.45, a: 1}
+    sprite: {fileID: 21300000, guid: c217be1a682edfd4db7aa88a8142dd83, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 15
   - name: "\uBA38\uD540"
     radius: 0.76
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.25, g: 0.75, b: 0.8, a: 1}
+    sprite: {fileID: 21300000, guid: 4a5c1eb95cf029c459094fa73e97d021, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 21
   - name: "\uD30C\uC774"
     radius: 0.9
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.3, g: 0.55, b: 0.95, a: 1}
+    sprite: {fileID: 21300000, guid: 23c191ecb456d9e498c74b63fc4cff48, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 28
   - name: "\uD640\uCF00\uC774\uD06C"
     radius: 1.05
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.5, g: 0.4, b: 0.9, a: 1}
+    sprite: {fileID: 21300000, guid: a8687c79e7508ed4ba1067107ff42e80, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 36
   - name: "\uC6E8\uB529\uCF00\uC774\uD06C"
     radius: 1.22
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.75, g: 0.4, b: 0.85, a: 1}
+    sprite: {fileID: 21300000, guid: 5d5d6003b17d7e34eaa6d0fad2feeecf, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
     score: 45
   droppableTierCount: 4
   whipCream:
     name: "\uD718\uD551\uD06C\uB9BC"
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+    sprite: {fileID: 21300000, guid: db7887ba835bc884bb011acd52a107dc, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
   whipCreamSizeTier: 2
   dough:
     name: "\uBC18\uC8FD"
-    sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-    tint: {r: 0.96, g: 0.88, b: 0.7, a: 1}
+    sprite: {fileID: 21300000, guid: c05ba089e83c58641a2d1a5f9a590c7f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// </summary>
 /// <remarks>
 /// 하트 칸 묶음(heartRoot)과 번쩍임 이미지(flashOverlay)는 씬에 미리 만들어 두고, 하트 칸 하나하나는 코드에서 만든다.
-/// 하트 스프라이트는 코드에서 만든다. 애니메이션은 unscaled 시간으로 돌아서 폐점(게임오버) 뒤에도 끝까지 보인다.
+/// 하트 스프라이트(픽셀아트)를 넣지 않으면 코드에서 흰 하트를 만든다. 애니메이션은 unscaled 시간으로 돌아서 폐점(게임오버) 뒤에도 끝까지 보인다.
 /// </remarks>
 public class HeartsView : MonoBehaviour
 {
@@ -20,6 +20,8 @@ public class HeartsView : MonoBehaviour
     [SerializeField] private Image flashOverlay;
 
     [Header("모양")]
+    [Tooltip("하트 그림 (Assets/Sprites/UI/ui_heart). 비우면 코드에서 흰 하트를 만들어 fullColor로 칠한다")]
+    [SerializeField] private Sprite heartSpriteAsset;
     [SerializeField] private float heartSize = 64f;
     [SerializeField] private float spacing = 12f;
     [SerializeField] private Color fullColor = new Color(0.93f, 0.22f, 0.32f, 1f);
@@ -51,7 +53,7 @@ public class HeartsView : MonoBehaviour
 
     private void Awake()
     {
-        heartSprite = CreateHeartSprite(128);
+        heartSprite = heartSpriteAsset != null ? heartSpriteAsset : CreateHeartSprite(128);
         flashOverlay.raycastTarget = false;
         flashOverlay.gameObject.SetActive(false);
         flashElapsed = flashDuration;
@@ -59,7 +61,7 @@ public class HeartsView : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (heartSprite == null) return;
+        if (heartSprite == null || heartSprite == heartSpriteAsset) return;
         Destroy(heartSprite.texture);
         Destroy(heartSprite);
     }
@@ -237,6 +239,7 @@ public class HeartsView : MonoBehaviour
         rt.anchoredPosition = SlotPosition(index);
         var image = go.GetComponent<Image>();
         image.sprite = heartSprite;
+        image.preserveAspect = true;
         image.raycastTarget = false;
         return image;
     }
