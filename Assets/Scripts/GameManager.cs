@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 한 판을 조율한다: 상태, 판 위 조각 목록, 재시작.
 /// 머지 판정은 MergeRule, 점수는 ScoreKeeper, 게임오버 판정은 DeadLineJudge, 드롭 단계 뽑기는 DropPicker,
-/// 손님 주문은 OrderBoard, 반죽 굽기는 OvenBaker가 맡는다.
+/// 손님 주문은 OrderBoard, 반죽 굽기는 OvenBaker, 영업 모드 하트는 ShopReputation이 맡는다.
 /// 실행하면 Ready 상태로 모드 선택을 기다리고, StartGame(모드의 규칙 세트)으로 한 판을 시작한다. 재시작은 같은 규칙 세트로 한다.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -42,6 +42,7 @@ public class GameManager : MonoBehaviour
     private ScoreKeeper scoreKeeper;
     private OrderBoard orderBoard;
     private OvenBaker ovenBaker;
+    private ShopReputation reputation;
     private readonly List<Piece> bakedThisFrame = new List<Piece>();
     private readonly List<Piece> selected = new List<Piece>();
     private float timeScaleBeforeSelling = 1f;
@@ -74,6 +75,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Scores와 같은 이유로 처음 쓸 때 만든다. 가게 평판이 꺼져 있으면 null.
+    private ShopReputation Reputation
+    {
+        get
+        {
+            if (reputation == null && ReputationEnabled)
+            {
+                reputation = new ShopReputation(ruleSet);
+                reputation.Changed += hearts => HeartsChanged?.Invoke(hearts);
+            }
+            return reputation;
+        }
+    }
+
     // 규칙 세트가 없어도 직접 만든 반죽이 구워지도록 항상 만든다 (값은 RuleSet 기본값).
     private OvenBaker Oven => ovenBaker ??= new OvenBaker(config, ruleSet);
 
@@ -93,6 +108,14 @@ public class GameManager : MonoBehaviour
     public bool OrdersEnabled => State != GameState.Ready && ruleSet != null && ruleSet.CustomerOrders;
     /// <summary>슬롯 순서(화면 위 카드부터)의 주문 목록. 손님 주문이 꺼져 있으면 비어 있다.</summary>
     public IReadOnlyList<CustomerOrder> Orders => Board != null ? Board.Orders : Array.Empty<CustomerOrder>();
+    /// <summary>이 판에 가게 평판(하트) 규칙이 켜져 있는지. 모드 선택 전(Ready)에는 꺼져 있다.</summary>
+    public bool ReputationEnabled => State != GameState.Ready && ruleSet != null && ruleSet.ShopReputation;
+    /// <summary>남은 하트 수. 가게 평판이 꺼져 있으면 0.</summary>
+    public int Hearts => Reputation != null ? Reputation.Hearts : 0;
+    /// <summary>최대 하트 수. 가게 평판이 꺼져 있으면 0.</summary>
+    public int MaxHearts => Reputation != null ? Reputation.MaxHearts : 0;
+    /// <summary>하트를 잃은 직후 경계선 판정을 쉬는 중인지.</summary>
+    public bool InHeartLossGrace => Reputation != null && Reputation.InGrace;
     public bool IsSelling => State == GameState.Selling;
     /// <summary>판매 중인 주문 슬롯. 판매 중이 아니면 -1.</summary>
     public int SellingSlot { get; private set; } = -1;
@@ -110,8 +133,15 @@ public class GameManager : MonoBehaviour
     public event Action SellingChanged;
     /// <summary>주문 판매 완료 (슬롯, 판매한 주문, 받은 보너스). 슬롯에는 이미 새 주문이 들어가 있다.</summary>
     public event Action<int, CustomerOrder, int> OrderCompleted;
-    /// <summary>주문 실패: 제한 시간 초과 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다. 영업 모드 하트(#12)가 받는다.</summary>
+    /// <summary>주문 실패: 제한 시간 초과 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다. 영업 모드에서는 하트 -1.</summary>
     public event Action<int, CustomerOrder> OrderFailed;
+    /// <summary>하트 수가 바뀜 (잃음, 재시작). 가게 평판이 켜져 있을 때만.</summary>
+    public event Action<int> HeartsChanged;
+    /// <summary>하트를 잃음 (원인, 남은 하트). HeartsChanged보다 뒤에 온다. 남은 하트가 0이면 바로 폐점(GameOver)이 이어진다.</summary>
+    public event Action<HeartLossCause, int> HeartLost;
+
+    /// <summary>하트를 잃은 원인.</summary>
+    public enum HeartLossCause { OrderFailed, OverLine }
 
     private void OnEnable()
     {
@@ -142,6 +172,7 @@ public class GameManager : MonoBehaviour
         if (orderBoard != null) orderBoard.Failed -= OnOrderFailed;
         orderBoard = null;
         ovenBaker = null;
+        reputation = null;
         ruleSet = rules;
         Restart();
     }
@@ -293,6 +324,16 @@ public class GameManager : MonoBehaviour
     {
         OrderFailed?.Invoke(slot, order);
         OrdersChanged?.Invoke();
+        if (Reputation != null) LoseHeart(HeartLossCause.OrderFailed);
+    }
+
+    // 하트 하나를 잃고 판정 유예를 시작한다. 0이 되면 폐점(게임오버).
+    private void LoseHeart(HeartLossCause cause)
+    {
+        if (!IsPlaying || Reputation.IsClosed) return;
+        Reputation.Lose();
+        HeartLost?.Invoke(cause, Reputation.Hearts);
+        if (Reputation.IsClosed) EndGame();
     }
 
     private void RemovePiece(Piece piece)
@@ -307,12 +348,30 @@ public class GameManager : MonoBehaviour
         if (!IsPlaying) return;
 
         Board?.Tick(Time.deltaTime);
+        if (!IsPlaying) return; // 주문 실패로 하트가 0이 되어 폐점
         BakeDough();
 
-        bool over = deadLineJudge.Tick(pieces, deadLine.position.y, Time.time, Time.deltaTime,
+        if (Reputation != null) JudgeDeadLinePerPiece();
+        else if (deadLineJudge.Tick(pieces, deadLine.position.y, Time.time, Time.deltaTime, spawnGraceTime, gameOverDelay))
+            EndGame();
+    }
+
+    // 영업 모드: 게임오버 대신, gameOverDelay를 넘긴 조각 하나만 점수 없이 지우고 하트 -1.
+    // 하트를 잃은 직후 유예 동안은 판정을 쉬고 조각별 시간은 멈춰 둔다 (docs/game-design.md).
+    private void JudgeDeadLinePerPiece()
+    {
+        Reputation.Tick(Time.deltaTime);
+        if (Reputation.InGrace)
+        {
+            deadLineJudge.Hold(pieces, deadLine.position.y);
+            return;
+        }
+
+        var over = deadLineJudge.TickPerPiece(pieces, deadLine.position.y, Time.time, Time.deltaTime,
             spawnGraceTime, gameOverDelay);
-        // 변형 규칙 자리: 영업 모드는 여기서 게임오버 대신 하트를 깎는다 (docs/game-design.md)
-        if (over) EndGame();
+        if (over == null) return;
+        RemovePiece(over);
+        LoseHeart(HeartLossCause.OverLine);
     }
 
     // 다 구워진 반죽을 가중치로 뽑은 단계의 일반 조각으로 바꾼다. 경계선 판정보다 먼저 해서
@@ -339,6 +398,7 @@ public class GameManager : MonoBehaviour
         deadLineJudge.Reset();
         State = GameState.Playing;
         Scores.Reset();
+        Reputation?.Reset();
         if (Board != null)
         {
             Board.Reset();

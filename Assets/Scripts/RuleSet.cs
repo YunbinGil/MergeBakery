@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기)과, 특수 조각이 드롭 큐에 들어오는 확률·연속 방지 설정,
+/// 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기·가게 평판)과, 특수 조각이 드롭 큐에 들어오는 확률·연속 방지 설정,
 /// 규칙마다의 수치(주문 가중치·시간, 굽기 시간·발현 가중치 등).
 /// GameManager의 ruleSet이 비어 있으면 모든 규칙이 꺼진 것으로 본다 (기본 규칙만으로 한 판).
 /// 시작값은 docs/game-design.md의 "밸런스 초안".
@@ -44,6 +44,16 @@ public class RuleSet : ScriptableObject
     [Tooltip("주문 보너스 = 품목마다 (단계 score × 이 값)의 합")]
     [SerializeField, Min(0)] private int orderBonusMultiplier = 2;
 
+    [Header("가게 평판 (영업 모드 하트)")]
+    [Tooltip("켜면 게임오버 대신 하트를 잃고, 하트가 0이 되면 폐점(게임오버)")]
+    [SerializeField] private bool shopReputation;
+    [Tooltip("시작 하트 수")]
+    [SerializeField, Min(1)] private int startHearts = 3;
+    [Tooltip("최대 하트 수")]
+    [SerializeField, Min(1)] private int maxHearts = 3;
+    [Tooltip("하트를 잃은 직후 경계선 판정을 쉬는 시간(초). 그동안 조각별 경계선 시간은 멈춰 있다")]
+    [SerializeField, Min(0f)] private float heartLossGrace = 2f;
+
     [Header("오븐 굽기")]
     [SerializeField] private bool ovenBaking;
     [Tooltip("드롭 하나가 반죽일 확률")]
@@ -76,6 +86,11 @@ public class RuleSet : ScriptableObject
     public float OrderBaseTime => orderBaseTime;
     public float OrderTimePerTier => orderTimePerTier;
     public int OrderBonusMultiplier => orderBonusMultiplier;
+
+    public bool ShopReputation => shopReputation;
+    public int StartHearts => startHearts;
+    public int MaxHearts => maxHearts;
+    public float HeartLossGrace => heartLossGrace;
 
     public bool OvenBaking => ovenBaking;
     public float DoughChance => doughChance;
