@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -17,7 +18,7 @@ public class ModeSelectView : MonoBehaviour
     {
         public RuleSet rules;
         public Button button;
-        public Text label;
+        public TMP_Text label;
     }
 
     [SerializeField] private GameManager game;
@@ -40,7 +41,8 @@ public class ModeSelectView : MonoBehaviour
     {
         foreach (var mode in modes)
         {
-            int small = mode.label.fontSize * 3 / 5;
+            // 둘째·셋째 줄은 절반 크기 (Ramche는 12px 격자라 12의 배수 크기에서 도트가 고르다).
+            int small = Mathf.RoundToInt(mode.label.fontSize / 2f);
             mode.label.text = $"{mode.rules.ModeName}\n<size={small}>{DescribeRules(mode.rules)}\n"
                 + $"BEST {game.BestScoreOf(mode.rules)}</size>";
         }

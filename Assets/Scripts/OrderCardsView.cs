@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -20,14 +21,14 @@ public class OrderCardsView : MonoBehaviour
         [Tooltip("카드 배경. 판매 중인 카드는 sellingCardColor로 칠한다")]
         public Image background;
         [Tooltip("품목 목록 (리치 텍스트, 한 줄에 하나)")]
-        public Text items;
+        public TMP_Text items;
         [Tooltip("남은 시간 (초)")]
-        public Text time;
+        public TMP_Text time;
         [Tooltip("Filled·Horizontal 이미지. fillAmount = 남은 시간 / 제한 시간")]
         public Image timeFill;
         [Tooltip("판매 버튼. 판매 중인 카드에만 보이고, 품목을 모두 고르면 누를 수 있다")]
         public Button sellButton;
-        public Text sellLabel;
+        public TMP_Text sellLabel;
     }
 
     [SerializeField] private GameManager game;
@@ -170,8 +171,8 @@ public class OrderCardsView : MonoBehaviour
                 int tier = order.TierAt(n);
                 string itemName = game.Config.Get(tier).name;
                 text.Append(selling && IsPicked(tier)
-                    ? $"<color=#{picked}>✓ {itemName}</color>"
-                    : $"<color=#{pending}>· {itemName}</color>");
+                    ? $"<color=#{picked}>v {itemName}</color>"
+                    : $"<color=#{pending}>- {itemName}</color>");
             }
             card.items.text = text.ToString();
 

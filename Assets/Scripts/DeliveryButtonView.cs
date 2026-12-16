@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -16,7 +17,7 @@ public class DeliveryButtonView : MonoBehaviour
     [Tooltip("배달 버튼 (보이기·누를 수 있음을 이 뷰가 정한다)")]
     [SerializeField] private Button button;
     [Tooltip("버튼 글자: 제목과 받을 보상")]
-    [SerializeField] private Text label;
+    [SerializeField] private TMP_Text label;
     [SerializeField] private string title = "웨딩케이크 배달";
     [Tooltip("하트가 최대보다 적을 때의 보상 글자. {0}은 배달 점수")]
     [SerializeField] private string rewardWithHeart = "점수 +{0} + 하트 1";

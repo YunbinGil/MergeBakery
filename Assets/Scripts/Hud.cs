@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -9,12 +10,12 @@ public class Hud : MonoBehaviour
 {
     [SerializeField] private GameManager game;
     [SerializeField] private Camera worldCamera;
-    [SerializeField] private Text scoreText;
-    [SerializeField] private Text nextLabel;
+    [SerializeField] private TMP_Text scoreText;
+    [SerializeField] private TMP_Text nextLabel;
     [SerializeField] private Transform nextPreview;
     [SerializeField] private GameObject gameOverPanel;
     [Tooltip("게임오버 패널의 문구. 영업 모드(가게 평판)에서는 closedMessage로 바꾼다")]
-    [SerializeField] private Text gameOverText;
+    [SerializeField] private TMP_Text gameOverText;
     [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
     [SerializeField, TextArea] private string closedMessage = "폐점";
     [SerializeField] private float nextLabelOffset = 1.1f;
@@ -28,16 +29,16 @@ public class Hud : MonoBehaviour
 
     [Header("최고 점수")]
     [Tooltip("점수 옆 BEST 점수. 플레이 중 현재 점수가 기록을 넘으면 함께 올라간다. 모드를 고르기 전에는 숨긴다")]
-    [SerializeField] private Text bestText;
+    [SerializeField] private TMP_Text bestText;
     [Tooltip("게임오버(폐점) 패널의 이번 점수·최고 점수·신기록 줄")]
-    [SerializeField] private Text resultText;
+    [SerializeField] private TMP_Text resultText;
     [SerializeField] private Color newRecordColor = new Color(1f, 0.82f, 0.2f, 1f);
 
     [Header("다음 조각 품목 이름")]
     [Tooltip("다음 조각이 바뀔 때 알려 주는 Dropper")]
     [SerializeField] private Dropper dropper;
     [Tooltip("NEXT 미리보기 아래에 띄우는 품목 이름")]
-    [SerializeField] private Text nextNameText;
+    [SerializeField] private TMP_Text nextNameText;
     [Tooltip("미리보기 중심에서 이름 중심까지의 월드 높이 (아래쪽)")]
     [SerializeField] private float nextNameOffset = 0.9f;
 
