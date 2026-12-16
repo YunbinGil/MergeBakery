@@ -166,6 +166,14 @@ public class GameManager : MonoBehaviour
     public event Action<int> HeartGained;
     /// <summary>웨딩케이크를 배달함 (받은 점수, 하트를 회복했는지).</summary>
     public event Action<int, bool> Delivered;
+    /// <summary>두 조각이 머지됨 (결과 단계, 반죽끼리 머지였는지). 소리용.</summary>
+    public event Action<int, bool> Merged;
+    /// <summary>휘핑크림이 처음 닿은 조각의 단계로 바뀜 (바뀐 단계). 소리용.</summary>
+    public event Action<int> WhipCreamChanged;
+    /// <summary>반죽이 구워져 일반 조각이 됨 (발현 단계). 소리용.</summary>
+    public event Action<int> DoughBaked;
+    /// <summary>조각이 다른 조각·벽·바닥에 부딪힘 (조각, 부딪힌 상대 속도). 머지된 충돌은 빠진다. 소리용.</summary>
+    public event Action<Piece, float> PieceImpact;
 
     /// <summary>하트를 잃은 원인.</summary>
     public enum HeartLossCause { OrderFailed, OverLine }
@@ -263,6 +271,13 @@ public class GameManager : MonoBehaviour
         return piece;
     }
 
+    /// <summary>Piece가 머지 없이 부딪혔을 때 부른다. 플레이 중일 때만 알린다.</summary>
+    public void ReportImpact(Piece piece, float speed)
+    {
+        if (!IsPlaying) return;
+        PieceImpact?.Invoke(piece, speed);
+    }
+
     /// <summary>Piece가 다른 조각과 닿았을 때 부른다. 머지되면 두 조각을 지우고 결과 조각을 만든다.</summary>
     public void RequestMerge(Piece a, Piece b)
     {
@@ -273,6 +288,7 @@ public class GameManager : MonoBehaviour
         if (MergeRule.TryGetWhipCreamTarget(a, b, config, out var whipCream, out int targetTier))
         {
             whipCream.BecomeTier(config, targetTier);
+            WhipCreamChanged?.Invoke(targetTier);
             return;
         }
 
@@ -281,6 +297,7 @@ public class GameManager : MonoBehaviour
         a.IsMerging = true;
         b.IsMerging = true;
 
+        bool fromDough = a.Kind == PieceKind.Dough && b.Kind == PieceKind.Dough;
         Vector2 position = (a.Body.position + b.Body.position) * 0.5f;
         Vector2 velocity = (a.Body.linearVelocity + b.Body.linearVelocity) * 0.5f;
 
@@ -291,6 +308,7 @@ public class GameManager : MonoBehaviour
         merged.Body.linearVelocity = velocity;
 
         Scores.AddMergeScore(newTier);
+        Merged?.Invoke(newTier, fromDough);
     }
 
     /// <summary>
@@ -475,7 +493,12 @@ public class GameManager : MonoBehaviour
     private void BakeDough()
     {
         Oven.Tick(pieces, Time.deltaTime, bakedThisFrame);
-        foreach (var piece in bakedThisFrame) piece.Bake(config, Oven.PickTier(), Oven.InflateDuration);
+        foreach (var piece in bakedThisFrame)
+        {
+            int tier = Oven.PickTier();
+            piece.Bake(config, tier, Oven.InflateDuration);
+            DoughBaked?.Invoke(tier);
+        }
     }
 
     private void EndGame()

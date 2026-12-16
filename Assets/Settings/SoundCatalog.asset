@@ -1,0 +1,211 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5231c06e36b6d3142b37ced8450f3e65, type: 3}
+  m_Name: SoundCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::SoundCatalog
+  drop:
+    clip: {fileID: 8300000, guid: 651debd27c5aba241b4dec17f5d7f978, type: 3}
+    layer: {fileID: 8300000, guid: cffcc7d2af7afa94db774852ced0add8, type: 3}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  merge:
+    clip: {fileID: 8300000, guid: 1236957ded9cd9b42b7748c5187137cf, type: 3}
+    layer: {fileID: 8300000, guid: 59b6e74232458ca4e8443b16961b6289, type: 3}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  weddingFanfare:
+    clip: {fileID: 8300000, guid: 274a887eceaf47049947734eaec102a6, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  deadLineWarning:
+    clip: {fileID: 8300000, guid: b7c56041bf8861440960a0747967b8f4, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  impact:
+    clip: {fileID: 8300000, guid: b7a5a3c6e803ce54a80f36eb02774e4f, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1.5
+  whipCream:
+    clip: {fileID: 8300000, guid: 7df6d56e99268a84ab0422764376c78a, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  ovenDing:
+    clip: {fileID: 8300000, guid: 63a498316bb7f4248809754626fae864, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  bakePuff:
+  - clip: {fileID: 8300000, guid: 575975bc15310274c9bbdf19d511b17f, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  - clip: {fileID: 8300000, guid: 445b6803976084641a42838d0d93a97d, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  - clip: {fileID: 8300000, guid: 4fad4e916179bc3419e45f753e097fac, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  - clip: {fileID: 8300000, guid: 6f2b969cb8baddc4d9a6d665266ab738, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  bakePuffFirstTier: 3
+  doughPie:
+    clip: {fileID: 8300000, guid: cfd9ef04216135a499e910360a6b1d23, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
+  newOrder:
+    clip: {fileID: 8300000, guid: d4d04cec7d9e2eb4e9cda6adc1be3af1, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  orderHurry:
+    clip: {fileID: 8300000, guid: f0612a7a77d2e4049a41bfb89ec52b3f, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  sellStart:
+    clip: {fileID: 8300000, guid: cffe07b95cb18ee4a8614968994e9098, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  sellCancel:
+    clip: {fileID: 8300000, guid: c44b4058adc90b343bffc221599e21c1, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  pieceSelect:
+    clip: {fileID: 8300000, guid: e1aedc26d21c0ca48a15832e82051e6d, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  pieceDeselect:
+    clip: {fileID: 8300000, guid: 70b14e3f25ce8b941b27d8c0cd05622b, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  sellReady:
+    clip: {fileID: 8300000, guid: 19df12d2bfe5e1f4ea8c1ac40a49f8e8, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  sold:
+    clip: {fileID: 8300000, guid: 2308804520126a3459d7fe4ddc1f98c3, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  heartLost:
+    clip: {fileID: 8300000, guid: 15e1819f86d7c0c4aac5dd4db0a1324c, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  heartGained:
+    clip: {fileID: 8300000, guid: c4686d84cadba2747a7e8b52908034e3, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  delivered:
+    clip: {fileID: 8300000, guid: 148f698221c598e43bbe5145a6ca3912, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  gameOver:
+    clip: {fileID: 8300000, guid: 0503f8ecdc12f654e9ddd25186b8f7d4, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  shopClosed:
+    clip: {fileID: 8300000, guid: 3bc6a40d57a29d340a54c94bc3a599d3, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  newRecord:
+    clip: {fileID: 8300000, guid: 59ad2019b3410f743a974f482fee4964, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  button:
+    clip: {fileID: 8300000, guid: e2d2201b27e57d240ab2335f2ae10f55, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  pauseOpen:
+    clip: {fileID: 8300000, guid: 96786b456f14a8b48b68f8487853523d, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  pauseClose:
+    clip: {fileID: 8300000, guid: 93760e95824265b46ba893b2ed89f92d, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 3
+    volume: 1
+  menuBgm: {fileID: 8300000, guid: 495f9d0ee16520f4aa46ad43160618f7, type: 3}
+  classicBgm: {fileID: 8300000, guid: 8771c2ea54251254c95c78ba655c9bd9, type: 3}
+  shopBgm: {fileID: 8300000, guid: 8771c2ea54251254c95c78ba655c9bd9, type: 3}
+  shopBgmPitch: 1.15
+  rewardVolume: 1
+  warningVolume: 0.8
+  mergeVolume: 0.7
+  dropUiVolume: 0.5
+  bgmVolume: 0.35
+  dropPitchJitter: 0.06
+  dropVolumeJitter: 0.15
+  impactMinSpeed: 1.5
+  impactMaxSpeed: 8
+  impactMinVolume: 0.45
+  impactPitchSmall: 1.3
+  impactPitchLarge: 0.7
+  sameClipWindow: 0.1
+  maxSameClip: 2
+  warningIntervalMax: 0.9
+  warningIntervalMin: 0.22
+  orderHurrySeconds: 10
+  fanfareDuck: 0.25
+  newRecordDelay: 1.2
+  heartAfterDeliveryDelay: 0.35
+  newOrderDelay: 0.5
