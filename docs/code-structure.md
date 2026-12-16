@@ -11,7 +11,7 @@
 | 규칙 세트 | `RuleSet` | ScriptableObject | 모드 이름(`ModeName`)과 최고 점수 저장 키(`BestScoreKey`: `classic`, `shop`), 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기·가게 평판)과 특수 조각 드롭 확률·연속 방지, 주문 수·가중치·시간·보너스 배수, 굽기 시간·발현 가중치·반죽끼리 머지 단계·부풀기 시간, 시작·최대 하트와 하트를 잃은 뒤 판정 유예, 배달 점수 배수. 모드마다 에셋 하나(`ClassicRuleSet`, `ShopRuleSet`). `GameManager.Rules` |
 | 조각 정의 | `PieceKind`, `DropSpec` | enum, 구조체 | 조각 종류(일반·휘핑크림·반죽) + 단계 (특수 조각은 단계 -1) |
 | 드롭 조각 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 조각(`DropSpec`)을 규칙 세트에 따라 고른다. 연속 방지 기록을 가진다 |
-| 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 반죽의 남은 굽기 시간(`BakeRemaining`, `BakeRemainingRatio`), 구워져 일반 조각이 되며 부풀기(`Bake`). 다른 조각과 닿으면 `GameManager`에 머지 요청 |
+| 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 충돌체는 원, 웨딩케이크만 스프라이트 Physics Shape를 1픽셀 오차로 단순화한 `PolygonCollider2D`(`UsesShapeCollider`, 처음 필요할 때 붙임). 경계선 판정용 위쪽 끝(`TopY`). 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 반죽의 남은 굽기 시간(`BakeRemaining`, `BakeRemainingRatio`), 구워져 일반 조각이 되며 부풀기(`Bake`). 다른 조각과 닿으면 `GameManager`에 머지 요청 |
 | 머지 판정 | `MergeRule` | static 클래스 | 두 조각이 머지되는지, 결과 단계는 무엇인지 (반죽끼리 → 파이, 굽기 전 반죽과 다른 조각은 머지 안 함). 휘핑크림이 바뀔 대상인지(`TryGetWhipCreamTarget`) |
 | 오븐 굽기 | `OvenBaker` | 일반 클래스 (`GameManager`가 소유) | 반죽의 굽기 시간 진행(`Tick`), 발현 단계 가중치 뽑기(`PickTier`), 반죽끼리 머지 단계. 규칙 세트가 없으면 `RuleSet` 기본값 |
 | 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지(머지 점수, 주문 보너스 `AddOrderBonus`, 웨딩케이크 배달 점수 `AddDeliveryScore`), 점수 누적과 변경 알림 |
