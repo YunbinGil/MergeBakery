@@ -131,7 +131,8 @@ public class DeadLineJudge
         Progress = 0f;
     }
 
-    private static bool IsOverLine(Piece piece, float lineY) => piece.Body.position.y + piece.Radius > lineY;
+    // 조각 위쪽 끝(원은 중심 + 반지름, 웨딩케이크는 실루엣 콜라이더의 가장 높은 꼭짓점)이 선을 넘었는지.
+    private static bool IsOverLine(Piece piece, float lineY) => piece.TopY > lineY;
 
     private static bool InSpawnGrace(Piece piece, float now, float spawnGraceTime) => now - piece.SpawnTime < spawnGraceTime;
 

@@ -1,8 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 원형 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
+/// 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
 /// 반죽이면 남은 굽기 시간을 갖고, 구워지면(Bake) 일반 조각이 되며 짧게 부푼다.
+/// 콜라이더는 원(CircleCollider2D)이고, 웨딩케이크(최고 단계 일반 조각)만 스프라이트 실루엣을 따르는
+/// PolygonCollider2D를 쓴다 (#48). 둘 다 로컬 단위 모양이고 실제 크기는 스케일이 정한다.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
@@ -31,6 +34,39 @@ public class Piece : MonoBehaviour
     private float inflateToScale;
     private float inflateElapsed;
     private float inflateDuration;
+
+    // 실루엣 콜라이더: 웨딩케이크일 때만 켠다. 처음 필요할 때 붙인다.
+    private CircleCollider2D circle;
+    private PolygonCollider2D shape;
+    // 실루엣 콜라이더의 모든 꼭짓점 (로컬 단위). 위쪽 끝(TopY) 계산용.
+    private Vector2[] shapeVertices;
+
+    /// <summary>스프라이트 실루엣 콜라이더를 쓰는 중인지 (웨딩케이크).</summary>
+    public bool UsesShapeCollider => Shape != null && Shape.enabled;
+
+    /// <summary>
+    /// 조각 위쪽 끝의 월드 y. 원이면 중심 + 반지름, 실루엣 콜라이더면 회전·스케일을 반영한 꼭짓점 중 가장 높은 곳.
+    /// 물리 위치(Body.position) 기준이라 생성 직후 물리 갱신 전에도 맞다.
+    /// </summary>
+    public float TopY
+    {
+        get
+        {
+            if (!UsesShapeCollider) return Body.position.y + Radius;
+            shapeVertices ??= CollectVertices(shape);
+            float scale = transform.localScale.x;
+            float rad = Body.rotation * Mathf.Deg2Rad;
+            float sin = Mathf.Sin(rad), cos = Mathf.Cos(rad);
+            float top = float.NegativeInfinity;
+            foreach (var p in shapeVertices)
+                top = Mathf.Max(top, (p.x * sin + p.y * cos) * scale);
+            return Body.position.y + top;
+        }
+    }
+
+    private CircleCollider2D Circle => circle != null ? circle : circle = GetComponent<CircleCollider2D>();
+    // 플레이 중 다시 컴파일돼 필드가 비어도 붙어 있는 컴포넌트를 다시 찾는다.
+    private PolygonCollider2D Shape => shape != null ? shape : shape = GetComponent<PolygonCollider2D>();
 
     private void Awake()
     {
@@ -125,8 +161,115 @@ public class Piece : MonoBehaviour
         config.ApplyLook(sr, spec);
         baseColor = sr.color;
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
-        GetComponent<CircleCollider2D>().radius = sr.sprite.bounds.extents.x;
+        Circle.radius = sr.sprite.bounds.extents.x;
+        bool weddingCake = spec.Kind == PieceKind.Normal && spec.Tier == config.MaxTier;
+        ApplyCollider(weddingCake ? ShapeOf(sr.sprite) : null);
         Body.mass = Radius * Radius * 4f;
+    }
+
+    // paths가 있으면 실루엣 콜라이더를 켜고 원을 끄며, 없으면 원만 켠다.
+    private void ApplyCollider(Vector2[][] paths)
+    {
+        shapeVertices = null;
+        if (paths == null)
+        {
+            Circle.enabled = true;
+            if (Shape != null) shape.enabled = false;
+            return;
+        }
+
+        if (Shape == null)
+        {
+            shape = gameObject.AddComponent<PolygonCollider2D>();
+            shape.sharedMaterial = Circle.sharedMaterial;
+        }
+        shape.pathCount = paths.Length;
+        for (int i = 0; i < paths.Length; i++) shape.SetPath(i, paths[i]);
+        shape.enabled = true;
+        Circle.enabled = false;
+    }
+
+    private static Vector2[] CollectVertices(PolygonCollider2D collider)
+    {
+        var all = new List<Vector2>();
+        for (int i = 0; i < collider.pathCount; i++) all.AddRange(collider.GetPath(i));
+        return all.ToArray();
+    }
+
+    /// <summary>
+    /// 스프라이트 Physics Shape를 꼭짓점을 줄여 돌려준다 (로컬 단위). 웨딩케이크는 스프라이트에 직접 그린 윤곽이
+    /// 들어 있고(AgentScripts/SetupWeddingCakePhysicsShape.cs), 자동 생성 모양이어도 저해상도 픽셀의 계단 꼭짓점이
+    /// 늘지 않게 1픽셀 오차 안에서 Douglas–Peucker로 단순화한다. 모양이 없으면 null (원 콜라이더를 쓴다).
+    /// 웨딩케이크가 생길 때만 부르므로 저장해 두지 않는다 (에디터에서 스프라이트를 다시 가져와도 바로 반영).
+    /// </summary>
+    public static Vector2[][] ShapeOf(Sprite sprite)
+    {
+        if (sprite == null) return null;
+
+        Vector2[][] result = null;
+        int count = sprite.GetPhysicsShapeCount();
+        if (count > 0)
+        {
+            float tolerance = 1f / sprite.pixelsPerUnit;
+            var paths = new List<Vector2[]>();
+            var points = new List<Vector2>();
+            for (int i = 0; i < count; i++)
+            {
+                points.Clear();
+                sprite.GetPhysicsShape(i, points);
+                var simplified = SimplifyClosed(points, tolerance);
+                if (simplified.Length >= 3) paths.Add(simplified);
+            }
+            if (paths.Count > 0) result = paths.ToArray();
+        }
+        return result;
+    }
+
+    // 닫힌 경로를 Douglas–Peucker로 단순화한다: 첫 점과 가장 먼 점으로 둘로 나눠 각각 줄인다.
+    private static Vector2[] SimplifyClosed(List<Vector2> points, float tolerance)
+    {
+        int n = points.Count;
+        if (n <= 4) return points.ToArray();
+        int far = 0;
+        float farDist = -1f;
+        for (int i = 1; i < n; i++)
+        {
+            float d = (points[i] - points[0]).sqrMagnitude;
+            if (d > farDist) { farDist = d; far = i; }
+        }
+
+        var keep = new bool[n];
+        keep[0] = keep[far] = true;
+        SimplifyRange(points, 0, far, tolerance, keep);
+        // 뒤쪽 절반: far → n-1 → 0 (첫 점으로 닫힌다)
+        var tail = new List<Vector2>(points.GetRange(far, n - far)) { points[0] };
+        var tailKeep = new bool[tail.Count];
+        SimplifyRange(tail, 0, tail.Count - 1, tolerance, tailKeep);
+        for (int i = 1; i < tail.Count - 1; i++) if (tailKeep[i]) keep[far + i] = true;
+
+        var result = new List<Vector2>();
+        for (int i = 0; i < n; i++) if (keep[i]) result.Add(points[i]);
+        return result.ToArray();
+    }
+
+    private static void SimplifyRange(List<Vector2> points, int first, int last, float tolerance, bool[] keep)
+    {
+        if (last - first < 2) return;
+        Vector2 a = points[first], b = points[last];
+        Vector2 ab = b - a;
+        float len = ab.magnitude;
+        int index = -1;
+        float maxDist = tolerance;
+        for (int i = first + 1; i < last; i++)
+        {
+            Vector2 ap = points[i] - a;
+            float d = len > 0f ? Mathf.Abs(ab.x * ap.y - ab.y * ap.x) / len : ap.magnitude;
+            if (d > maxDist) { maxDist = d; index = i; }
+        }
+        if (index < 0) return;
+        keep[index] = true;
+        SimplifyRange(points, first, index, tolerance, keep);
+        SimplifyRange(points, index, last, tolerance, keep);
     }
 
     /// <summary>원래 색에 밝기를 곱한다 (1 = 원래 색). 손님 주문 판매 중 고를 수 있는 조각 표시용.</summary>
