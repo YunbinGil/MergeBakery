@@ -115,7 +115,8 @@ public static class BuildScene
 
         Wire(game,
             ("config", config), ("piecePrefab", prefab.GetComponent<Piece>()), ("pieceRoot", pieces),
-            ("deadLine", deadLine.transform), ("restartAction", RefFor(actions, "Restart")));
+            ("deadLine", deadLine.transform));
+        // Restart·Pause·Start 액션은 화면 흐름(ScreenFlow·TitleView, #20)이 쓴다. 연결은 AgentScripts/SetupScreenFlow.cs.
         Wire(dropper,
             ("game", game), ("worldCamera", cam), ("aimAction", RefFor(actions, "Aim")), ("dropAction", RefFor(actions, "Drop")),
             ("currentPreview", current), ("nextPreview", next));
@@ -255,6 +256,8 @@ public static class BuildScene
         var drop = map.AddAction("Drop", InputActionType.Button, "<Mouse>/leftButton");
         drop.AddBinding("<Touchscreen>/primaryTouch/press");
         map.AddAction("Restart", InputActionType.Button, "<Keyboard>/r");
+        map.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
+        map.AddAction("Start", InputActionType.Button, "<Keyboard>/anyKey");
 
         File.WriteAllText(ControlsPath, asset.ToJson());
         Object.DestroyImmediate(asset);

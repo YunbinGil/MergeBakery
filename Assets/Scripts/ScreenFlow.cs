@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// 화면 사이 이동: 타이틀 → 모드 선택 → 플레이 ⇄ 일시정지 → 게임오버(폐점) → 다시 하기 / 모드 선택.
+/// 화면이 통째로 바뀌는 이동은 ScreenTransition의 전환 효과를 거친다. 키 입력(R: 다시 하기, Esc: 일시정지·재개)도 여기서 받는다.
+/// </summary>
+/// <remarks>
+/// 판 상태를 바꾸는 일은 GameManager(ShowModeSelect, StartGame, Restart, Pause, Resume)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
+/// 판매 중 Esc는 판매 취소(OrderCardsView)라서, 판매가 끝난 그 프레임의 Esc로는 일시정지하지 않는다.
+/// </remarks>
+public class ScreenFlow : MonoBehaviour
+{
+    [SerializeField] private GameManager game;
+    [Tooltip("비어 있으면 전환 효과 없이 바로 바꾼다")]
+    [SerializeField] private ScreenTransition transition;
+    [Tooltip("게임오버(폐점) 화면에서 같은 모드로 다시 하기 (Gameplay/Restart)")]
+    [SerializeField] private InputActionReference restartAction;
+    [Tooltip("플레이 중 일시정지, 일시정지 중 재개 (Gameplay/Pause)")]
+    [SerializeField] private InputActionReference pauseAction;
+    private GameManager.GameState lastState;
+    private int sellingEndedFrame = -1;
+
+    /// <summary>전환 효과가 진행 중인지. 진행 중에는 다른 이동과 키 입력을 받지 않는다.</summary>
+    public bool IsTransitioning => transition != null && transition.IsBusy;
+
+    private void OnEnable()
+    {
+        lastState = game.State;
+        game.StateChanged += OnStateChanged;
+        restartAction.action.performed += OnRestartPerformed;
+        restartAction.action.Enable();
+        pauseAction.action.performed += OnPausePerformed;
+        pauseAction.action.Enable();
+    }
+
+    private void OnDisable()
+    {
+        game.StateChanged -= OnStateChanged;
+        restartAction.action.performed -= OnRestartPerformed;
+        restartAction.action.Disable();
+        pauseAction.action.performed -= OnPausePerformed;
+        pauseAction.action.Disable();
+    }
+
+    /// <summary>타이틀 또는 게임오버(폐점) 화면에서 모드 선택 화면으로 간다.</summary>
+    public bool ToModeSelect()
+    {
+        var state = game.State;
+        if (state != GameManager.GameState.Title && state != GameManager.GameState.GameOver) return false;
+        return Go(game.ShowModeSelect);
+    }
+
+    /// <summary>모드 선택 화면에서 그 모드로 한 판을 시작한다.</summary>
+    public bool StartMode(RuleSet rules)
+    {
+        if (game.State != GameManager.GameState.Ready) return false;
+        return Go(() => game.StartGame(rules));
+    }
+
+    /// <summary>게임오버(폐점) 화면에서 같은 모드로 다시 한다.</summary>
+    public bool PlayAgain()
+    {
+        if (game.State != GameManager.GameState.GameOver) return false;
+        return Go(game.Restart);
+    }
+
+    /// <summary>플레이 중이면 일시정지한다. 일시정지 패널은 겹쳐 뜨는 화면이라 전환 효과 대신 패널이 서서히 나타난다.</summary>
+    public bool Pause() => !IsTransitioning && game.Pause();
+
+    /// <summary>일시정지를 풀고 이어서 플레이한다.</summary>
+    public bool Resume() => !IsTransitioning && game.Resume();
+
+    private bool Go(Action change)
+    {
+        if (IsTransitioning) return false;
+        if (transition != null) return transition.Play(change);
+        change();
+        return true;
+    }
+
+    private void OnRestartPerformed(InputAction.CallbackContext _) => PlayAgain();
+
+    private void OnPausePerformed(InputAction.CallbackContext _)
+    {
+        if (game.IsPaused) Resume();
+        else if (game.IsPlaying && Time.frameCount != sellingEndedFrame) Pause();
+    }
+
+    private void OnStateChanged(GameManager.GameState state)
+    {
+        if (lastState == GameManager.GameState.Selling && state != GameManager.GameState.Selling)
+            sellingEndedFrame = Time.frameCount;
+        lastState = state;
+    }
+}

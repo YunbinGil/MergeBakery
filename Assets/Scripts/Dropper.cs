@@ -79,8 +79,8 @@ public class Dropper : MonoBehaviour
         float x = ClampX(aimX, current);
         currentPreview.transform.position = new Vector3(x, dropY, 0f);
         currentPreview.enabled = game.IsPlaying && Time.time >= readyTime && !IsSpawnBlocked(x, current);
-        // 모드를 고르기 전에는 다음 조각을 보여 주지 않는다 (모드를 고르면 그 규칙으로 큐를 다시 채운다).
-        nextPreview.enabled = game.State != GameManager.GameState.Ready;
+        // 모드를 고르기 전(타이틀·모드 선택)에는 다음 조각을 보여 주지 않는다 (모드를 고르면 그 규칙으로 큐를 다시 채운다).
+        nextPreview.enabled = game.HasStarted;
     }
 
     // performed는 이번 프레임 Update보다 먼저 불리므로, 지난 프레임의 aimX 대신 지금 포인터 위치를 읽는다.
