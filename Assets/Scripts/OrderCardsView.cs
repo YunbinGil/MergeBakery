@@ -121,27 +121,17 @@ public class OrderCardsView : MonoBehaviour
     // 입력 에셋을 건드리지 않고 판매 취소 키만 코드로 둔다.
     private readonly InputAction cancelAction = new InputAction("CancelSelling", InputActionType.Button, "<Keyboard>/escape");
 
+    // 연출 상태. 플레이 중 스크립트가 다시 컴파일되면 직렬화되지 않는 필드(CardMotion·Ghost 목록 등)는 비고
+    // Awake는 다시 불리지 않으므로, OnEnable에서 비어 있으면 다시 만든다 (EnsureMotionState). slotPositions는 살아남는다.
     // 직전에 카드 i에 그린 주문 (연출할 때 빠진 주문·새 주문을 찾는 기준).
-    private readonly List<CustomerOrder> shownOrders = new List<CustomerOrder>();
-    private readonly List<Ghost> ghosts = new List<Ghost>();
+    private List<CustomerOrder> shownOrders = new List<CustomerOrder>();
+    private List<Ghost> ghosts = new List<Ghost>();
     private CardMotion[] motions;
     private Vector2[] slotPositions;
 
     private void Awake()
     {
-        motions = new CardMotion[cards.Length];
-        for (int i = 0; i < cards.Length; i++)
-        {
-            var root = cards[i].root;
-            var group = root.GetComponent<CanvasGroup>();
-            if (group == null) group = root.AddComponent<CanvasGroup>();
-            motions[i] = new CardMotion { group = group };
-            if (cards[i].newBadge != null)
-            {
-                motions[i].badgeColor = cards[i].newBadge.color;
-                cards[i].newBadge.gameObject.SetActive(false);
-            }
-        }
+        EnsureMotionState();
 
         for (int i = 0; i < cards.Length; i++)
         {
@@ -153,6 +143,7 @@ public class OrderCardsView : MonoBehaviour
 
     private void OnEnable()
     {
+        EnsureMotionState();
         game.OrdersChanged += Refresh;
         game.SellingChanged += Refresh;
         game.Restarted += Refresh;
@@ -293,6 +284,32 @@ public class OrderCardsView : MonoBehaviour
     }
 
     // ---- 주문 교체 연출 ----
+
+    // 카드마다 연출 상태를 만든다 (처음, 그리고 플레이 중 재컴파일로 비었을 때).
+    private void EnsureMotionState()
+    {
+        shownOrders ??= new List<CustomerOrder>();
+        ghosts ??= new List<Ghost>();
+        if (motions != null && motions.Length == cards.Length && Array.TrueForAll(motions, m => m != null)) return;
+
+        motions = new CardMotion[cards.Length];
+        for (int i = 0; i < cards.Length; i++)
+        {
+            var root = cards[i].root;
+            var group = root.GetComponent<CanvasGroup>();
+            if (group == null) group = root.AddComponent<CanvasGroup>();
+            motions[i] = new CardMotion { group = group };
+            var badge = cards[i].newBadge;
+            if (badge != null)
+            {
+                // new!는 연출 중 흐려질 수 있으므로 원래 색은 불투명으로 잡는다.
+                var color = badge.color;
+                color.a = 1f;
+                motions[i].badgeColor = color;
+                badge.gameObject.SetActive(false);
+            }
+        }
+    }
 
     // 카드 자리를 레이아웃으로 한 번 잡아 두고 레이아웃을 끈다 (그다음은 Animate가 위치를 정한다).
     // 패널이 화면에 없으면(부모 캔버스가 꺼져 있으면) 레이아웃이 자리를 못 잡으므로 다음에 다시 시도한다.
