@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 영업 모드 웨딩케이크 배달하기 버튼 (HUD 캔버스). 판에 웨딩케이크가 있을 때만 누를 수 있고,
-/// 지금 누르면 받을 보상("배달 점수 + 하트 1" / "배달 점수")을 보여 준다. 누르면 GameManager.Deliver.
+/// 영업 모드 웨딩케이크 배달 버튼 (HUD 캔버스). 판에 웨딩케이크가 있을 때만 누를 수 있고,
+/// 지금 누르면 받을 보상("점수 +90 + 하트 1" / "점수 +90", 숫자는 배달 점수)을 보여 준다. 누르면 GameManager.Deliver.
 /// 가게 평판이 꺼져 있으면(클래식, 시작 화면) 숨긴다. 규칙은 docs/game-design.md "영업 모드: 가게 평판".
 /// </summary>
 /// <remarks>
@@ -13,19 +13,22 @@ using UnityEngine.UI;
 public class DeliveryButtonView : MonoBehaviour
 {
     [SerializeField] private GameManager game;
-    [Tooltip("배달하기 버튼 (보이기·누를 수 있음을 이 뷰가 정한다)")]
+    [Tooltip("배달 버튼 (보이기·누를 수 있음을 이 뷰가 정한다)")]
     [SerializeField] private Button button;
     [Tooltip("버튼 글자: 제목과 받을 보상")]
     [SerializeField] private Text label;
-    [SerializeField] private string title = "배달하기";
-    [SerializeField] private string rewardWithHeart = "배달 점수 + 하트 1";
-    [SerializeField] private string rewardScoreOnly = "배달 점수";
+    [SerializeField] private string title = "웨딩케이크 배달";
+    [Tooltip("하트가 최대보다 적을 때의 보상 글자. {0}은 배달 점수")]
+    [SerializeField] private string rewardWithHeart = "점수 +{0} + 하트 1";
+    [Tooltip("하트가 꽉 찼을 때의 보상 글자. {0}은 배달 점수")]
+    [SerializeField] private string rewardScoreOnly = "점수 +{0}";
     [Tooltip("보상 줄의 글자 크기")]
     [SerializeField, Min(1)] private int rewardSize = 24;
 
     private bool shown;
     private bool interactable;
     private bool givesHeart;
+    private int score;
     private bool painted;
 
     private void Awake() => button.onClick.AddListener(OnClicked);
@@ -47,16 +50,19 @@ public class DeliveryButtonView : MonoBehaviour
         bool show = game.ReputationEnabled;
         bool canDeliver = show && game.CanDeliver;
         bool heart = show && game.DeliveryGivesHeart;
-        if (painted && show == shown && canDeliver == interactable && heart == givesHeart) return;
+        int deliveryScore = show ? game.DeliveryScore : 0;
+        if (painted && show == shown && canDeliver == interactable && heart == givesHeart && deliveryScore == score) return;
 
         painted = true;
         shown = show;
         interactable = canDeliver;
         givesHeart = heart;
+        score = deliveryScore;
 
         if (button.gameObject.activeSelf != show) button.gameObject.SetActive(show);
         if (!show) return;
         button.interactable = canDeliver;
-        label.text = $"{title}\n<size={rewardSize}>{(heart ? rewardWithHeart : rewardScoreOnly)}</size>";
+        string reward = string.Format(heart ? rewardWithHeart : rewardScoreOnly, deliveryScore);
+        label.text = $"{title}\n<size={rewardSize}>{reward}</size>";
     }
 }

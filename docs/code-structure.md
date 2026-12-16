@@ -22,7 +22,7 @@
 | 시작 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙. 누르면 `GameManager.StartGame`. `Ready`일 때만 보인다 |
 | 화면 | `Hud` | MonoBehaviour | 점수, NEXT 라벨과 품목 이름, 게임오버 패널(영업 모드는 "폐점" 문구), 경계선 게이지 |
 | 하트 | `HeartsView` | MonoBehaviour (HUD 캔버스) | 점수 아래 하트 칸(최대 하트 수만큼). 하트를 잃으면 그 칸이 커졌다 흔들리며 빈 하트가 되고 화면이 짧게 붉게 번쩍임. 회복하면 그 칸이 하얗게 커졌다가 꽉 찬 하트로 돌아옴. 하트 스프라이트는 코드에서 만든다. 가게 평판이 꺼져 있으면 숨김 |
-| 배달하기 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 하트 칸 오른쪽의 배달하기 버튼. 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryGivesHeart`: "배달 점수 + 하트 1" / "배달 점수")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
+| 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 하트 칸 오른쪽의 "웨딩케이크 배달" 버튼. 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`: "점수 +90 + 하트 1" / "점수 +90")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
 | 굽기 게이지 | `BakeGaugeView` | MonoBehaviour (HUD 캔버스) | 굽기 전 반죽마다 위에 남은 굽기 시간 원형 게이지 (링이 줄어들며 연한 황금색 → 짙은 캐러멜색). 링 스프라이트는 코드에서 만든다 |
 | 주문 카드·판매 입력 | `OrderCardsView` | MonoBehaviour (HUD 캔버스) | Container 왼편에 주문 카드(품목, 남은 시간, 판매 버튼). 카드 클릭 → 판매 시작·취소, 판 클릭 → 조각 고르기, Esc → 취소. 손님 주문이 꺼져 있으면 숨김 |
 | UI 클릭 판정 | `UiPointer` | static 클래스 | 화면 위치에 UI가 있는지. 판 클릭(드롭, 조각 고르기)이 UI 클릭과 겹치지 않게 |
@@ -49,7 +49,7 @@ GameManager.Update ──(OvenBaker.Tick → PickTier)──▶ Piece.Bake (일�
 GameManager.Update ──(DeadLineJudge.Tick)──▶ EndGame (기본 규칙)
 GameManager.Update ──(ShopReputation 유예 중이면 DeadLineJudge.Hold, 아니면 TickPerPiece)──▶ 넘긴 조각 하나 삭제(점수 없음) + 하트 -1 (영업 모드)
 OrderFailed (영업 모드) ──▶ 하트 -1
-배달하기 버튼 ──▶ DeliveryButtonView ──▶ GameManager.Deliver ──▶ 가장 먼저 생긴 웨딩케이크 삭제, ScoreKeeper.AddDeliveryScore, 하트 3 미만이면 ShopReputation.Recover ──▶ HeartsChanged·HeartGained ──▶ HeartsView 회복 피드백
+배달 버튼 ──▶ DeliveryButtonView ──▶ GameManager.Deliver ──▶ 가장 먼저 생긴 웨딩케이크 삭제, ScoreKeeper.AddDeliveryScore, 하트 3 미만이면 ShopReputation.Recover ──▶ HeartsChanged·HeartGained ──▶ HeartsView 회복 피드백
 DeliveryButtonView.LateUpdate ──(GameManager.CanDeliver·DeliveryGivesHeart)──▶ 버튼 켜짐·보상 글자 (플레이 중일 때만 켜짐: 판매 중·폐점 뒤엔 꺼짐)
 하트 -1 ──▶ ShopReputation.Lose (2초 판정 유예) ──▶ HeartsChanged·HeartLost ──▶ HeartsView 피드백, 0이면 EndGame (폐점)
 GameManager.OrdersChanged·SellingChanged ──▶ OrderCardsView: 품목·판매 버튼 (남은 시간·위치는 LateUpdate)
