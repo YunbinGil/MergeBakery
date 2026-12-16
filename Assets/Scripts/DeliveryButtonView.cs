@@ -1,0 +1,62 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 영업 모드 웨딩케이크 배달하기 버튼 (HUD 캔버스). 판에 웨딩케이크가 있을 때만 누를 수 있고,
+/// 지금 누르면 받을 보상("배달 점수 + 하트 1" / "배달 점수")을 보여 준다. 누르면 GameManager.Deliver.
+/// 가게 평판이 꺼져 있으면(클래식, 시작 화면) 숨긴다. 규칙은 docs/game-design.md "영업 모드: 가게 평판".
+/// </summary>
+/// <remarks>
+/// 버튼·글자는 씬에 미리 만들어 둔다. 판 위 조각은 머지·삭제로 매 프레임 바뀔 수 있어 LateUpdate에서 읽고,
+/// 바뀔 때만 다시 칠한다. 배달 연출은 아직 없다.
+/// </remarks>
+public class DeliveryButtonView : MonoBehaviour
+{
+    [SerializeField] private GameManager game;
+    [Tooltip("배달하기 버튼 (보이기·누를 수 있음을 이 뷰가 정한다)")]
+    [SerializeField] private Button button;
+    [Tooltip("버튼 글자: 제목과 받을 보상")]
+    [SerializeField] private Text label;
+    [SerializeField] private string title = "배달하기";
+    [SerializeField] private string rewardWithHeart = "배달 점수 + 하트 1";
+    [SerializeField] private string rewardScoreOnly = "배달 점수";
+    [Tooltip("보상 줄의 글자 크기")]
+    [SerializeField, Min(1)] private int rewardSize = 24;
+
+    private bool shown;
+    private bool interactable;
+    private bool givesHeart;
+    private bool painted;
+
+    private void Awake() => button.onClick.AddListener(OnClicked);
+
+    private void OnDestroy() => button.onClick.RemoveListener(OnClicked);
+
+    private void OnEnable()
+    {
+        painted = false;
+        Refresh();
+    }
+
+    private void LateUpdate() => Refresh();
+
+    private void OnClicked() => game.Deliver();
+
+    private void Refresh()
+    {
+        bool show = game.ReputationEnabled;
+        bool canDeliver = show && game.CanDeliver;
+        bool heart = show && game.DeliveryGivesHeart;
+        if (painted && show == shown && canDeliver == interactable && heart == givesHeart) return;
+
+        painted = true;
+        shown = show;
+        interactable = canDeliver;
+        givesHeart = heart;
+
+        if (button.gameObject.activeSelf != show) button.gameObject.SetActive(show);
+        if (!show) return;
+        button.interactable = canDeliver;
+        label.text = $"{title}\n<size={rewardSize}>{(heart ? rewardWithHeart : rewardScoreOnly)}</size>";
+    }
+}

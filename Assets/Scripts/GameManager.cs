@@ -116,6 +116,12 @@ public class GameManager : MonoBehaviour
     public int MaxHearts => Reputation != null ? Reputation.MaxHearts : 0;
     /// <summary>하트를 잃은 직후 경계선 판정을 쉬는 중인지.</summary>
     public bool InHeartLossGrace => Reputation != null && Reputation.InGrace;
+    /// <summary>지금 웨딩케이크를 배달할 수 있는지: 가게 평판이 켜져 있고, 플레이 중이며, 판에 웨딩케이크가 있다.</summary>
+    public bool CanDeliver => IsPlaying && Reputation != null && FindDeliverable() != null;
+    /// <summary>지금 배달하면 하트 +1도 받는지 (하트가 최대보다 적음). 배달 점수는 항상 받는다.</summary>
+    public bool DeliveryGivesHeart => Reputation != null && Reputation.Hearts < Reputation.MaxHearts;
+    /// <summary>배달 한 번에 받는 점수. 가게 평판이 꺼져 있으면 0.</summary>
+    public int DeliveryScore => Reputation != null ? Scores.DeliveryScoreOf(ruleSet.DeliveryScoreMultiplier) : 0;
     public bool IsSelling => State == GameState.Selling;
     /// <summary>판매 중인 주문 슬롯. 판매 중이 아니면 -1.</summary>
     public int SellingSlot { get; private set; } = -1;
@@ -135,10 +141,14 @@ public class GameManager : MonoBehaviour
     public event Action<int, CustomerOrder, int> OrderCompleted;
     /// <summary>주문 실패: 제한 시간 초과 (슬롯, 실패한 주문). 슬롯에는 이미 새 주문이 들어가 있다. 영업 모드에서는 하트 -1.</summary>
     public event Action<int, CustomerOrder> OrderFailed;
-    /// <summary>하트 수가 바뀜 (잃음, 재시작). 가게 평판이 켜져 있을 때만.</summary>
+    /// <summary>하트 수가 바뀜 (잃음, 회복, 재시작). 가게 평판이 켜져 있을 때만.</summary>
     public event Action<int> HeartsChanged;
     /// <summary>하트를 잃음 (원인, 남은 하트). HeartsChanged보다 뒤에 온다. 남은 하트가 0이면 바로 폐점(GameOver)이 이어진다.</summary>
     public event Action<HeartLossCause, int> HeartLost;
+    /// <summary>웨딩케이크 배달로 하트를 회복함 (회복한 뒤 하트). HeartsChanged보다 뒤에 온다.</summary>
+    public event Action<int> HeartGained;
+    /// <summary>웨딩케이크를 배달함 (받은 점수, 하트를 회복했는지).</summary>
+    public event Action<int, bool> Delivered;
 
     /// <summary>하트를 잃은 원인.</summary>
     public enum HeartLossCause { OrderFailed, OverLine }
@@ -334,6 +344,32 @@ public class GameManager : MonoBehaviour
         Reputation.Lose();
         HeartLost?.Invoke(cause, Reputation.Hearts);
         if (Reputation.IsClosed) EndGame();
+    }
+
+    /// <summary>
+    /// 웨딩케이크 하나를 배달한다 (영업 모드): 판에 가장 먼저 생긴 웨딩케이크를 지우고 배달 점수를 받고,
+    /// 하트가 최대보다 적으면 하트 +1도 받는다. 배달할 수 없으면 false.
+    /// </summary>
+    public bool Deliver()
+    {
+        if (!IsPlaying || Reputation == null) return false;
+        var cake = FindDeliverable();
+        if (cake == null) return false;
+
+        RemovePiece(cake);
+        int score = Scores.AddDeliveryScore(ruleSet.DeliveryScoreMultiplier);
+        bool heart = Reputation.Recover();
+        if (heart) HeartGained?.Invoke(Reputation.Hearts);
+        Delivered?.Invoke(score, heart);
+        return true;
+    }
+
+    // 판 위 웨딩케이크(최고 단계 일반 조각) 중 가장 먼저 생긴 것. 조각은 생길 때 목록 끝에 붙으므로 목록 앞쪽이 먼저 생긴 것이다.
+    private Piece FindDeliverable()
+    {
+        foreach (var piece in pieces)
+            if (piece.Kind == PieceKind.Normal && piece.Tier == config.MaxTier && !piece.IsMerging) return piece;
+        return null;
     }
 
     private void RemovePiece(Piece piece)

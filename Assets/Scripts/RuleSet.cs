@@ -53,6 +53,8 @@ public class RuleSet : ScriptableObject
     [SerializeField, Min(1)] private int maxHearts = 3;
     [Tooltip("하트를 잃은 직후 경계선 판정을 쉬는 시간(초). 그동안 조각별 경계선 시간은 멈춰 있다")]
     [SerializeField, Min(0f)] private float heartLossGrace = 2f;
+    [Tooltip("웨딩케이크 배달 점수 = 최고 단계(웨딩케이크) score × 이 값. 하트 회복과 별개로 항상 받는다")]
+    [SerializeField, Min(0)] private int deliveryScoreMultiplier = 2;
 
     [Header("오븐 굽기")]
     [SerializeField] private bool ovenBaking;
@@ -91,6 +93,7 @@ public class RuleSet : ScriptableObject
     public int StartHearts => startHearts;
     public int MaxHearts => maxHearts;
     public float HeartLossGrace => heartLossGrace;
+    public int DeliveryScoreMultiplier => deliveryScoreMultiplier;
 
     public bool OvenBaking => ovenBaking;
     public float DoughChance => doughChance;
