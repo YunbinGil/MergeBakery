@@ -4883,6 +4883,7 @@ RectTransform:
   - {fileID: 2327933}
   - {fileID: 622915562}
   - {fileID: 1043155572}
+  - {fileID: 864403303}
   - {fileID: 1031765194}
   - {fileID: 806155374}
   - {fileID: 1012825840}
@@ -5139,6 +5140,17 @@ MonoBehaviour:
   icon: {fileID: 2091865917}
   disabledIconColor: {r: 1, g: 1, b: 1, a: 0.45}
   rewardSize: 24
+  paw: {fileID: 864403303}
+  worldCamera: {fileID: 519420031}
+  pawAnchorViewport: {x: 1.12, y: -0.4}
+  gripReach: 20
+  reachDuration: 0.22
+  grabDuration: 0.2
+  dragDuration: 0.7
+  retractDuration: 0.18
+  shakeStrength: 0.12
+  courierOutDuration: 0.3
+  courierInDuration: 0.3
 --- !u!114 &798802696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5698,6 +5710,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 852914388}
+  m_CullTransparentMesh: 1
+--- !u!1 &864403302
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 864403303}
+  - component: {fileID: 864403305}
+  - component: {fileID: 864403304}
+  m_Layer: 0
+  m_Name: DeliveryPaw
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &864403303
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864403302}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 798802687}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 280, y: 480}
+  m_Pivot: {x: 0.5, y: 1}
+--- !u!114 &864403304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864403302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: f36442e1191857e4a97cc58c88f7d3a6, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &864403305
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864403302}
   m_CullTransparentMesh: 1
 --- !u!1 &889701779
 GameObject:
@@ -7395,6 +7482,7 @@ GameObject:
   - component: {fileID: 1031765197}
   - component: {fileID: 1031765196}
   - component: {fileID: 1031765195}
+  - component: {fileID: 1031765198}
   m_Layer: 0
   m_Name: DeliveryButton
   m_TagString: Untagged
@@ -7505,6 +7593,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1031765193}
   m_CullTransparentMesh: 1
+--- !u!114 &1031765198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1031765193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3312d7739989d2b4e91e6319e9a96d76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
+  m_Padding: {x: 0, y: 0, z: 0, w: 0}
+  m_Softness: {x: 0, y: 0}
 --- !u!1 &1036033437
 GameObject:
   m_ObjectHideFlags: 0
@@ -13686,6 +13788,7 @@ MonoBehaviour:
   game: {fileID: 1644365903}
   dropper: {fileID: 1644365902}
   catalog: {fileID: 11400000, guid: dac1b2b7f1b385c4f8186dd13888bc28, type: 2}
+  delivery: {fileID: 798802695}
   voices: 16
   silentButtons:
   - {fileID: 908238718}

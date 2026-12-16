@@ -15,6 +15,8 @@ public class SoundPlayer : MonoBehaviour
     [SerializeField] private GameManager game;
     [SerializeField] private Dropper dropper;
     [SerializeField] private SoundCatalog catalog;
+    [Tooltip("웨딩케이크 배달 연출 (앞발이 케이크를 잡을 때 멍멍)")]
+    [SerializeField] private DeliveryButtonView delivery;
     [Tooltip("효과음 동시 재생 수")]
     [SerializeField] private int voices = 16;
     [Tooltip("공통 클릭음을 붙이지 않는 버튼 (자기 소리가 따로 있는 버튼: 주문 카드·판매·배달·일시정지·계속하기)")]
@@ -63,6 +65,7 @@ public class SoundPlayer : MonoBehaviour
     {
         SoundVolume.Changed += OnVolumeChanged;
         if (dropper != null) dropper.Dropped += OnDropped;
+        if (delivery != null) delivery.PawGrabbed += OnPawGrabbed;
         if (game == null) return;
         game.Merged += OnMerged;
         game.WhipCreamChanged += OnWhipCreamChanged;
@@ -81,6 +84,7 @@ public class SoundPlayer : MonoBehaviour
     {
         SoundVolume.Changed -= OnVolumeChanged;
         if (dropper != null) dropper.Dropped -= OnDropped;
+        if (delivery != null) delivery.PawGrabbed -= OnPawGrabbed;
         foreach (var button in clickButtons) if (button != null) button.onClick.RemoveListener(OnButtonClicked);
         clickButtons.Clear();
         if (game == null) return;
@@ -366,6 +370,8 @@ public class SoundPlayer : MonoBehaviour
     private void OnOrderFailed(int slot, CustomerOrder order) => PlayLater(catalog.newOrder, catalog.newOrderDelay);
 
     private void OnHeartLost(GameManager.HeartLossCause cause, int hearts) => Play(catalog.heartLost);
+
+    private void OnPawGrabbed() => Play(catalog.dogBark);
 
     private void OnDelivered(int score, bool heart)
     {

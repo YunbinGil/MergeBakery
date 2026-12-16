@@ -254,6 +254,20 @@ SFX = {
     "sfx_heart-gained": dict(reverb=0.1, tones=
         arp_tones(["C5", "E5"], 0.12, duty=0.5, sustain=0.06, decay=0.14, lowpass=3500)),
 
+    # 웨딩케이크 배달: 앞발이 케이크를 탁 잡을 때 강아지 "멍멍" (#46). 짧게 솟았다 떨어지는 사각파 + 거친 떨림,
+    # 목소리 질감은 낮게 깎은 노이즈. 두 번째 "멍"은 조금 낮게.
+    "sfx_dog-bark": dict(reverb=0.08, tones=[
+        tone_part
+        for at, k in ((0.0, 1.0), (0.19, 0.88))
+        for tone_part in (
+            dict(wave="square", freq=300 * k, slide=0.9, duty=0.3, sustain=0.012, decay=0.018, lowpass=2200, at=at),
+            dict(wave="square", freq=560 * k, slide=-1.1, duty=0.35, sustain=0.035, decay=0.09, punch=0.5,
+                 vib_depth=1.2, vib_speed=32, lowpass=2600, at=at + 0.025),
+            dict(wave="triangle", freq=280 * k, slide=-0.9, sustain=0.03, decay=0.08, volume=0.7, at=at + 0.025),
+            dict(wave="noise", freq=1400, sustain=0.015, decay=0.06, lowpass=2000, volume=0.3, at=at + 0.02),
+        )
+    ]),
+
     # 게임 종료
     "sfx_game-over": dict(reverb=0.15, tones=
         arp_tones(["G4", "E4", "C4"], 0.16, duty=0.5, sustain=0.08, decay=0.08, lowpass=3000) + [

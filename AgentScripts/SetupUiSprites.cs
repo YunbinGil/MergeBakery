@@ -22,6 +22,8 @@ var borders = new System.Collections.Generic.Dictionary<string, Vector4>
     ["ui_star"] = Vector4.zero,
     ["ui_courier"] = Vector4.zero,
     ["ui_check"] = Vector4.zero,
+    // 앞발(#46): 위 92도트가 발, 아래는 모든 줄이 같은 다리라 세로로만 늘린다.
+    ["ui_paw"] = new Vector4(0, 0, 0, 92),
 };
 var log = new System.Text.StringBuilder();
 foreach (var kv in borders)

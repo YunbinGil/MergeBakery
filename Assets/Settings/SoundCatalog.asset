@@ -148,6 +148,12 @@ MonoBehaviour:
     layerVolume: 0.6
     priority: 0
     volume: 1
+  dogBark:
+    clip: {fileID: 8300000, guid: bd3bf821bb892644b8426ec25053bb5f, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 2
+    volume: 1
   gameOver:
     clip: {fileID: 8300000, guid: 0503f8ecdc12f654e9ddd25186b8f7d4, type: 3}
     layer: {fileID: 0}
