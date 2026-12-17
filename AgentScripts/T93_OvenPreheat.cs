@@ -99,10 +99,22 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     int doughAfter = 0, debrisAfter = 0;
     foreach (var p in game.Pieces) { if (p.Kind == PieceKind.Dough && !p.IsDebris) doughAfter++; if (p.IsDebris) debrisAfter++; }
     Check(doughAfter == 0, tag + "완료: 굽기 전 반죽이 모두 바로 구워짐");
+    Check(rules.BakeTime >= 15f, tag + $"반죽 굽기 시간 {rules.BakeTime}초");
     Check(debrisAfter == 1, tag + "소나기 반죽은 그대로");
     Check(dough1 == null || (dough1.Kind == PieceKind.Normal && dough1.Tier >= rules.BakeMinTier), tag + "구워진 반죽은 발현 단계 (같은 단계 이웃과 머지했을 수 있음)");
     var muffin = game.SpawnPiece(5, new Vector2(1.2f, -3.5f));
     await Real(0.5f);
+    Check(ph.IsInstantBaking && game.InstantBaking && !ph.CanStart && oven.State == OvenState.Preheating, tag + "완료 직후 5초 동안 바로 굽기 (아직 쿨다운 아님)");
+    Check(Mathf.Abs(ph.InstantBakeRemaining - rules.PreheatBakeDuration) < 1f, tag + $"바로 굽기 {ph.InstantBakeRemaining:0.0}초");
+    var late = game.SpawnPiece(DropSpec.Dough, new Vector2(3.4f, -2.5f));
+    await Real(0.4f);
+    Check(late == null || late.Kind == PieceKind.Normal, tag + "바로 굽기 중 새로 나온 반죽도 바로 구워짐");
+    game.Timers.Tick(rules.PreheatBakeDuration);   // 5초를 한꺼번에 흘린다
+    await Real(0.2f);
+    Check(!ph.IsInstantBaking && !game.InstantBaking, tag + "5초가 지나면 바로 굽기 끝");
+    var after = game.SpawnPiece(DropSpec.Dough, new Vector2(3.4f, -2.5f));
+    await Real(0.4f);
+    Check(after != null && after.Kind == PieceKind.Dough, tag + "끝난 뒤 새 반죽은 평소처럼 굽는 중");
     Check(oven.State == OvenState.Cooldown && ph.IsCoolingDown && Mathf.Abs(ph.CooldownRemaining - rules.PreheatCooldown) < 1f, tag + $"쿨다운 {ph.CooldownRemaining:0.0}초");
     Check(!ph.IsBellowsShown && !game.CanGrab(muffin) && !ph.CanStart, tag + "쿨다운 중엔 풀무 없고 켤 수 없음 (발광 없음)");
 

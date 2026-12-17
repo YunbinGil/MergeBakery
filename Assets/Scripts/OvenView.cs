@@ -52,6 +52,16 @@ public class OvenView : MonoBehaviour
     [Tooltip("오븐 아래에 뜨는 남은 예열 시간·쿨다운 (월드 글자). 비어 있으면 끄고 있음")]
     [SerializeField] private TMP_Text statusLabel;
 
+    [Header("상태 게이지 (#93)")]
+    [Tooltip("오븐 아래 게이지 묶음 (틀 + 채움 + 표시). 비어 있으면 게이지 없음")]
+    [SerializeField] private GameObject gaugeRoot;
+    [Tooltip("게이지 채움 (왼쪽에서 오른쪽으로 찬다. 1도트 크기 그림을 늘려 쓴다)")]
+    [SerializeField] private SpriteRenderer gaugeFill;
+    [Tooltip("게이지 위 한계 표시 (풀무로 줄일 수 있는 끝)")]
+    [SerializeField] private SpriteRenderer gaugeMark;
+    [Tooltip("채움이 찰 수 있는 안쪽 크기 (월드 단위)")]
+    [SerializeField] private Vector2 gaugeInnerSize = new Vector2(2.3f, 0.26f);
+
     [Header("상태 색 (오븐 그림에 곱한다)")]
     [SerializeField] private Color normalTint = Color.white;
     [SerializeField] private Color brokenTint = new Color(0.72f, 0.66f, 0.66f, 1f);
@@ -159,6 +169,40 @@ public class OvenView : MonoBehaviour
         bool shown = text.Length > 0 && game != null && game.HasStarted;
         if (statusLabel.gameObject.activeSelf != shown) statusLabel.gameObject.SetActive(shown);
         if (shown && statusLabel.text != text) statusLabel.text = text;
+    }
+
+    /// <summary>
+    /// 오븐 아래 게이지를 그린다. ratio는 채운 비율(0~1), color는 채움 색, mark는 한계 표시 위치(0~1, 음수면 숨김).
+    /// </summary>
+    public void SetGauge(float ratio, Color color, float mark = -1f)
+    {
+        if (gaugeRoot == null) return;
+        bool shown = game != null && game.HasStarted;
+        if (gaugeRoot.activeSelf != shown) gaugeRoot.SetActive(shown);
+        if (!shown) return;
+
+        ratio = Mathf.Clamp01(ratio);
+        if (gaugeFill != null)
+        {
+            float unit = gaugeFill.sprite != null ? gaugeFill.sprite.bounds.size.x : 1f;
+            float width = gaugeInnerSize.x * ratio;
+            gaugeFill.enabled = width > 0.001f;
+            gaugeFill.transform.localScale = new Vector3(width / unit, gaugeInnerSize.y / unit, 1f);
+            gaugeFill.transform.localPosition = new Vector3(-gaugeInnerSize.x * 0.5f + width * 0.5f, 0f, 0f);
+            gaugeFill.color = color;
+        }
+        if (gaugeMark != null)
+        {
+            gaugeMark.enabled = mark >= 0f;
+            if (mark >= 0f)
+                gaugeMark.transform.localPosition = new Vector3(-gaugeInnerSize.x * 0.5f + gaugeInnerSize.x * Mathf.Clamp01(mark), 0f, 0f);
+        }
+    }
+
+    /// <summary>오븐 아래 게이지를 숨긴다.</summary>
+    public void HideGauge()
+    {
+        if (gaugeRoot != null && gaugeRoot.activeSelf) gaugeRoot.SetActive(false);
     }
 
     /// <summary>월드 좌표가 오븐에 놓는 자리 안인지.</summary>

@@ -110,7 +110,9 @@ public class RuleSet : ScriptableObject
     [SerializeField, Min(0.01f)] private float bellowsCut = 0.3f;
     [Tooltip("풀무로 줄일 수 있는 총량이 원래 예열 시간에서 차지하는 최대 비율 (0.5면 절반까지)")]
     [SerializeField, Range(0f, 1f)] private float bellowsMaxCutRatio = 0.5f;
-    [Tooltip("예열이 끝난 뒤 다시 켤 수 있을 때까지의 쿨다운(초)")]
+    [Tooltip("예열이 끝난 뒤 반죽이 나오자마자 바로 구워지는 시간(초). 이 동안 판의 반죽도, 새로 나오는 반죽도 바로 구워진다")]
+    [SerializeField, Min(0f)] private float preheatBakeDuration = 5f;
+    [Tooltip("바로 굽기가 끝난 뒤 다시 켤 수 있을 때까지의 쿨다운(초)")]
     [SerializeField, Min(0f)] private float preheatCooldown = 30f;
 
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
@@ -165,6 +167,7 @@ public class RuleSet : ScriptableObject
     public IReadOnlyList<float> PreheatTimes => preheatTimes;
     public float BellowsCut => bellowsCut;
     public float BellowsMaxCutRatio => bellowsMaxCutRatio;
+    public float PreheatBakeDuration => preheatBakeDuration;
     public float PreheatCooldown => preheatCooldown;
 
     /// <summary>이 단계의 디저트를 넣으면 예열하는 시간(초). 켤 수 없는 단계면 0 이하.</summary>

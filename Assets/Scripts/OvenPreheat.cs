@@ -11,7 +11,8 @@ using UnityEngine.InputSystem;
 /// 넣은 조각은 점수 없이 사라진다. 예열 시간은 넣은 단계로 정해진다 (<see cref="RuleSet.PreheatTimeOf"/>: 도넛 12·머핀 9·파이 6·홀케이크 3초).
 /// 풀무질: 예열 중에만 오븐 옆에 풀무가 나타나고, 누를 때마다 <see cref="RuleSet.BellowsCut"/>초씩 줄어든다.
 /// 줄일 수 있는 총량은 원래 예열 시간의 <see cref="RuleSet.BellowsMaxCutRatio"/>까지. 풀무질은 시간을 멈추지 않는다.
-/// 완료: <see cref="GameManager.BakeAllDoughNow"/>로 반죽을 모두 굽고(발현 가중치 평소대로) 쿨다운(<see cref="RuleSet.PreheatCooldown"/>)에 들어간다.
+/// 완료: <see cref="RuleSet.PreheatBakeDuration"/>(5초) 동안 반죽이 바로 구워진다 (<see cref="GameManager.SetInstantBaking"/>: 판의 반죽도, 새로 나오는 반죽도.
+/// 발현 가중치는 평소대로). 그게 끝나면 쿨다운(<see cref="RuleSet.PreheatCooldown"/>)에 들어간다.
 /// 오븐이 고장 나면 예열은 취소되고 (넣은 디저트는 돌려받지 않음) 고장 중엔 켤 수 없다. 쿨다운은 고장과 상관없이 계속 흐른다.
 /// 앞발 드래그 필터는 고장 때만 <see cref="OvenBreakdown"/>이 쥔다: 고장이 나면 그쪽이 덮어쓰고, 수리되어 평소로 돌아오면 여기서 다시 건다.
 /// </remarks>
@@ -25,6 +26,14 @@ public class OvenPreheat : MonoBehaviour
     [Tooltip("Gameplay/Drop (풀무를 누른다)")]
     [SerializeField] private InputActionReference clickAction;
 
+    [Header("게이지 색 (오븐 아래 게이지)")]
+    [Tooltip("예열: 남은 시간이 줄어드는 게이지")]
+    [SerializeField] private Color preheatGaugeColor = new Color32(0xE8, 0x50, 0x3A, 0xFF);
+    [Tooltip("예열 후 바로 굽기: 남은 시간이 줄어드는 게이지")]
+    [SerializeField] private Color bakeGaugeColor = new Color32(0xD9, 0xA4, 0x41, 0xFF);
+    [Tooltip("쿨다운: 식으면서 차오르는 게이지")]
+    [SerializeField] private Color cooldownGaugeColor = new Color32(0x7F, 0xA8, 0xC9, 0xFF);
+
     [Header("풀무 (예열 중에만 보임)")]
     [SerializeField] private SpriteRenderer bellows;
     [Tooltip("그림 둘레로 얼마나 넓게 누르는 자리로 칠지 (월드 단위)")]
@@ -35,12 +44,17 @@ public class OvenPreheat : MonoBehaviour
 
     private int preheatTimer;
     private int cooldownTimer;
+    private int bakeTimer;
     private float pumpTime = -1f;
     private Vector3 bellowsScale = Vector3.one;
     private bool scaleCaptured;
 
     /// <summary>예열 중인지.</summary>
     public bool IsPreheating { get; private set; }
+    /// <summary>예열이 끝나 반죽이 바로 구워지는 중인지.</summary>
+    public bool IsInstantBaking { get; private set; }
+    /// <summary>바로 굽기가 끝날 때까지 남은 게임 시간(초). 바로 굽기 중이 아니면 -1.</summary>
+    public float InstantBakeRemaining => IsInstantBaking ? game.Timers.RemainingOf(bakeTimer) : -1f;
     /// <summary>쿨다운 중인지.</summary>
     public bool IsCoolingDown { get; private set; }
     /// <summary>이번 예열의 원래 시간(초). 예열 중이 아니면 0.</summary>
@@ -54,7 +68,7 @@ public class OvenPreheat : MonoBehaviour
     /// <summary>쿨다운이 끝날 때까지 남은 게임 시간(초). 쿨다운 중이 아니면 -1.</summary>
     public float CooldownRemaining => IsCoolingDown ? game.Timers.RemainingOf(cooldownTimer) : -1f;
     /// <summary>지금 예열을 켤 수 있는지: 규칙이 켜져 있고, 고장·예열 중·쿨다운이 아니다.</summary>
-    public bool CanStart => IsEnabledByRules && game.IsPlaying && !IsPreheating && !IsCoolingDown && oven.State == OvenState.Normal;
+    public bool CanStart => IsEnabledByRules && game.IsPlaying && !IsPreheating && !IsInstantBaking && !IsCoolingDown && oven.State == OvenState.Normal;
     /// <summary>풀무가 지금 화면에 보이는지.</summary>
     public bool IsBellowsShown => bellows != null && bellows.gameObject.activeSelf;
 
@@ -133,15 +147,37 @@ public class OvenPreheat : MonoBehaviour
         return true;
     }
 
-    // 예열이 끝났다: 판의 반죽을 모두 굽고 쿨다운에 들어간다.
+    // 예열이 끝났다: 잠시 반죽이 바로 구워지고, 그 뒤 쿨다운에 들어간다.
     private void Complete()
     {
         if (!IsPreheating) return;
         IsPreheating = false;
         PreheatTotal = CutSoFar = 0f;
         RefreshBellows();
-        game.BakeAllDoughNow();
 
+        float burst = game.Rules.PreheatBakeDuration;
+        if (burst <= 0f)
+        {
+            game.BakeAllDoughNow();
+            StartCooldown();
+            return;
+        }
+        IsInstantBaking = true;
+        game.SetInstantBaking(true);
+        game.BakeAllDoughNow();
+        bakeTimer = game.Timers.After(burst, EndInstantBaking);
+    }
+
+    private void EndInstantBaking()
+    {
+        if (!IsInstantBaking) return;
+        IsInstantBaking = false;
+        game.SetInstantBaking(false);
+        StartCooldown();
+    }
+
+    private void StartCooldown()
+    {
         float cooldown = game.Rules.PreheatCooldown;
         if (cooldown > 0f)
         {
@@ -161,9 +197,10 @@ public class OvenPreheat : MonoBehaviour
     private void OnRestarted()
     {
         IsPreheating = false;
+        IsInstantBaking = false;
         IsCoolingDown = false;
         PreheatTotal = CutSoFar = 0f;
-        preheatTimer = cooldownTimer = 0;
+        preheatTimer = cooldownTimer = bakeTimer = 0;
         RefreshBellows();
         if (oven != null) oven.SetStatusText(string.Empty);
         if (IsEnabledByRules) InstallFilter();
@@ -186,6 +223,15 @@ public class OvenPreheat : MonoBehaviour
                 IsPreheating = false;
                 PreheatTotal = CutSoFar = 0f;
                 RefreshBellows();
+            }
+            // 바로 굽기 중이었다면 거기서 끝내고 쿨다운을 시작한다.
+            if (IsInstantBaking)
+            {
+                game.Timers.Cancel(bakeTimer);
+                IsInstantBaking = false;
+                game.SetInstantBaking(false);
+                IsCoolingDown = true;
+                cooldownTimer = game.Timers.After(game.Rules.PreheatCooldown, EndCooldown);
             }
             return;
         }
@@ -230,9 +276,32 @@ public class OvenPreheat : MonoBehaviour
     {
         if (oven == null || game == null) return;
 
-        if (IsPreheating) oven.SetStatusText("HEAT " + Mathf.CeilToInt(Mathf.Max(0f, PreheatRemaining)) + "s");
-        else if (IsCoolingDown) oven.SetStatusText("COOL " + Mathf.CeilToInt(Mathf.Max(0f, CooldownRemaining)) + "s");
-        else oven.SetStatusText(string.Empty);
+        // 글자(초)와 게이지. 예열은 줄어들고(풀무로 줄일 수 있는 끝에 표시), 바로 굽기도 줄어들며, 쿨다운은 차오른다.
+        if (IsPreheating)
+        {
+            float remaining = Mathf.Max(0f, PreheatRemaining);
+            oven.SetStatusText("HEAT " + Mathf.CeilToInt(remaining) + "s");
+            oven.SetGauge(PreheatTotal > 0f ? remaining / PreheatTotal : 0f, preheatGaugeColor, 1f - game.Rules.BellowsMaxCutRatio);
+        }
+        else if (IsInstantBaking)
+        {
+            float remaining = Mathf.Max(0f, InstantBakeRemaining);
+            float total = Mathf.Max(0.01f, game.Rules.PreheatBakeDuration);
+            oven.SetStatusText("BAKE " + Mathf.CeilToInt(remaining) + "s");
+            oven.SetGauge(remaining / total, bakeGaugeColor);
+        }
+        else if (IsCoolingDown)
+        {
+            float remaining = Mathf.Max(0f, CooldownRemaining);
+            float total = Mathf.Max(0.01f, game.Rules.PreheatCooldown);
+            oven.SetStatusText("COOL " + Mathf.CeilToInt(remaining) + "s");
+            oven.SetGauge(1f - remaining / total, cooldownGaugeColor);
+        }
+        else
+        {
+            oven.SetStatusText(string.Empty);
+            oven.HideGauge();
+        }
 
         // 풀무 누름: 가로로 찌그러졌다 돌아온다 (실제 시간).
         if (bellows != null && pumpTime >= 0f)

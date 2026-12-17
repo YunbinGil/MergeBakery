@@ -1,8 +1,8 @@
 // Edit Mode (#93): 오븐 예열(액티브 스킬)을 씬에 연결한다. 다시 실행하면 지우고 다시 만든다 (같은 결과). Assets/Scenes/Game.unity를 저장한다.
 // 실행: unity command script eval --project-path . --file AgentScripts/SetupOvenPreheat93.cs --result-only
-// - ClassicRuleSet·ShopRuleSet의 ovenPreheat 켜기 (수치는 RuleSet 기본값)
+// - ClassicRuleSet·ShopRuleSet의 ovenPreheat 켜기, 반죽 굽기 시간 20초 (나머지 수치는 RuleSet 기본값)
 // - 풀무 그림(bellows.png) 가져오기 설정(PPU 22.5, Point) → Oven/Bellows (예열 중에만 켜짐, 오븐 오른쪽)
-// - Oven/Visual/StatusLabel: 남은 예열·쿨다운 글자 (오븐 아래) → OvenView.statusLabel
+// - Oven/Visual/StatusLabel(남은 예열·바로 굽기·쿨다운 글자)·StatusGauge(게이지 + 풀무 한계 눈금) (오븐 아래) → OvenView
 // - OvenPreheat (월드 빈 오브젝트): game·oven·카메라·입력·풀무 연결, Dropper.preheat 연결
 using TMPro;
 using UnityEditor;
@@ -23,6 +23,7 @@ foreach (var name in new[] { "ClassicRuleSet", "ShopRuleSet" })
     if (rules == null) return $"{name} 없음";
     var rso = new SerializedObject(rules);
     rso.FindProperty("ovenPreheat").boolValue = true;
+    rso.FindProperty("bakeTime").floatValue = 20f;   // 예열(12초~)이 의미 있으려면 반죽 굽기가 훨씬 길어야 한다 (기본 4초 → 20초)
     rso.ApplyModifiedPropertiesWithoutUndo();
     EditorUtility.SetDirty(rules);
 }
@@ -71,7 +72,7 @@ if (oldLabel != null) Object.DestroyImmediate(oldLabel.gameObject);
 var labelGo = new GameObject("StatusLabel");
 labelGo.layer = bubbleLabel.gameObject.layer;
 labelGo.transform.SetParent(visual, false);
-labelGo.transform.localPosition = new Vector3(0f, -1.85f, 0f);
+labelGo.transform.localPosition = new Vector3(0f, -2.15f, 0f);
 var status = labelGo.AddComponent<TextMeshPro>();
 status.font = bubbleLabel.font;
 status.fontSize = 4f;                 // 오븐 말풍선의 그림+글자와 같은 크기
@@ -84,6 +85,38 @@ status.GetComponent<MeshRenderer>().sortingOrder = 13;
 status.text = "";
 labelGo.SetActive(false);
 ovenSo.FindProperty("statusLabel").objectReferenceValue = status;
+
+// ── 상태 게이지 (틀 + 채움 + 풀무 한계 표시) ──
+var oldGauge = visual.Find("StatusGauge");
+if (oldGauge != null) Object.DestroyImmediate(oldGauge.gameObject);
+var frameSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/ui_gauge_frame.png");
+var fillSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/ui_gauge_fill.png");
+var gaugeGo = new GameObject("StatusGauge");
+gaugeGo.transform.SetParent(visual, false);
+gaugeGo.transform.localPosition = new Vector3(0f, -1.75f, 0f);
+var frameSr = gaugeGo.AddComponent<SpriteRenderer>();
+frameSr.sprite = frameSprite;
+frameSr.drawMode = SpriteDrawMode.Sliced;
+frameSr.size = new Vector2(2.4f, 0.36f);
+frameSr.sortingOrder = 12;
+var fillGo = new GameObject("Fill");
+fillGo.transform.SetParent(gaugeGo.transform, false);
+var fillSr = fillGo.AddComponent<SpriteRenderer>();
+fillSr.sprite = fillSprite;
+fillSr.sortingOrder = 13;
+var markGo = new GameObject("Mark");
+markGo.transform.SetParent(gaugeGo.transform, false);
+var markSr = markGo.AddComponent<SpriteRenderer>();
+markSr.sprite = fillSprite;
+markSr.color = new Color32(0x3B, 0x30, 0x30, 0xFF);
+markSr.sortingOrder = 14;
+float fu = fillSprite.bounds.size.x;
+markGo.transform.localScale = new Vector3(0.06f / fu, 0.4f / fu, 1f);   // 틀보다 살짝 튀어나온 가는 세로 눈금
+gaugeGo.SetActive(false);
+ovenSo.FindProperty("gaugeRoot").objectReferenceValue = gaugeGo;
+ovenSo.FindProperty("gaugeFill").objectReferenceValue = fillSr;
+ovenSo.FindProperty("gaugeMark").objectReferenceValue = markSr;
+ovenSo.FindProperty("gaugeInnerSize").vector2Value = new Vector2(2.3f, 0.26f);
 ovenSo.ApplyModifiedPropertiesWithoutUndo();
 log.Append("상태 글자 ");
 

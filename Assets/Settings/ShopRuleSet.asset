@@ -34,7 +34,7 @@ MonoBehaviour:
   ovenBaking: 1
   doughChance: 0.3
   doughMaxStreak: 2
-  bakeTime: 4
+  bakeTime: 20
   bakeMinTier: 3
   bakeTierWeights: 230000001e000000160000000d000000
   doughMergeTier: 6
@@ -59,4 +59,5 @@ MonoBehaviour:
   - 3
   bellowsCut: 0.3
   bellowsMaxCutRatio: 0.5
+  preheatBakeDuration: 5
   preheatCooldown: 30

@@ -164,6 +164,8 @@ public class GameManager : MonoBehaviour
     /// 오븐이 고장 나 굽기가 멈춘 중인지 (#90): 반죽 굽기 타이머가 서고 반죽끼리 머지하지 않는다. 판이 끝나면 꺼진다.
     /// </summary>
     public bool BakingHalted { get; private set; }
+    /// <summary>오븐 예열이 끝난 뒤 반죽이 바로 구워지는 중인지 (#93).</summary>
+    public bool InstantBaking { get; private set; }
     /// <summary>끌려가는 중인 조각 (BeginPieceDrag ~ EndPieceDrag). 없으면 null.</summary>
     public Piece DraggingPiece => dragging;
     /// <summary>끌고 있는 조각을 집었던 자리 (월드). 놓은 곳이 오븐이 아니면 조각이 돌아가는 곳.</summary>
@@ -319,6 +321,7 @@ public class GameManager : MonoBehaviour
         DiscardDrag();
         dragFilter = null;
         BakingHalted = false;
+        InstantBaking = false;
         eventTimers.Clear();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
@@ -630,6 +633,9 @@ public class GameManager : MonoBehaviour
 
     // ---- 오븐 예열 (#93) ----
 
+    /// <summary>반죽이 바로 구워지는 시간을 켜거나(true) 끈다. 켜 두면 판의 반죽도 새로 나오는 반죽도 다음 프레임에 구워진다. 판이 끝나면 꺼진다.</summary>
+    public void SetInstantBaking(bool on) => InstantBaking = on;
+
     /// <summary>
     /// 판 위의 굽기 전 반죽을 모두 바로 굽는다 (오븐 예열이 끝나는 순간). 발현 단계는 평소 굽기와 같은 가중치로 뽑는다.
     /// 소나기 반죽·머지 중인 반죽은 건드리지 않는다. 구워진 반죽 수를 돌려준다.
@@ -796,6 +802,7 @@ public class GameManager : MonoBehaviour
     private void BakeDough()
     {
         if (BakingHalted) return;
+        if (InstantBaking) BakeAllDoughNow();
         Oven.Tick(pieces, Time.deltaTime, bakedThisFrame);
         foreach (var piece in bakedThisFrame)
         {
