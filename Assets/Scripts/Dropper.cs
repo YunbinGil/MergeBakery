@@ -18,6 +18,8 @@ public class Dropper : MonoBehaviour
     [SerializeField] private PieceDragController pieceDrag;
     [Tooltip("예열 중 풀무를 누른 클릭은 드롭하지 않는다 (#93). 비워 두면 항상 드롭")]
     [SerializeField] private OvenPreheat preheat;
+    [Tooltip("생쥐를 누른 클릭은 드롭하지 않는다 (#91). 비워 두면 항상 드롭")]
+    [SerializeField] private MouseRaid mouseRaid;
 
     [Header("드롭 범위 (월드 좌표, 컨테이너 안쪽)")]
     [SerializeField] private float minX = -3.5f;
@@ -115,6 +117,7 @@ public class Dropper : MonoBehaviour
         if (UiPointer.IsOverUi(screen)) return;
         if (pieceDrag != null && pieceDrag.IsGrabbableAt(screen)) return;
         if (preheat != null && preheat.IsBellowsAt(screen)) return;
+        if (mouseRaid != null && mouseRaid.IsMouseAt(screen)) return;
         DropAt(ReadAimX());
     }
 

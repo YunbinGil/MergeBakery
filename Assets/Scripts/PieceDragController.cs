@@ -28,6 +28,8 @@ public class PieceDragController : MonoBehaviour
     [SerializeField] private InputActionReference pointAction;
     [Tooltip("Gameplay/Drop (눌렀을 때 집고, 뗐을 때 놓는다)")]
     [SerializeField] private InputActionReference clickAction;
+    [Tooltip("생쥐를 누른 클릭은 조각을 집지 않는다 (#91). 비워 두면 항상 집는다")]
+    [SerializeField] private MouseRaid mouseRaid;
 
     [Header("앞발")]
     [Tooltip("앞발 이미지 (ui_paw, Sliced, 피벗 위 가운데). 평소에는 꺼 둔다")]
@@ -142,6 +144,7 @@ public class PieceDragController : MonoBehaviour
         if (phase != Phase.Idle || !game.IsPlaying) return;
         Vector2 screen = pointAction.action.ReadValue<Vector2>();
         if (UiPointer.IsOverUi(screen)) return;
+        if (mouseRaid != null && mouseRaid.IsMouseAt(screen)) return;
         var target = GrabbableAt(screen);
         if (target == null) return;
         Grab(target, worldCamera.ScreenToWorldPoint(screen));

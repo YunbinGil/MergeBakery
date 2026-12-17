@@ -115,6 +115,17 @@ public class RuleSet : ScriptableObject
     [Tooltip("바로 굽기가 끝난 뒤 다시 켤 수 있을 때까지의 쿨다운(초)")]
     [SerializeField, Min(0f)] private float preheatCooldown = 30f;
 
+    [Header("생쥐 출몰 (#91, 위기 이벤트)")]
+    [SerializeField] private bool mouseRaid;
+    [Tooltip("생쥐가 나타나는 간격의 가장 짧은 값(초). 이 사이에서 무작위. 판 시작·생쥐가 끝난 뒤부터 잰다")]
+    [SerializeField, Min(1f)] private float mouseMinDelay = 45f;
+    [Tooltip("생쥐가 나타나는 간격의 가장 긴 값(초)")]
+    [SerializeField, Min(1f)] private float mouseMaxDelay = 75f;
+    [Tooltip("생쥐가 조각을 물고 판 가장자리까지 끌고 나가는 시간(초). 이 안에 클릭하면 도망간다")]
+    [SerializeField, Min(0.1f)] private float mouseDragSeconds = 3f;
+    [Tooltip("생쥐가 판 가장자리에서 조각까지 달려오는 시간(초). 이때도 클릭하면 도망간다")]
+    [SerializeField, Min(0.1f)] private float mouseApproachSeconds = 1f;
+
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
     public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
     /// <summary>화면에 점수 대신 쓰는 이름 (점수 패널, 게임오버 결과, 모드 버튼, 배달·주문 보상). 비어 있으면 "점수".</summary>
@@ -169,6 +180,12 @@ public class RuleSet : ScriptableObject
     public float BellowsMaxCutRatio => bellowsMaxCutRatio;
     public float PreheatBakeDuration => preheatBakeDuration;
     public float PreheatCooldown => preheatCooldown;
+
+    public bool MouseRaid => mouseRaid;
+    public float MouseMinDelay => mouseMinDelay;
+    public float MouseMaxDelay => Mathf.Max(mouseMinDelay, mouseMaxDelay);
+    public float MouseDragSeconds => mouseDragSeconds;
+    public float MouseApproachSeconds => mouseApproachSeconds;
 
     /// <summary>이 단계의 디저트를 넣으면 예열하는 시간(초). 켤 수 없는 단계면 0 이하.</summary>
     public float PreheatTimeOf(int tier)

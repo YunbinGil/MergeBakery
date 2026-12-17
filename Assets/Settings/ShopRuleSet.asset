@@ -61,3 +61,8 @@ MonoBehaviour:
   bellowsMaxCutRatio: 0.5
   preheatBakeDuration: 5
   preheatCooldown: 30
+  mouseRaid: 1
+  mouseMinDelay: 45
+  mouseMaxDelay: 75
+  mouseDragSeconds: 3
+  mouseApproachSeconds: 1
