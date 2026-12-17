@@ -539,6 +539,49 @@ def icons():
     from_rows([row[::-1] for row in right], ink, "ui_icon_arrow_left")
 
 
+# 디저트 단계 사다리 그림자 길 (#75): 두께 28도트, 줄 중심 사이 30도트(꺾이는 중심선 반지름 15).
+LADDER_HALF = 14
+LADDER_TURN_RADIUS = 15
+LADDER_FILL = TEXT[:3] + (0x1F,)
+LADDER_EDGE = TEXT[:3] + (0x38,)
+
+
+def ladder_dot(d):
+    """길 중심선에서의 거리 d(도트)에 따른 색: 가장자리 한 도트는 조금 진하게."""
+    if d > LADDER_HALF:
+        return CLEAR
+    return LADDER_EDGE if d > LADDER_HALF - 1 else LADDER_FILL
+
+
+def ladder_path():
+    """사다리 길 조각 세 장. 서로 겹치지 않게 맞대어 놓는다 (반투명이라 겹치면 진해짐).
+    - ui_ladder_band: 가로 띠 4×28. 가로로 늘린다
+    - ui_ladder_turn: 오른쪽으로 꺾이는 반원 29×58. 왼쪽 가장자리 가운데가 중심, 위 팔이 윗줄 띠, 아래 팔이 아랫줄 띠에 이어진다.
+      왼쪽으로 꺾일 때는 좌우로 뒤집어 쓴다
+    - ui_ladder_cap: 길 시작의 둥근 머리 14×28 (둥근 쪽이 왼쪽). 길 끝은 좌우로 뒤집어 쓴다"""
+    h = LADDER_HALF * 2
+    band = Image.new("RGBA", (4, h), CLEAR)
+    for y in range(h):
+        for x in range(4):
+            band.putpixel((x, y), ladder_dot(abs(y + 0.5 - LADDER_HALF)))
+    save(band, "ui_ladder_band")
+
+    outer = LADDER_TURN_RADIUS + LADDER_HALF
+    turn = Image.new("RGBA", (outer, outer * 2), CLEAR)
+    for y in range(outer * 2):
+        for x in range(outer):
+            r = ((x + 0.5) ** 2 + (y + 0.5 - outer) ** 2) ** 0.5
+            turn.putpixel((x, y), ladder_dot(abs(r - LADDER_TURN_RADIUS)))
+    save(turn, "ui_ladder_turn")
+
+    cap = Image.new("RGBA", (LADDER_HALF, h), CLEAR)
+    for y in range(h):
+        for x in range(LADDER_HALF):
+            r = ((x + 0.5 - LADDER_HALF) ** 2 + (y + 0.5 - LADDER_HALF) ** 2) ** 0.5
+            cap.putpixel((x, y), ladder_dot(r))
+    save(cap, "ui_ladder_cap")
+
+
 def main():
     # 패널 (주문 카드·창): 흰 바탕, 아래 그림자 1줄. 12×12 도트, 테두리 L/R/T 3, B 4.
     save(box(12, 12, PANEL, lip=1, lip_color=BOARD, shadow=1), "ui_panel")
@@ -567,6 +610,8 @@ def main():
     round_button_set()
     awning()
     icons()
+    # 디저트 단계 사다리 (#75)
+    ladder_path()
 
 
 if __name__ == "__main__":

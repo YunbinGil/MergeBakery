@@ -290,6 +290,7 @@ public class GameManager : MonoBehaviour
         piece.Setup(this, config, spec);
         if (spec.Kind == PieceKind.Dough) piece.StartBaking(Oven.BakeTime);
         pieces.Add(piece);
+        RefreshSelectionLookIfSelling();
         return piece;
     }
 
@@ -310,6 +311,7 @@ public class GameManager : MonoBehaviour
         if (MergeRule.TryGetWhipCreamTarget(a, b, config, out var whipCream, out int targetTier))
         {
             whipCream.BecomeTier(config, targetTier);
+            RefreshSelectionLookIfSelling();
             WhipCreamChanged?.Invoke(targetTier);
             return;
         }
@@ -422,15 +424,25 @@ public class GameManager : MonoBehaviour
         StateChanged?.Invoke(State);
     }
 
-    // 판매 중: 고른 조각은 그대로, 고를 수 있는 조각은 조금, 나머지는 많이 어둡게. 판매 중이 아니면 모두 원래대로.
+    // 판매 중: 고른 조각은 그대로, 고를 수 있는 조각은 조금, 나머지는 많이 어둡게.
+    // 외곽선은 고를 수 있는 조각이 깜빡이고 고른 조각은 계속 켜진다 (#75). 판매 중이 아니면 모두 원래대로, 외곽선은 꺼짐.
     private void RefreshSelectionLook()
     {
         foreach (var piece in pieces)
         {
-            float brightness = !IsSelling || selected.Contains(piece) ? 1f
-                : CanSelect(piece) ? selectableBrightness : unselectableBrightness;
+            bool chosen = IsSelling && selected.Contains(piece);
+            bool selectable = IsSelling && !chosen && CanSelect(piece);
+            float brightness = !IsSelling || chosen ? 1f : selectable ? selectableBrightness : unselectableBrightness;
             piece.SetBrightness(brightness);
+            piece.SetSellGlow(chosen ? Piece.SellGlow.Selected : selectable ? Piece.SellGlow.Selectable : Piece.SellGlow.Off);
         }
+    }
+
+    // 판매 중에 조각이 생기거나 바뀌면(머지·굽기·휘핑크림 변신) 고를 수 있는지 다시 칠한다.
+    // 지금은 판매 중에 시간이 멈춰 일어나지 않지만, 규칙이 바뀌어도 표시가 어긋나지 않게 둔다.
+    private void RefreshSelectionLookIfSelling()
+    {
+        if (IsSelling) RefreshSelectionLook();
     }
 
     private void OnOrderFailed(int slot, CustomerOrder order)
@@ -555,6 +567,7 @@ public class GameManager : MonoBehaviour
         {
             int tier = Oven.PickTier();
             piece.Bake(config, tier, Oven.InflateDuration);
+            RefreshSelectionLookIfSelling();
             DoughBaked?.Invoke(tier, piece.Body.position);
         }
     }

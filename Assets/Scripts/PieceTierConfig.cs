@@ -22,6 +22,8 @@ public class PieceTierConfig : ScriptableObject
         [FormerlySerializedAs("color")] public Color tint;
         [Tooltip("이 단계가 머지로 만들어질 때 얻는 점수")]
         [Min(0)] public int score;
+        [Tooltip("판매 중 고를 수 있을 때 조각 뒤에 빛나는 외곽선. [n]은 두께 n+1도트 (sprite보다 사방 그만큼 큰 흰 고리, Tools/make_piece_outlines.py)")]
+        public Sprite[] outlines;
     }
 
     /// <summary>특수 조각의 이름·외형. 크기는 단계 하나의 radius를 빌려 쓴다.</summary>
@@ -49,6 +51,30 @@ public class PieceTierConfig : ScriptableObject
     [Tooltip("반죽. 크기는 드롭 가능 최대 단계(droppableTierCount - 1)와 같다")]
     [SerializeField] private SpecialLook dough;
 
+    /// <summary>외곽선 그림을 만들어 둔 가장 두꺼운 두께 (Tools/make_piece_outlines.py MAX_THICKNESS와 같게).</summary>
+    public const int MaxGlowThickness = 8;
+
+    [Header("판매 발광 (#75) — 플레이 중에 바꿔도 바로 보인다")]
+    [Tooltip("외곽선 두께 (도트). 단계마다 이 두께의 외곽선 그림을 고른다")]
+    [SerializeField, Range(1, MaxGlowThickness)] private int glowThickness = 4;
+    [Tooltip("외곽선 색 (알파는 아래 값으로 덮는다). 크림색 판 위에서 보이게 진한 금색")]
+    [SerializeField] private Color glowColor = new Color32(0xFF, 0xB6, 0x27, 0xFF);
+    [Tooltip("고를 수 있는 조각: 깜빡일 때 가장 흐린 알파")]
+    [SerializeField, Range(0f, 1f)] private float glowMinAlpha = 0.6f;
+    [Tooltip("고를 수 있는 조각: 깜빡일 때 가장 진한 알파")]
+    [SerializeField, Range(0f, 1f)] private float glowMaxAlpha = 1f;
+    [Tooltip("깜빡임 한 번(흐림 → 진함 → 흐림)의 시간 (초). 판매 중엔 시간이 멈춰 실제 시간으로 잰다")]
+    [SerializeField, Min(0.05f)] private float glowPeriod = 1.2f;
+    [Tooltip("고른 조각의 알파 (깜빡이지 않음)")]
+    [SerializeField, Range(0f, 1f)] private float glowSelectedAlpha = 1f;
+
+    public int GlowThickness => glowThickness;
+    public Color GlowColor => glowColor;
+    public float GlowMinAlpha => glowMinAlpha;
+    public float GlowMaxAlpha => glowMaxAlpha;
+    public float GlowPeriod => glowPeriod;
+    public float GlowSelectedAlpha => glowSelectedAlpha;
+
     public int TierCount => tiers.Length;
     public int MaxTier => tiers.Length - 1;
     public int DroppableTierCount => Mathf.Min(droppableTierCount, tiers.Length);
@@ -64,6 +90,15 @@ public class PieceTierConfig : ScriptableObject
     };
 
     public float RadiusOf(DropSpec spec) => tiers[SizeTierOf(spec)].radius;
+
+    /// <summary>판매 발광 외곽선 (지금 두께). 특수 조각(팔 수 없음)이나 비어 있으면 null. 그 두께가 없으면 있는 것 중 가장 두꺼운 것.</summary>
+    public Sprite OutlineOf(DropSpec spec)
+    {
+        if (spec.Kind != PieceKind.Normal) return null;
+        var outlines = tiers[spec.Tier].outlines;
+        if (outlines == null || outlines.Length == 0) return null;
+        return outlines[Mathf.Clamp(glowThickness, 1, outlines.Length) - 1];
+    }
 
     /// <summary>품목 이름 (일반 조각은 단계 이름, 특수 조각은 특수 조각 이름).</summary>
     public string NameOf(DropSpec spec) => spec.Kind switch
