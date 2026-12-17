@@ -278,12 +278,12 @@ public class OvenPreheat : MonoBehaviour
     {
         if (oven == null || game == null) return;
 
-        // 글자(초)와 게이지. 예열은 줄어들고(풀무로 줄일 수 있는 끝에 표시), 바로 굽기도 줄어들며, 쿨다운은 차오른다.
+        // 글자(초)와 게이지. 예열은 줄어들고, 바로 굽기도 줄어들며, 쿨다운은 차오른다.
         if (IsPreheating)
         {
             float remaining = Mathf.Max(0f, PreheatRemaining);
             oven.SetStatusText("HEAT " + Mathf.CeilToInt(remaining) + "s");
-            oven.SetGauge(PreheatTotal > 0f ? remaining / PreheatTotal : 0f, preheatGaugeColor, 1f - game.Rules.BellowsMaxCutRatio);
+            oven.SetGauge(PreheatTotal > 0f ? remaining / PreheatTotal : 0f, preheatGaugeColor);
         }
         else if (IsInstantBaking)
         {

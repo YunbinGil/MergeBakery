@@ -89,18 +89,9 @@ fillGo.transform.SetParent(gaugeGo.transform, false);
 var fillSr = fillGo.AddComponent<SpriteRenderer>();
 fillSr.sprite = fillSprite;
 fillSr.sortingOrder = 13;
-var markGo = new GameObject("Mark");
-markGo.transform.SetParent(gaugeGo.transform, false);
-var markSr = markGo.AddComponent<SpriteRenderer>();
-markSr.sprite = fillSprite;
-markSr.color = new Color32(0x3B, 0x30, 0x30, 0xFF);
-markSr.sortingOrder = 14;
-float fu = fillSprite.bounds.size.x;
-markGo.transform.localScale = new Vector3(0.06f / fu, 0.4f / fu, 1f);   // 틀보다 살짝 튀어나온 가는 세로 눈금
 gaugeGo.SetActive(false);
 ovenSo.FindProperty("gaugeRoot").objectReferenceValue = gaugeGo;
 ovenSo.FindProperty("gaugeFill").objectReferenceValue = fillSr;
-ovenSo.FindProperty("gaugeMark").objectReferenceValue = markSr;
 ovenSo.FindProperty("gaugeInnerSize").vector2Value = new Vector2(2.3f, 0.26f);
 ovenSo.FindProperty("statusFontSize").floatValue = 4f;      // 말풍선 폭에 "COOL 30s"가 한 줄로 들어가는 크기
 ovenSo.ApplyModifiedPropertiesWithoutUndo();
