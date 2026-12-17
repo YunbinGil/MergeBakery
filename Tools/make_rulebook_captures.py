@@ -6,6 +6,7 @@
   1. AgentScripts/Shot55_Classic.cs  → classic.png
   2. AgentScripts/Shot55_Shop.cs     → shop.png
   3. AgentScripts/Shot55_Selling.cs  → selling.png
+  4. AgentScripts/Shot64_CloseShop.cs → close.png (#64)
   각 스크립트가 판을 차려 두고 에디터를 일시정지하면
   `unity command capture game_view --width 1920 --height 1080 --output-path <캡처 폴더>/<이름>.png`로 찍는다.
 
@@ -35,6 +36,7 @@ CROPS = {
     "rule_shop_delivery": ("shop", 1600, 116, 1900, 392),
     "rule_selling_card": ("selling", 160, 284, 580, 504),
     "rule_selling_board": ("selling", 648, 600, 1272, 996),
+    "rule_shop_close": ("close", 1320, 900, 1760, 1052),
 }
 
 
@@ -49,8 +51,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     shots = {}
     for name, (shot, x0, y0, x1, y1) in CROPS.items():
+        path = os.path.join(src, shot + ".png")
+        if shot not in shots and not os.path.exists(path):
+            print(name, "건너뜀:", shot + ".png 없음 (기존 그림 유지)")
+            continue
         if shot not in shots:
-            img = Image.open(os.path.join(src, shot + ".png")).convert("RGBA")
+            img = Image.open(path).convert("RGBA")
             if img.size != (1920, 1080):
                 sys.exit(f"{shot}.png 크기 {img.size}: 1920×1080 캡처가 필요하다")
             shots[shot] = img
