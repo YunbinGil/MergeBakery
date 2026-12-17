@@ -34,7 +34,7 @@
 
 ## 실행 방법
 
-- Windows: [내려받기](TODO-공유-링크)에서 zip을 내려받아 압축을 풀고 `DropMerge.exe` 실행
+- Windows: [내려받기](https://drive.google.com/file/d/1AFP0yPjqMtnwczsX4flKJBVd3q22YEJi/view?usp=drive_link)에서 zip을 내려받아 압축을 풀고 `DropMerge.exe` 실행
 
 ## 크레딧
 
