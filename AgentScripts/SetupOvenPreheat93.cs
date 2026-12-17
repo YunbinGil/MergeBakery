@@ -57,8 +57,8 @@ var oldBellows = oven.transform.Find("Bellows");
 if (oldBellows != null) Object.DestroyImmediate(oldBellows.gameObject);
 var bellowsGo = new GameObject("Bellows");
 bellowsGo.transform.SetParent(oven.transform, false);
-bellowsGo.transform.localPosition = new Vector3(3.05f, -0.12f, 0f);   // 오븐 오른쪽, 노즐이 오븐을 향한다
-bellowsGo.transform.localScale = new Vector3(2f, 2f, 1f);             // 도트 두 배
+bellowsGo.transform.localPosition = new Vector3(2.3f, -0.4f, 0f);    // 오븐 오른쪽, 노즐이 오븐을 향한다
+bellowsGo.transform.localScale = new Vector3(1f, 1f, 1f);             // 도트 크기는 조각·오븐과 같게
 var bellowsSr = bellowsGo.AddComponent<SpriteRenderer>();
 bellowsSr.sprite = bellowsSprite;
 bellowsSr.sortingOrder = 3;
@@ -71,15 +71,15 @@ if (oldLabel != null) Object.DestroyImmediate(oldLabel.gameObject);
 var labelGo = new GameObject("StatusLabel");
 labelGo.layer = bubbleLabel.gameObject.layer;
 labelGo.transform.SetParent(visual, false);
-labelGo.transform.localPosition = new Vector3(0f, -1.95f, 0f);
+labelGo.transform.localPosition = new Vector3(0f, -1.85f, 0f);
 var status = labelGo.AddComponent<TextMeshPro>();
 status.font = bubbleLabel.font;
-status.fontSize = 10.667f;
+status.fontSize = 4f;                 // 오븐 말풍선의 그림+글자와 같은 크기
 status.fontStyle = FontStyles.Bold;
 status.alignment = TextAlignmentOptions.Center;
 status.color = new Color32(0x3B, 0x30, 0x30, 0xFF);
 status.textWrappingMode = TextWrappingModes.NoWrap;
-status.rectTransform.sizeDelta = new Vector2(3f, 0.8f);
+status.rectTransform.sizeDelta = new Vector2(3f, 0.6f);
 status.GetComponent<MeshRenderer>().sortingOrder = 13;
 status.text = "";
 labelGo.SetActive(false);
@@ -99,6 +99,7 @@ eso.FindProperty("worldCamera").objectReferenceValue = dragSo.FindProperty("worl
 eso.FindProperty("pointAction").objectReferenceValue = dragSo.FindProperty("pointAction").objectReferenceValue;
 eso.FindProperty("clickAction").objectReferenceValue = dragSo.FindProperty("clickAction").objectReferenceValue;
 eso.FindProperty("bellows").objectReferenceValue = bellowsSr;
+eso.FindProperty("bellowsMargin").floatValue = 0.5f;
 eso.ApplyModifiedPropertiesWithoutUndo();
 
 var dso = new SerializedObject(dropper);
