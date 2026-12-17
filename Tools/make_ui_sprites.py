@@ -612,7 +612,7 @@ def index_tab(name, fill):
     save(img, name)
 
 
-TAB_COLORS = (("classic", GAUGE), ("shop", PRIMARY), ("oven", DANGER), ("mouse", WALL))
+TAB_COLORS = (("classic", GAUGE), ("shop", PRIMARY), ("oven", DANGER), ("mouse", rgb("#CC7735")))
 
 
 def index_tabs():

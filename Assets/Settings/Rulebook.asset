@@ -323,7 +323,7 @@ MonoBehaviour:
     - headline: "\uB9D0\uD48D\uC120\uB300\uB85C \uCFE0\uD0A4\uB97C \uC624\uBE10\uC5D0
         \uB04C\uC5B4 \uB123\uB294\uB2E4."
       body: "\uBE5B\uB098\uB294 \uCFE0\uD0A4\uB97C \uC9D1\uC5B4 \uC624\uBE10 \uC704\uC5D0
-        \uB193\uC790.\n\uB9D0\uD48D\uC120\uC5D0\uB294 \uCFE0\uD0A4\uC640 <link>DRAG</link>"
+        \uB193\uC790."
       picture: {fileID: 21300000, guid: bda01b2137a9b71458f2da9a44998738, type: 3}
       pictureScale: 0.5
       pictureLeft: 0
@@ -338,7 +338,7 @@ MonoBehaviour:
         y: 0.028571429
         width: 0.3333333
         height: 0.82857144
-      arrow: 1
+      arrow: 0
     - headline: "\uBC14\uB298\uC774 \uCD08\uB85D \uAD6C\uAC04\uC77C \uB54C \uD074\uB9AD\uD558\uBA74
         \uC218\uB9AC!"
       body: "<link>\uCD08\uB85D \uAD6C\uAC04</link>\uC5D0\uC11C \uD074\uB9AD\uD558\uBA74
@@ -394,11 +394,11 @@ MonoBehaviour:
       pictureMarks: []
       arrow: 0
     - headline: "\uD480\uBB34\uB97C \uC5F0\uD0C0\uD558\uBA74 \uC608\uC5F4\uC774 \uC55E\uB2F9\uACA8\uC9C4\uB2E4."
-      body: "\uC608\uC5F4 \uC911\uC5D0\uB9CC \uB098\uD0C0\uB098\uACE0 \uC2DC\uAC04\uC740
-        \uBA48\uCD94\uC9C0 \uC54A\uB294\uB2E4.\n\uC624\uBE10 \uC606 <link>\uD480\uBB34</link>"
+      body: "<link>\uC624\uBE10 \uC606 \uD480\uBB34</link>\uB294 \uC608\uC5F4 \uC911\uC5D0\uB9CC
+        \uB098\uD0C0\uB09C\uB2E4.\n\uC2DC\uAC04\uC740 \uBA48\uCD94\uC9C0 \uC54A\uB294\uB2E4."
       picture: {fileID: 21300000, guid: 9af0300d33eb15248b4d85f51e37593b, type: 3}
       pictureScale: 0.5
-      pictureLeft: 0
+      pictureLeft: 1
       pictureMarks:
       - serializedVersion: 2
         x: 0.695
