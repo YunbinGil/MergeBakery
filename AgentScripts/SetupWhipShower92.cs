@@ -1,8 +1,8 @@
 // Edit Mode (#92): 휘핑 소나기(보상 이벤트, 영업 전용)를 씬에 연결한다. 다시 실행하면 지우고 다시 만든다 (같은 결과). Assets/Scenes/Game.unity를 저장한다.
 // 실행: unity command script eval --project-path . --file AgentScripts/SetupWhipShower92.cs --result-only
 // - ShopRuleSet의 whipShower 켜기 (클래식은 꺼 둠). 수치(6건·4개·5초)는 RuleSet 기본값
-// - 게이지 그림 3장(ui_shower_back/fill/glow, 17×17 도트 원)을 Assets/Sprites/UI에 만든다
-// - 주문 목록 리본 옆 HUD 게이지(Panel/WhipShowerGauge: Glow·Back·Fill) → WhipShower
+// - 게이지 그림 3장(ui_shower_back/fill/glow, 25×25 도트 원)을 Assets/Sprites/UI에 만든다
+// - 주문 목록 리본 왼쪽 옆 HUD 게이지(Panel/WhipShowerGauge: Glow·Back·Fill 고리·Icon 휘핑크림) → WhipShower
 // - WhipShower (월드 빈 오브젝트): game·announcer·게이지 연결
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -34,12 +34,12 @@ Color32 dark = new Color32(0x3B, 0x30, 0x30, 0xFF), board = new Color32(0xE2, 0x
 Sprite MakeDisc(string file, System.Func<float, Color32> colorByRadius)
 {
     string path = $"Assets/Sprites/UI/{file}.png";
-    const int n = 17;
+    const int n = 25;
     var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
     for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
         {
-            float d = Mathf.Sqrt((x - 8f) * (x - 8f) + (y - 8f) * (y - 8f));
+            float d = Mathf.Sqrt((x - 12f) * (x - 12f) + (y - 12f) * (y - 12f));
             tex.SetPixel(x, y, colorByRadius(d));
         }
     System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
@@ -56,9 +56,9 @@ Sprite MakeDisc(string file, System.Func<float, Color32> colorByRadius)
     return AssetDatabase.LoadAssetAtPath<Sprite>(path);
 }
 var clear = new Color32(0, 0, 0, 0);
-var backSprite = MakeDisc("ui_shower_back", d => d <= 7.6f ? (d > 6.6f ? dark : board) : (d <= 8.6f ? new Color32(0x3B, 0x30, 0x30, 0xFF) : clear));
-var fillSprite = MakeDisc("ui_shower_fill", d => d <= 6.6f ? new Color32(255, 255, 255, 255) : clear);
-var glowSprite = MakeDisc("ui_shower_glow", d => d <= 8.6f ? new Color32(0xFF, 0xF3, 0xB0, 0xC0) : clear);
+var backSprite = MakeDisc("ui_shower_back", d => d <= 11.6f ? (d > 10.6f ? dark : board) : clear);
+var fillSprite = MakeDisc("ui_shower_fill", d => d <= 10.6f && d > 7.6f ? new Color32(255, 255, 255, 255) : clear);
+var glowSprite = MakeDisc("ui_shower_glow", d => d <= 12.6f ? new Color32(0xFF, 0xF3, 0xB0, 0xC0) : clear);
 log.Append("그림 ");
 
 // ── 게이지 ──
@@ -88,9 +88,9 @@ gauge.SetParent(panel, false);
 gaugeRect.GetComponent<LayoutElement>().ignoreLayout = true;
 gauge.anchorMin = gauge.anchorMax = new Vector2(0.5f, 1f);
 gauge.pivot = new Vector2(0.5f, 0.5f);
-float size = 17f * 4f;                                   // 도트 하나 = 4단위
-// 리본 오른쪽 옆, 리본 띠 높이의 가운데
-float x = ribbon.sizeDelta.x * 0.5f + 12f + size * 0.5f;
+float size = 25f * 4f;                                   // 도트 하나 = 4단위
+// 리본 왼쪽 옆 (오른쪽은 판 틀과 겹친다), 리본 띠 높이의 가운데
+float x = -(ribbon.sizeDelta.x * 0.5f + 8f + size * 0.5f);
 float y = ribbon.anchoredPosition.y - ribbon.sizeDelta.y * 0.45f;
 gauge.anchoredPosition = new Vector2(x, y);
 gauge.sizeDelta = new Vector2(size, size);
@@ -104,6 +104,12 @@ fill.fillOrigin = (int)Image.Origin360.Top;
 fill.fillClockwise = true;
 fill.fillAmount = 0f;
 fill.color = new Color(0.94f, 0.70f, 0.23f, 1f);
+// 가운데 휘핑크림 그림 (조각 그림, 도트 하나 = 3단위, 안쪽 원 안에 들어감)
+var whipSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/PiecesLowRes/whippedCream.png");
+var icon = MakeImage("Icon", gauge, whipSprite, size);
+icon.sizeDelta = whipSprite.rect.size * 3f;
+icon.GetComponent<Image>().preserveAspect = true;
+log.Append($"아이콘={icon.sizeDelta} ");
 gaugeRect.SetActive(false);
 log.Append("게이지 ");
 
