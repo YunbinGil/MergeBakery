@@ -33,7 +33,7 @@ MonoBehaviour:
   heartLossGrace: 2
   deliveryScoreMultiplier: 7
   ovenBaking: 1
-  doughChance: 0.15
+  doughChance: 0.2
   doughMaxStreak: 2
   doughMinGap: 5
   bakeTime: 15
@@ -71,5 +71,5 @@ MonoBehaviour:
   mouseStolenPenaltyMultiplier: 4
   whipShower: 1
   whipShowerSales: 5
-  whipShowerCount: 4
+  whipShowerCount: 7
   whipShowerSeconds: 5
