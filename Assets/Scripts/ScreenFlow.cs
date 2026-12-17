@@ -3,14 +3,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// 화면 사이 이동: 타이틀 → 모드 선택 → 플레이 ⇄ 일시정지 → 게임오버(폐점) → 다시 하기 / 모드 선택.
+/// 화면 사이 이동: 타이틀 ⇄ 모드 선택 → 플레이 ⇄ 일시정지 → 게임오버(폐점) → 다시 하기 / 모드 선택.
 /// 일시정지 중에는 다시 시작·모드 선택·타이틀로 나갈 수도 있다 (하던 판은 버리고 최고 점수에 반영하지 않음).
 /// 영업 모드는 일시정지 중 매장 문 닫기로 지금 매출 그대로 폐점할 수 있다 (최고 점수에 반영).
-/// 화면이 통째로 바뀌는 이동은 ScreenTransition의 전환 효과를 거친다. 키 입력(R: 다시 하기, Esc: 일시정지·재개)도 여기서 받는다.
+/// 화면이 통째로 바뀌는 이동은 ScreenTransition의 전환 효과를 거친다. 키 입력(R: 다시 하기, Esc: 일시정지·재개, 모드 선택에서 타이틀로)도 여기서 받는다.
 /// </summary>
 /// <remarks>
 /// 판 상태를 바꾸는 일은 GameManager(ShowTitle, ShowModeSelect, StartGame, Restart, Pause, Resume, CloseShop)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
 /// 판매 중 Esc는 판매 취소(OrderCardsView)라서, 판매가 끝난 그 프레임의 Esc로는 일시정지하지 않는다.
+/// 룰지가 열려 있으면 Esc는 룰지만 닫는다 (플레이 중에 연 룰지면 닫히면서 이어서 플레이).
 /// </remarks>
 public class ScreenFlow : MonoBehaviour
 {
@@ -21,6 +22,8 @@ public class ScreenFlow : MonoBehaviour
     [SerializeField] private InputActionReference restartAction;
     [Tooltip("플레이 중 일시정지, 일시정지 중 재개 (Gameplay/Pause)")]
     [SerializeField] private InputActionReference pauseAction;
+    [Tooltip("열려 있으면 Esc가 룰지를 먼저 닫는다")]
+    [SerializeField] private RulebookView rulebook;
     private GameManager.GameState lastState;
     private int sellingEndedFrame = -1;
 
@@ -54,10 +57,10 @@ public class ScreenFlow : MonoBehaviour
         return Go(game.ShowModeSelect);
     }
 
-    /// <summary>일시정지 중에 하던 판을 버리고 타이틀 화면으로 간다.</summary>
+    /// <summary>모드 선택 화면에서, 또는 일시정지 중에 하던 판을 버리고 타이틀 화면으로 간다.</summary>
     public bool ToTitle()
     {
-        if (game.State != GameManager.GameState.Paused) return false;
+        if (game.State != GameManager.GameState.Paused && game.State != GameManager.GameState.Ready) return false;
         return Go(game.ShowTitle);
     }
 
@@ -104,7 +107,10 @@ public class ScreenFlow : MonoBehaviour
 
     private void OnPausePerformed(InputAction.CallbackContext _)
     {
-        if (game.IsPaused) Resume();
+        if (IsTransitioning) return;
+        if (rulebook != null && rulebook.IsOpen) rulebook.Close();
+        else if (game.State == GameManager.GameState.Ready) ToTitle();
+        else if (game.IsPaused) Resume();
         else if (game.IsPlaying && Time.frameCount != sellingEndedFrame) Pause();
     }
 

@@ -27,7 +27,8 @@
 | 설정 | `SettingsView` | MonoBehaviour (HUD 캔버스) | 타이틀 오른쪽 위 설정 버튼으로 여는 설정 창(`Title/SettingsPanel`): 효과음·배경음악 슬라이더 → `SoundVolume.Set`, 화면 줄 창모드·전체화면 버튼 → `DisplayMode.SetFullScreen` (고른 쪽 오른쪽 위에 `ui_check` 배지), 닫기 버튼과 Esc(입력 에셋 `Gameplay/Pause`). 열 때마다 저장값으로 맞춘다. `Title`일 때만 열리고 다른 상태가 되면 닫힌다 (#67) |
 | 타이틀 그림 맞춤 | `TitleBackgroundFit` | MonoBehaviour (타이틀 `Background`) | 로고가 잘리지 않게 AspectRatioFitter 방식을 고른다: 그림보다 넓은 화면은 꽉 채우고 위를 맞춰 아래만 자르고, `minFillAspect`(1.3)보다 좁은 화면은 그림 전체를 넣고 남는 곳을 타이틀 루트 Image(letterbox)로 칠한다 (#26) |
 | 모드 선택 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙 + 그 모드의 최고 점수 (화면이 켜질 때마다 다시 읽음). 화면 전체에 베이커리 내부 그림을 깔아 판을 가린다. 누르면 `ScreenFlow.StartMode`. `Ready`일 때만 보인다 |
-| 룰지 | `RulebookView` | MonoBehaviour (HUD 캔버스) | 모드 선택 화면 오른쪽 위 물음표 버튼으로 여는 게임 설명서 창. `RulebookContent`의 장을 보여 주고 이전·다음 버튼(첫 장·마지막 장에서는 꺼짐)과 장 번호("2 / 4"), X로 닫기. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 캡처 그림으로 배치하고(그림은 왼쪽·오른쪽, 항목 사이 간격은 남는 높이에 맞춤), 설명의 `<link>` 말과 그림 위 자리에 동그라미, 둘 사이에 화살표를 `PixelMarks`로 그린다. `Ready`일 때만 열리고 다른 상태가 되면 닫힌다. 열 때마다 1장부터 |
+| 룰지 | `RulebookView` | MonoBehaviour (HUD 캔버스) | 모드 선택 화면 오른쪽 위 물음표 버튼, 플레이 중 일시정지 버튼 왼쪽 도움말 버튼, 도움말 키(Gameplay/Help)로 여는 게임 설명서 창. `RulebookContent`의 장을 보여 주고 이전·다음 버튼(첫 장·마지막 장에서는 꺼짐)과 장 번호("2 / 4"), X로 닫기. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 캡처 그림으로 배치하고(그림은 왼쪽·오른쪽, 항목 사이 간격은 남는 높이에 맞춤), 설명의 `<link>` 말과 그림 위 자리에 동그라미, 둘 사이에 화살표를 `PixelMarks`로 그린다. `Ready`에서는 1장부터, `Playing`에서는 일시정지(ScreenFlow.Pause)하고 그 모드의 첫 장부터 열어 닫을 때 재개, `Paused`에서는 일시정지 패널 위에 연다. 그 밖의 상태가 되면 닫힌다. 열고 닫을 때 `OpenChanged`로 알려 `PauseView`가 그동안 패널을 숨긴다 |
+| 마우스 힌트 | `HoverHint` | MonoBehaviour (버튼) | 버튼에 마우스를 올리면 캔버스에 하나 있는 힌트창(판 + 글자)을 글자 크기에 맞춰 커서 오른쪽 아래에 띄우고 커서를 따라간다 (캔버스 밖으로 나가면 왼쪽·위로 뒤집고, 그래도 넘치면 캔버스 안으로 밀어 넣음). 힌트창은 검정 70% 판 + 흰 글씨. 벗어나거나 누르거나 버튼이 꺼지거나 누를 수 없게 되면 숨긴다. 도움말 버튼·모드 선택 물음표 버튼에 붙어 있다 |
 | 룰지 내용 | `RulebookContent` | ScriptableObject (`Assets/Settings/Rulebook.asset`) | 장(제목, 항목들)과 항목(요약, 설명, 캡처 그림과 크기 배율, 그림 위 동그라미 자리(그림에 대한 비율), 그림 왼쪽 여부, 화살표 여부) |
 | 강조 표시 | `PixelMarks` | MaskableGraphic (룰지 창) | 손으로 두른 듯한 동그라미(`AddEllipse`, 끝이 시작점을 조금 지나침)와 휘어진 화살표(`AddArrow`)를 UI 도트(4단위) 격자의 한 도트 굵기 픽셀 선으로 그린다. 대각선 계단에서 겹치는 꺾임 도트는 뺀다 |
 | 일시정지 | `PauseView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 일시정지 버튼(판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있음)과 일시정지 패널 메뉴(하던 게임 계속하기 → `ScreenFlow.Resume`, 다시 시작 → `PlayAgain`, 모드 선택 → `ToModeSelect`, 타이틀로 돌아가기 → `ToTitle`), 효과음·배경음악 슬라이더 → `SoundVolume.Set` (패널을 열 때 저장값으로 맞춤) |
@@ -64,7 +65,7 @@
 ```
 타이틀 시작 버튼·아무 키 ──▶ TitleView ──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (Title → Ready)
 타이틀 설정 버튼 ──▶ SettingsView.Open (Title일 때만) ──음량 슬라이더──▶ SoundVolume.Set / 창모드·전체화면──▶ DisplayMode.SetFullScreen / 닫기·Esc ──▶ Close
-물음표 버튼 ──▶ RulebookView.Open (Ready일 때만, 1장) ──이전·다음──▶ ShowPage ──▶ 항목 배치 + PixelMarks 동그라미·화살표 / X ──▶ Close. StateChanged(Ready가 아님) ──▶ Close
+물음표·도움말 버튼·Help 키 ──▶ RulebookView.Open (Ready 1장 / Playing은 일시정지 뒤 모드 첫 장 / Paused는 패널 위) ──이전·다음──▶ ShowPage ──▶ 항목 배치 + PixelMarks 동그라미·화살표 / X ──▶ Close. StateChanged(Ready·Paused가 아님) ──▶ Close. Esc(ScreenFlow) ──▶ 룰지가 열려 있으면 Close, 아니면 Ready에서 ToTitle
 모드 선택 버튼 ──▶ ModeSelectView ──▶ ScreenFlow.StartMode ──(ScreenTransition)──▶ GameManager.StartGame(모드의 RuleSet) ──▶ Restart (Ready → Playing, 모드 선택 화면 숨김)
 일시정지 버튼·Esc ──▶ PauseView·ScreenFlow ──▶ GameManager.Pause (Playing → Paused, 시간 정지) / 계속하기 버튼·Esc ──▶ GameManager.Resume
 일시정지 메뉴 ──"다시 시작"──▶ ScreenFlow.PlayAgain ──(ScreenTransition)──▶ GameManager.Restart (같은 모드, 최고 점수 제출 없음)
