@@ -8,8 +8,8 @@ using UnityEngine.UI;
 /// </summary>
 /// <remarks>
 /// 버튼은 판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있다 (판매 중에는 꺼짐). 패널은 Paused일 때만 보인다.
-/// 다시 시작·모드 선택·타이틀은 확인 창 없이 하던 판을 버린다 (최고 점수에 반영하지 않음).
-/// 매장 문 닫기 확인 창은 패널이 닫히면(재개·다른 화면) 함께 닫힌다.
+/// 다시 시작·모드 선택은 확인 창 없이 하던 판을 버린다 (최고 점수에 반영하지 않음). 타이틀로 돌아가기는 확인 창을 거친다 (#110).
+/// 매장 문 닫기·타이틀 확인 창은 패널이 닫히면(재개·다른 화면) 함께 닫힌다.
 /// 룰지(도움말)가 열려 있는 동안은 일시정지 중이어도 패널을 숨긴다 (룰지를 닫으면 다시 보인다).
 /// </remarks>
 public class PauseView : MonoBehaviour
@@ -36,6 +36,14 @@ public class PauseView : MonoBehaviour
     [SerializeField] private Button confirmCloseButton;
     [Tooltip("확인 창: 계속 영업하기 (확인 창만 닫는다)")]
     [SerializeField] private Button cancelCloseButton;
+    [Header("타이틀로 돌아가기 확인 (#110)")]
+    [Tooltip("타이틀로 돌아가기 확인 창 (일시정지 패널 안)")]
+    [SerializeField] private GameObject titleConfirm;
+    [Tooltip("확인 창: 하던 판을 버리고 타이틀로 돌아가기")]
+    [SerializeField] private Button confirmTitleButton;
+    [Tooltip("확인 창: 계속 플레이 (확인 창만 닫는다)")]
+    [SerializeField] private Button cancelTitleButton;
+    [Header("음량")]
     [Tooltip("효과음 음량 (0~1)")]
     [SerializeField] private Slider sfxSlider;
     [Tooltip("BGM 음량 (0~1)")]
@@ -51,6 +59,8 @@ public class PauseView : MonoBehaviour
         closeShopButton.onClick.AddListener(OnCloseShopClicked);
         confirmCloseButton.onClick.AddListener(OnConfirmCloseClicked);
         cancelCloseButton.onClick.AddListener(OnCancelCloseClicked);
+        confirmTitleButton.onClick.AddListener(OnConfirmTitleClicked);
+        cancelTitleButton.onClick.AddListener(OnCancelTitleClicked);
         sfxSlider.onValueChanged.AddListener(OnSfxChanged);
         bgmSlider.onValueChanged.AddListener(OnBgmChanged);
     }
@@ -65,6 +75,8 @@ public class PauseView : MonoBehaviour
         closeShopButton.onClick.RemoveListener(OnCloseShopClicked);
         confirmCloseButton.onClick.RemoveListener(OnConfirmCloseClicked);
         cancelCloseButton.onClick.RemoveListener(OnCancelCloseClicked);
+        confirmTitleButton.onClick.RemoveListener(OnConfirmTitleClicked);
+        cancelTitleButton.onClick.RemoveListener(OnCancelTitleClicked);
         sfxSlider.onValueChanged.RemoveListener(OnSfxChanged);
         bgmSlider.onValueChanged.RemoveListener(OnBgmChanged);
     }
@@ -92,7 +104,14 @@ public class PauseView : MonoBehaviour
 
     private void OnModeSelectClicked() => flow.ToModeSelect();
 
-    private void OnTitleClicked() => flow.ToTitle();
+    private void OnTitleClicked() => titleConfirm.SetActive(true);
+
+    private void OnConfirmTitleClicked()
+    {
+        if (flow.ToTitle()) titleConfirm.SetActive(false);
+    }
+
+    private void OnCancelTitleClicked() => titleConfirm.SetActive(false);
 
     private void OnCloseShopClicked() => closeShopConfirm.SetActive(true);
 
@@ -126,6 +145,7 @@ public class PauseView : MonoBehaviour
         }
         // 확인 창은 패널을 열 때마다 닫힌 채로 시작한다.
         if (!paused && closeShopConfirm.activeSelf) closeShopConfirm.SetActive(false);
+        if (!paused && titleConfirm.activeSelf) titleConfirm.SetActive(false);
         bool shop = game.ReputationEnabled;
         if (closeShopButton.gameObject.activeSelf != shop) closeShopButton.gameObject.SetActive(shop);
     }
