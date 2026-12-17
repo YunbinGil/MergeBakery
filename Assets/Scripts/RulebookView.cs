@@ -37,6 +37,9 @@ public class RulebookView : MonoBehaviour
         [Tooltip("탭 그림. 앵커·피벗은 창 오른쪽 위 기준, 안 눌렸을 때 위치는 처음 한 번 기억한다")]
         public RectTransform rect;
         public TMP_Text label;
+        [Tooltip("이 탭의 장에서 쓰는 제목 리본·차양 그림 (탭 색). 비워 두면 그대로 둔다")]
+        public Sprite ribbonSprite;
+        public Sprite awningSprite;
     }
 
     [SerializeField] private GameManager game;
@@ -70,6 +73,9 @@ public class RulebookView : MonoBehaviour
     [SerializeField] private TabSlot[] tabSlots = new TabSlot[0];
     [Tooltip("지금 장의 탭이 바깥으로 더 나오는 거리 (캔버스 단위, 도트 4의 배수)")]
     [SerializeField] private float activeTabOffset = 16f;
+    [Tooltip("제목 리본·차양 이미지. 지금 장의 탭 색 그림으로 바꾼다 (제목 글자색은 그 탭 글자색)")]
+    [SerializeField] private Image ribbonImage;
+    [SerializeField] private Image awningImage;
 
     [Header("배치 (캔버스 단위, UI 도트 4의 배수)")]
     [Tooltip("캡처 그림 크기 배율. 1080p 캡처는 도트 하나가 4px이라 0.5면 도트 하나 = 2단위")]
@@ -263,6 +269,12 @@ public class RulebookView : MonoBehaviour
             pos.x = tabRestX[i] + (i == active ? activeTabOffset : 0f);
             slot.rect.anchoredPosition = pos;
         }
+
+        if (active < 0 || active >= tabSlots.Length) return;
+        var style = tabSlots[active];
+        if (ribbonImage != null && style.ribbonSprite != null) ribbonImage.sprite = style.ribbonSprite;
+        if (awningImage != null && style.awningSprite != null) awningImage.sprite = style.awningSprite;
+        titleText.color = style.label.color;
     }
 
     private void SetArrow(Button button, Image icon, bool on)

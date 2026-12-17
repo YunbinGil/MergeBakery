@@ -78,11 +78,11 @@ var pages = new[]
     // 6장: 오븐 탭
     new RulebookContent.Page
     {
-        title = "위기 이벤트 · 오븐 고장",
+        title = "오븐 고장",
         items = new[]
         {
             Item("오븐이 고장 나면 반죽이 안 구워진다.",
-                "반죽끼리도 합쳐지지 않는다. 클래식·영업 모두!\n고장 나면 오븐 위에 <link>말풍선</link>",
+                "반죽끼리도 합쳐지지 않는다.\n고장 나면 오븐 위에 <link>말풍선</link>",
                 "rule_break_oven", 0.5f, false, true,
                 M("rule_break_oven", 1352, 374, 1604, 476)),
             Item("말풍선대로 쿠키를 오븐에 끌어 넣는다.",
@@ -102,7 +102,7 @@ var pages = new[]
     // 7장: 오븐 탭
     new RulebookContent.Page
     {
-        title = "액티브 스킬 · 오븐 예열",
+        title = "오븐 예열",
         items = new[]
         {
             Item("도넛~홀케이크를 오븐에 끌어 넣으면 예열!",
@@ -124,11 +124,11 @@ var pages = new[]
     // 8장: 쥐 탭
     new RulebookContent.Page
     {
-        title = "위기 이벤트 · 생쥐 출몰",
+        title = "생쥐 출몰",
         items = new[]
         {
             Item("생쥐가 가장 높은 단계 조각을 노린다.",
-                "클래식·영업 모두! 조각을 물고 <link>끌고 간다</link>",
+                "조각을 물고 <link>끌고 간다</link>",
                 "rule_mouse", 0.75f, false, true,
                 M("rule_mouse", 1290, 826, 1566, 988)),
             Item("3초 안에 생쥐를 클릭하면 쫓아낸다.",

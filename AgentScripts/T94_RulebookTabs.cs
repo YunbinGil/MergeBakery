@@ -2,6 +2,7 @@
 // - 탭 4개(클래식·영업모드·오븐·쥐)가 보이고, 각 탭을 누르면 그 탭의 첫 장으로 간다
 // - 지금 장이 속한 탭만 바깥으로 더 나와 있다 (다음·이전으로 넘어가도 따라 바뀐다)
 // - 모든 장에서 항목이 항목 영역 안에 들어가고 (글줄 상자 여백 8단위까지는 눈에 안 띄어 허용), 탭 글자가 탭 몸통 안에 들어간다
+// - 장이 속한 탭의 색으로 제목 리본·차양 그림과 제목 글자색이 바뀌고, 제목에 "위기 이벤트"·"액티브 스킬"이 없다
 // - 영업 모드 플레이 중에 열면 영업모드 탭의 첫 장, 클래식은 클래식 탭
 using System.Collections.Generic;
 using UnityEditor;
@@ -22,6 +23,7 @@ var tabArr = so.FindProperty("tabSlots");
 var slotArr = so.FindProperty("slots");
 var openButton = (Button)so.FindProperty("openButton").objectReferenceValue;
 var nextButton = (Button)so.FindProperty("nextButton").objectReferenceValue;
+for (int q = 0; q < content.PageCount; q++) { var tt2 = content.GetPage(q).title; Check(!tt2.Contains("위기 이벤트") && !tt2.Contains("액티브 스킬"), $"{q + 1}장 제목 '{tt2}'"); }
 var offset = so.FindProperty("activeTabOffset").floatValue;
 
 Check(content.TabCount == 4 && tabArr.arraySize == 4, $"탭 수 {content.TabCount}/{tabArr.arraySize}");
@@ -42,6 +44,16 @@ void CheckActive(string when)
     {
         float expect = restX + (i == active ? offset : 0f);
         Check(Mathf.Abs(TabRect(i).anchoredPosition.x - expect) < 0.01f, $"{when}: 탭{i + 1} 위치 {TabRect(i).anchoredPosition.x} (기대 {expect})");
+        if (i == active)
+        {
+            var rb = (Image)so.FindProperty("ribbonImage").objectReferenceValue;
+            var aw = (Image)so.FindProperty("awningImage").objectReferenceValue;
+            var ts = tabArr.GetArrayElementAtIndex(i);
+            Check(rb.sprite == ts.FindPropertyRelative("ribbonSprite").objectReferenceValue, $"{when}: 제목 리본이 탭{i + 1} 색이 아님");
+            Check(aw.sprite == ts.FindPropertyRelative("awningSprite").objectReferenceValue, $"{when}: 차양이 탭{i + 1} 색이 아님");
+            var tt = (TMP_Text)so.FindProperty("titleText").objectReferenceValue;
+            Check(tt.color == TabLabel(i).color, $"{when}: 제목 글자색이 탭{i + 1} 글자색이 아님");
+        }
         Check(TabLabel(i).text == content.GetTab(i).label, $"{when}: 탭{i + 1} 글자 '{TabLabel(i).text}'");
     }
 }

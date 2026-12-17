@@ -13,6 +13,25 @@ var names = new[] { "ui_tab_classic", "ui_tab_shop", "ui_tab_oven", "ui_tab_mous
 // 글자색: 밝은 바탕(금색·판 벽색)엔 진한 글자, 어두운 바탕(민트·빨강)엔 흰 글자
 var labelColors = new[] { Hex("#3B3030"), Color.white, Color.white, Hex("#3B3030") };
 var sprites = new Sprite[names.Length];
+var ribbons = new Sprite[names.Length];
+var awnings = new Sprite[names.Length];
+Sprite Import(string path, Vector4 border)
+{
+    AssetDatabase.ImportAsset(path);
+    var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+    if (ti == null) return null;
+    ti.textureType = TextureImporterType.Sprite;
+    ti.spriteImportMode = SpriteImportMode.Single;
+    ti.spritePixelsPerUnit = 25;
+    ti.spriteBorder = border;
+    ti.filterMode = FilterMode.Point;
+    ti.textureCompression = TextureImporterCompression.Uncompressed;
+    ti.mipmapEnabled = false;
+    ti.alphaIsTransparency = true;
+    ti.wrapMode = TextureWrapMode.Clamp;
+    ti.SaveAndReimport();
+    return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+}
 for (int i = 0; i < names.Length; i++)
 {
     string path = $"Assets/Sprites/UI/{names[i]}.png";
@@ -29,6 +48,10 @@ for (int i = 0; i < names.Length; i++)
     ti.wrapMode = TextureWrapMode.Clamp;
     ti.SaveAndReimport();
     sprites[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    string key = names[i].Substring("ui_tab_".Length);
+    ribbons[i] = Import($"Assets/Sprites/UI/ui_ribbon_title_{key}.png", new Vector4(18, 0, 18, 0));
+    awnings[i] = Import($"Assets/Sprites/UI/ui_awning_{key}.png", Vector4.zero);
+    if (ribbons[i] == null || awnings[i] == null) return $"{key} 리본·차양 그림 없음: python Tools/make_ui_sprites.py 먼저";
 }
 
 var canvas = GameObject.Find("HUD").transform;
@@ -101,7 +124,11 @@ for (int i = 0; i < names.Length; i++)
     e.FindPropertyRelative("button").objectReferenceValue = slots[i];
     e.FindPropertyRelative("rect").objectReferenceValue = rects[i];
     e.FindPropertyRelative("label").objectReferenceValue = labels[i];
+    e.FindPropertyRelative("ribbonSprite").objectReferenceValue = ribbons[i];
+    e.FindPropertyRelative("awningSprite").objectReferenceValue = awnings[i];
 }
+so.FindProperty("ribbonImage").objectReferenceValue = window.Find("TitleRibbon").GetComponent<Image>();
+so.FindProperty("awningImage").objectReferenceValue = window.Find("Awning").GetComponent<Image>();
 so.ApplyModifiedPropertiesWithoutUndo();
 
 var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
