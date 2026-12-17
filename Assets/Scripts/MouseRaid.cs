@@ -1,45 +1,53 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
 /// 위기 이벤트 "생쥐 출몰" (#91, 규칙 세트에서 켠다: 클래식·영업). 45~75초에 한 번 무작위로 생쥐가 나타나
-/// 판 위에서 단계가 가장 높은 조각을 물고 가장자리로 끌고 나간다. 3초 안에 생쥐를 클릭하면 도망가고 조각은 그 자리에 남는다.
+/// 판 위에서 단계가 가장 높은 조각을 물고 가장자리로 끌고 나간다. 3초 안에 생쥐를 클릭하면 강아지 발이 내리쳐 짓밟고, 생쥐는 도망가며 조각은 그 자리에 남는다.
 /// 알림은 <see cref="EventAnnouncer"/>, 시간은 <see cref="EventTimers"/>(게임 시간)를 쓴다.
 /// </summary>
 /// <remarks>
 /// 노리는 조각: 일반 조각(<see cref="PieceKind.Normal"/>)만, 웨딩케이크 포함. 굽기 전 반죽·휘핑크림·소나기 반죽·머지 중인 조각은 대상이 아니다.
 /// 단계가 가장 높은 것, 같은 단계면 가장자리(좌우 벽)에 더 가까운 것. 대상이 없으면 그 회차는 건너뛰고 다음 시각을 다시 잡는다.
 /// 흐름: 나타남(알림 "생쥐다!" + 찍찍) → 대상 쪽 가장자리에서 달려옴(<see cref="RuleSet.MouseApproachSeconds"/>) → 조각을 물고
-/// 출구 쪽으로 달리며 가장자리로 끌고 감(<see cref="RuleSet.MouseDragSeconds"/>, 조각은 <see cref="GameManager.BeginSnatch"/>로 판 물리·판정에서 빠짐)
-/// → 판 밖까지 끌고 가면 조각은 점수 없이 사라짐(하트는 그대로).
-/// 달려오는 중이나 끌고 가는 중에 생쥐를 클릭하면 놀라 도망가고(<see cref="Scare"/>) 물었던 조각은 있던 줄 위에서 다시 판 물리를 받는다.
+/// 출구 쪽으로 달리며 판 가장자리까지 끌고 감(<see cref="RuleSet.MouseDragSeconds"/>, 조각은 <see cref="GameManager.BeginSnatch"/>로 판 물리·판정에서 빠짐)
+/// → 그 시간 안에 못 쫓으면 빠르게 화면 밖까지 달려 나가고(<see cref="MousePhase.Escape"/>, 이때는 클릭해도 못 잡는다) 조각은 점수 없이 사라짐(하트는 그대로).
+/// 달려오는 중이나 끌고 가는 중에 생쥐를 누르면(<see cref="Scare"/>) 강아지 발이 위에서 내리쳐 짓밟고(화면 흔들림·쿵),
+/// 짜부된 생쥐가 잠깐 보인 뒤 놀라 화면 밖으로 뛰어나간다. 물었던 조각은 끌려가던 자리(벽 안쪽)에서 다시 판 물리를 받는다.
+/// 생쥐·끌려가는 조각·발은 HUD 캔버스의 이미지로 그려 주문 카드 같은 UI보다 위에 보이고 (월드 위치를 카메라로 옮겨 놓는다),
+/// 생쥐 이미지는 누를 수 있는 동안만 레이캐스트를 받아 아래 UI를 막는다 (<see cref="MouseClickTarget"/>).
 /// 생쥐는 게임 시간(Time.deltaTime)으로 움직이고 플레이 중에만 흘러, 판매 중·일시정지·앞발 드래그·온도 맞추기 동안은 멈춘다.
-/// 수치는 모두 규칙 세트(RuleSet 인스펙터)에 있다. 판이 끝나거나 다시 시작하면 생쥐는 사라진다 (물고 있던 조각은 GameManager가 정리).
+/// 수치는 규칙 세트(RuleSet 인스펙터)와 이 컴포넌트의 연출 값에 있다. 판이 끝나거나 다시 시작하면 생쥐는 사라진다 (물고 있던 조각은 GameManager가 정리).
 /// </remarks>
 public class MouseRaid : MonoBehaviour
 {
-    /// <summary>Idle: 없음. Approach: 달려오는 중. Drag: 조각을 끌고 가는 중. Flee: 쫓겨 도망가는 중.</summary>
-    public enum MousePhase { Idle, Approach, Drag, Flee }
+    /// <summary>Idle: 없음. Approach: 달려오는 중. Drag: 조각을 끌고 가는 중. Escape: 못 쫓아서 화면 밖으로 빠르게 달아나는 중. Stomp: 발에 짓밟히는 중. Flee: 짓밟힌 뒤 도망가는 중.</summary>
+    public enum MousePhase { Idle, Approach, Drag, Escape, Stomp, Flee }
 
     [SerializeField] private GameManager game;
     [SerializeField] private EventAnnouncer announcer;
+    [SerializeField] private CameraShake cameraShake;
     [SerializeField] private Camera worldCamera;
-    [Tooltip("Gameplay/Aim (포인터 위치)")]
-    [SerializeField] private InputActionReference pointAction;
-    [Tooltip("Gameplay/Drop (생쥐를 누르면 쫓아낸다)")]
-    [SerializeField] private InputActionReference clickAction;
 
-    [Header("생쥐 그림 (오른쪽을 보는 그림, 왼쪽을 볼 땐 뒤집는다)")]
-    [Tooltip("HUD 캔버스의 이미지. 주문 카드 같은 UI보다 위에 보이게 UI로 그린다 (월드 위치를 카메라로 화면에 옮겨 놓는다)")]
+    [Header("그림 (HUD 캔버스의 이미지. 오른쪽을 보는 그림, 왼쪽을 볼 땐 뒤집는다)")]
     [SerializeField] private Image mouse;
+    [Tooltip("물고 가는 조각 (조각 그림을 복사해 UI 위에 그린다). 생쥐 바로 아래 순서")]
+    [SerializeField] private Image carried;
+    [Tooltip("내리치는 강아지 발 (ui_paw, 아래를 향해 내리친다). 생쥐 바로 위 순서")]
+    [SerializeField] private Image stompPaw;
     [Tooltip("달리기 그림들 (차례로 보여 준다)")]
     [SerializeField] private Sprite[] runFrames = new Sprite[0];
-    [Tooltip("쫓겨날 때 놀란 그림")]
+    [Tooltip("놀란 그림 (짓밟힌 뒤 일어나 달아날 때 잠깐)")]
     [SerializeField] private Sprite fleeSprite;
+    [Tooltip("짓밟힌 짜부 그림")]
+    [SerializeField] private Sprite squashSprite;
     [Tooltip("달리기 그림이 바뀌는 초당 횟수")]
     [SerializeField, Min(1f)] private float runFps = 8f;
+    [Tooltip("그림 크기 배율. 생쥐 그림은 조각보다 도트가 촘촘해(96도트 폭) 0.75배로 그려 1080p에서 도트 하나가 3px이 된다")]
+    [SerializeField, Min(0.1f)] private float spriteScale = 0.75f;
 
     [Header("판 (월드, 컨테이너 안쪽 — Dropper의 드롭 범위와 같게 둔다)")]
     [SerializeField] private float minX = -3.5f;
@@ -50,16 +58,34 @@ public class MouseRaid : MonoBehaviour
     [SerializeField, Min(0f)] private float holdGap = 1.3f;
     [Tooltip("생쥐 그림 가운데가 조각 바닥보다 얼마나 위인지 (월드). 그림 높이의 절반쯤")]
     [SerializeField, Min(0f)] private float standHeight = 0.9f;
-    [Tooltip("생쥐를 누를 수 있는 자리를 그림보다 얼마나 넓게 칠지 (월드)")]
-    [SerializeField, Min(0f)] private float clickMargin = 0.35f;
 
-    [Header("쫓겨남")]
-    [Tooltip("도망가는 속도 (월드/초)")]
-    [SerializeField, Min(0.1f)] private float fleeSpeed = 12f;
-    [Tooltip("도망가는 시간 (초). 지나면 사라진다")]
-    [SerializeField, Min(0.1f)] private float fleeSeconds = 0.8f;
+    [Header("달아남 (못 쫓았을 때)")]
+    [Tooltip("끌기 시간이 끝난 뒤 화면 밖으로 달리는 속도 (월드/초)")]
+    [SerializeField, Min(0.1f)] private float escapeSpeed = 22f;
+
+    [Header("짓밟힘 (쫓았을 때)")]
+    [Tooltip("발이 하늘에서 내리치는 시간 (초)")]
+    [SerializeField, Min(0.01f)] private float stompDown = 0.12f;
+    [Tooltip("발이 생쥐를 누르고 있는 시간 (초). 이 동안 생쥐는 발에 가려진다")]
+    [SerializeField, Min(0f)] private float stompHold = 0.3f;
+    [Tooltip("발이 다시 올라가는 시간 (초). 올라가며 짜부된 생쥐가 드러난다")]
+    [SerializeField, Min(0.01f)] private float stompUp = 0.25f;
+    [Tooltip("발이 올라간 뒤 짜부된 생쥐가 남아 있는 시간 (초)")]
+    [SerializeField, Min(0f)] private float squashedAfter = 0.45f;
+    [Tooltip("내리치는 순간 카메라 흔들림 (조각 도트 수, 0이면 안 흔듦)")]
+    [SerializeField, Min(0f)] private float stompShakeDots = 5f;
+    [SerializeField, Min(0f)] private float stompShakeSeconds = 0.3f;
+    [Tooltip("발 끝(발톱)이 생쥐 바닥보다 얼마나 아래로 파고드는지 (캔버스 단위)")]
+    [SerializeField] private float pawDig = 24f;
+    [Tooltip("발이 내려오기 전 위쪽 시작 높이 (생쥐 위로 캔버스 단위)")]
+    [SerializeField, Min(0f)] private float pawSkyHeight = 1400f;
     [Tooltip("놀란 그림을 보여 주는 시간 (초). 그 뒤 달리기 그림")]
-    [SerializeField, Min(0f)] private float startleSeconds = 0.25f;
+    [SerializeField, Min(0f)] private float startleSeconds = 0.3f;
+    [Tooltip("일어난 뒤 화면 밖으로 도망가는 속도 (월드/초)")]
+    [SerializeField, Min(0.1f)] private float fleeSpeed = 16f;
+
+    [Tooltip("화면 밖으로 나갔다고 볼 때 여유 (월드)")]
+    [SerializeField, Min(0f)] private float offscreenMargin = 0.5f;
 
     private int raidTimer;
     private float phaseTime;
@@ -67,10 +93,14 @@ public class MouseRaid : MonoBehaviour
     private float dir = 1f;          // 대상 쪽 가장자리 (+1 오른쪽, -1 왼쪽)
     private float startX;            // 달려오기 시작하는 곳
     private float exitX;             // 조각 가운데가 끌려가 닿는 곳
-    private int scaredFrame = -1;
-    private float dragFromX;        // 끌기 시작할 때 조각 가운데 X
-    private Vector2 worldPos;       // 생쥐 그림 가운데 (월드)
+    private float dragFromX;         // 끌기 시작할 때 조각 가운데 X
+    private float groundY;           // 짓밟힐 때 생쥐 발 바닥 (월드)
+    private Vector2 worldPos;        // 생쥐 그림 가운데 (월드)
     private bool flipped;
+    private int scaredFrame = -1;
+    private bool stompImpacted;
+    private bool startled;
+    private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
 
     /// <summary>생쥐의 지금 단계.</summary>
     public MousePhase Phase { get; private set; } = MousePhase.Idle;
@@ -88,15 +118,22 @@ public class MouseRaid : MonoBehaviour
     public bool IsActive => Phase != MousePhase.Idle;
     /// <summary>생쥐 그림의 월드 가운데. 없으면 0.</summary>
     public Vector2 MousePosition => worldPos;
+    /// <summary>생쥐를 누를 수 있는 때 (달려오는 중이거나 끌고 가는 중).</summary>
+    public bool IsClickable => Phase == MousePhase.Approach || Phase == MousePhase.Drag;
+    /// <summary>강아지 발이 지금 화면에 보이는지.</summary>
+    public bool IsPawShown => stompPaw != null && stompPaw.enabled;
+    /// <summary>생쥐 그림이 지금 보이는 그림 (테스트용).</summary>
+    public Sprite ShownSprite => mouse != null ? mouse.sprite : null;
+    /// <summary>짓밟는 순간 (소리용).</summary>
+    public event Action Stomped;
 
-    private void Awake() => HideMouse();
+    private void Awake() => HideAll();
 
     private void OnEnable()
     {
         if (game == null) return;
         game.Restarted += OnRestarted;
         game.StateChanged += OnStateChanged;
-        if (clickAction != null) clickAction.action.performed += OnClick;
     }
 
     private void OnDisable()
@@ -104,7 +141,6 @@ public class MouseRaid : MonoBehaviour
         if (game == null) return;
         game.Restarted -= OnRestarted;
         game.StateChanged -= OnStateChanged;
-        if (clickAction != null) clickAction.action.performed -= OnClick;
         Reset();
     }
 
@@ -152,51 +188,51 @@ public class MouseRaid : MonoBehaviour
         Phase = MousePhase.Approach;
         phaseTime = 0f;
         animTime = 0f;
+        startled = false;
         Place(GrabPoint(target, startX));
         Face(-dir);
         mouse.sprite = RunSprite();
         mouse.enabled = true;
+        mouse.raycastTarget = true;
         announcer.Announce(EventAlert.MouseAppears);
         return true;
     }
 
     /// <summary>
-    /// 생쥐를 쫓아낸다 (클릭이 부르고, 테스트·스크립트용으로도 쓴다). 달려오는 중이거나 끌고 가는 중이 아니면 false.
-    /// 물고 있던 조각은 있던 자리(벽 안쪽)에서 다시 판 물리를 받고, 생쥐는 놀라 가장자리로 도망간다.
+    /// 생쥐를 쫓아낸다 (누르면 불리고, 테스트·스크립트용으로도 쓴다). 달려오는 중이거나 끌고 가는 중이 아니면 false.
+    /// 물고 있던 조각은 있던 자리(벽 안쪽)에서 다시 판 물리를 받고, 강아지 발이 내리쳐 생쥐를 짓밟는다.
     /// </summary>
     public bool Scare()
     {
-        if (Phase != MousePhase.Approach && Phase != MousePhase.Drag) return false;
+        if (!IsClickable) return false;
 
         if (game.SnatchedPiece != null)
         {
             var piece = game.SnatchedPiece;
             float r = piece.Radius;
             float x = Mathf.Clamp(piece.transform.position.x, minX + r, maxX - r);
+            ShowCarried(null);
             game.EndSnatch(true, new Vector2(x, piece.transform.position.y));
         }
+        Target = null;
         ChasedAwayCount++;
         scaredFrame = Time.frameCount;
-        BeginFlee();
+        Phase = MousePhase.Stomp;
+        phaseTime = 0f;
+        stompImpacted = false;
+        mouse.raycastTarget = false;
+        groundY = worldPos.y - RunHalfHeight();
         return true;
     }
 
     /// <summary>화면 위치가 쫓아낼 수 있는 생쥐 위인지. Dropper·PieceDragController가 이 클릭을 드롭·집기로 쓰지 않으려고 본다.</summary>
     public bool IsMouseAt(Vector2 screenPosition)
     {
-        bool clickable = Phase == MousePhase.Approach || Phase == MousePhase.Drag || scaredFrame == Time.frameCount;
-        if (!clickable || mouse == null || worldCamera == null) return false;
+        bool clickable = IsClickable || scaredFrame == Time.frameCount;
+        if (!clickable || mouse == null || mouse.sprite == null || worldCamera == null) return false;
         Vector2 world = worldCamera.ScreenToWorldPoint(screenPosition);
-        Vector2 half = (Vector2)mouse.sprite.bounds.size * 0.5f + Vector2.one * clickMargin;
+        Vector2 half = (Vector2)mouse.sprite.bounds.size * (0.5f * spriteScale);
         return Mathf.Abs(world.x - worldPos.x) <= half.x && Mathf.Abs(world.y - worldPos.y) <= half.y;
-    }
-
-    private void OnClick(InputAction.CallbackContext _)
-    {
-        if (!game.IsPlaying || (Phase != MousePhase.Approach && Phase != MousePhase.Drag)) return;
-        Vector2 screen = pointAction.action.ReadValue<Vector2>();
-        if (UiPointer.IsOverUi(screen) || !IsMouseAt(screen)) return;
-        Scare();
     }
 
     private void OnRestarted()
@@ -218,18 +254,25 @@ public class MouseRaid : MonoBehaviour
     {
         Phase = MousePhase.Idle;
         Target = null;
-        HideMouse();
+        hiddenRenderers.Clear();
+        HideAll();
     }
 
-    private void HideMouse()
+    private void HideAll()
     {
-        if (mouse != null) mouse.enabled = false;
+        if (mouse != null)
+        {
+            mouse.enabled = false;
+            mouse.raycastTarget = false;
+        }
+        if (carried != null) carried.enabled = false;
+        if (stompPaw != null) stompPaw.enabled = false;
     }
 
     private void ScheduleRaid()
     {
         var rules = game.Rules;
-        raidTimer = game.Timers.After(Random.Range(rules.MouseMinDelay, rules.MouseMaxDelay), OnRaidTime);
+        raidTimer = game.Timers.After(UnityEngine.Random.Range(rules.MouseMinDelay, rules.MouseMaxDelay), OnRaidTime);
     }
 
     private void OnRaidTime()
@@ -249,6 +292,8 @@ public class MouseRaid : MonoBehaviour
         {
             case MousePhase.Approach: UpdateApproach(); break;
             case MousePhase.Drag: UpdateDrag(); break;
+            case MousePhase.Escape: UpdateEscape(); break;
+            case MousePhase.Stomp: UpdateStomp(); break;
             case MousePhase.Flee: UpdateFlee(); break;
         }
     }
@@ -275,6 +320,7 @@ public class MouseRaid : MonoBehaviour
             Phase = MousePhase.Drag;
             phaseTime = 0f;
             dragFromX = Target.transform.position.x;
+            ShowCarried(Target);
         }
         else
         {
@@ -282,7 +328,7 @@ public class MouseRaid : MonoBehaviour
         }
     }
 
-    // 조각을 물고 출구 쪽으로 달려 가장자리까지 끌고 간다. 조각은 가로로만 움직이고, 다 끌어내면 점수 없이 사라진다.
+    // 조각을 물고 출구 쪽으로 달려 판 가장자리까지 끌고 간다. 조각은 가로로만 움직인다.
     private void UpdateDrag()
     {
         var piece = game.SnatchedPiece;
@@ -293,34 +339,76 @@ public class MouseRaid : MonoBehaviour
         }
 
         float k = Mathf.Clamp01(phaseTime / game.Rules.MouseDragSeconds);
-        float x = Mathf.Lerp(dragFromX, exitX, k);
-        float y = piece.transform.position.y;
-        game.MoveSnatched(new Vector2(x, y));
-        Place(new Vector2(x + dir * (piece.Radius + holdGap), y - piece.Radius + standHeight));
+        MoveCarried(piece, Mathf.Lerp(dragFromX, exitX, k));
         Face(dir); // 출구 쪽을 보고 달리며 조각을 뒤로 끌고 간다
         mouse.sprite = RunSprite();
 
         if (k < 1f) return;
+        Phase = MousePhase.Escape;
+        phaseTime = 0f;
+        mouse.raycastTarget = false; // 이제는 눌러도 못 잡는다
+    }
+
+    // 시간 안에 못 쫓았다: 빠르게 화면 밖까지 달려 나간다. 조각이 화면 밖으로 나가면 점수 없이 사라진다.
+    private void UpdateEscape()
+    {
+        var piece = game.SnatchedPiece;
+        if (piece == null)
+        {
+            Reset();
+            return;
+        }
+
+        MoveCarried(piece, piece.transform.position.x + dir * escapeSpeed * Time.deltaTime);
+        mouse.sprite = RunSprite();
+        if (!IsOffscreen(piece.transform.position.x, piece.Radius)) return;
+
+        ShowCarried(null, false); // 조각은 곧 지워지니 숨긴 그림을 되살리지 않는다
         game.EndSnatch(false);
         StolenCount++;
         Reset();
         ScheduleRaid();
     }
 
+    // 강아지 발이 내리쳐 생쥐를 짓밟는다. 발은 생쥐 위에서 내려와 누르고(생쥐가 가려짐) 올라가며 짜부된 생쥐가 드러난다.
+    private void UpdateStomp()
+    {
+        float t = phaseTime;
+        if (!stompImpacted && t >= stompDown)
+        {
+            stompImpacted = true;
+            mouse.sprite = squashSprite != null ? squashSprite : mouse.sprite;
+            Face(dir);
+            if (cameraShake != null && stompShakeDots > 0f) cameraShake.ShakeDots(stompShakeDots, stompShakeSeconds);
+            Stomped?.Invoke();
+        }
+        if (stompImpacted && squashSprite != null)
+            Place(new Vector2(worldPos.x, groundY + squashSprite.bounds.size.y * 0.5f * spriteScale));
+
+        if (t >= stompDown + stompHold + stompUp + squashedAfter) BeginFlee();
+    }
+
+    // 짓밟힌 뒤(또는 먹이가 사라졌을 때) 놀라 출구 쪽 화면 밖으로 뛰어나간다.
     private void BeginFlee()
     {
         Phase = MousePhase.Flee;
         phaseTime = 0f;
         Target = null;
+        startled = fleeSprite != null;
         Face(dir);
-        if (fleeSprite != null) mouse.sprite = fleeSprite;
+        mouse.raycastTarget = false;
+        if (stompPaw != null) stompPaw.enabled = false;
+        if (startled) mouse.sprite = fleeSprite;
+        // 짜부 그림에서 일어날 때 달리기 그림의 발 바닥을 같은 바닥에 맞춘다
+        if (stompImpacted) Place(new Vector2(worldPos.x, groundY + RunHalfHeight()));
     }
 
     private void UpdateFlee()
     {
         worldPos.x += dir * fleeSpeed * Time.deltaTime;
-        if (phaseTime >= startleSeconds || fleeSprite == null) mouse.sprite = RunSprite();
-        if (phaseTime < fleeSeconds) return;
+        startled = startled && phaseTime < startleSeconds;
+        mouse.sprite = startled ? fleeSprite : RunSprite();
+        if (!IsOffscreen(worldPos.x, mouse.sprite.bounds.size.x * 0.5f * spriteScale)) return;
 
         Reset();
         ScheduleRaid();
@@ -334,14 +422,68 @@ public class MouseRaid : MonoBehaviour
         return new Vector2(x, pos.y - piece.Radius + standHeight);
     }
 
+    // 끌려가는 조각을 x로 옮기고, 생쥐는 그 앞(출구 쪽)에 둔다.
+    private void MoveCarried(Piece piece, float x)
+    {
+        float y = piece.transform.position.y;
+        game.MoveSnatched(new Vector2(x, y));
+        Place(new Vector2(x + dir * (piece.Radius + holdGap), y - piece.Radius + standHeight));
+    }
+
+    // 화면(카메라가 보는 범위) 밖으로 완전히 나갔는지. dir 쪽 가장자리 기준, halfExtent는 물체의 반폭.
+    private bool IsOffscreen(float worldX, float halfExtent)
+    {
+        float halfWidth = worldCamera.orthographicSize * worldCamera.aspect;
+        return dir * (worldX - worldCamera.transform.position.x) - halfExtent > halfWidth + offscreenMargin;
+    }
+
+    private float RunHalfHeight() =>
+        runFrames != null && runFrames.Length > 0 ? runFrames[0].bounds.size.y * 0.5f * spriteScale : standHeight;
+
     private void Place(Vector2 world) => worldPos = world;
 
     private void Face(float facing) => flipped = facing < 0f;
 
-    // 월드 위치를 카메라로 HUD 캔버스 위 자리로 옮긴다. 카메라 흔들림과 맞게 매 프레임 마지막에.
+    private Sprite RunSprite()
+    {
+        if (runFrames == null || runFrames.Length == 0) return mouse.sprite;
+        return runFrames[(int)(animTime * runFps) % runFrames.Length];
+    }
+
+    // 끌려가는 조각을 UI 위에 그린다: 조각의 그림을 복사해 이미지로 보이고 원래 그림은 숨긴다 (null이면 이미지를 끄고 숨긴 그림을 되살린다).
+    private void ShowCarried(Piece piece, bool restoreHidden = true)
+    {
+        if (restoreHidden) foreach (var r in hiddenRenderers) if (r != null) r.enabled = true;
+        hiddenRenderers.Clear();
+        if (carried == null) return;
+        if (piece == null)
+        {
+            carried.enabled = false;
+            return;
+        }
+
+        var sr = piece.Visual.GetComponent<SpriteRenderer>();
+        foreach (var r in piece.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled) continue;
+            r.enabled = false;
+            hiddenRenderers.Add(r);
+        }
+        carried.sprite = sr.sprite;
+        carried.color = sr.color;
+        carried.enabled = true;
+    }
+
     private void LateUpdate()
     {
-        if (mouse == null || !mouse.enabled || worldCamera == null || mouse.sprite == null) return;
+        if (mouse == null || worldCamera == null) return;
+
+        if (!mouse.enabled)
+        {
+            if (carried != null) carried.enabled = false;
+            if (stompPaw != null) stompPaw.enabled = false;
+            return;
+        }
 
         var canvasRect = (RectTransform)mouse.canvas.rootCanvas.transform;
         Vector2 Local(Vector2 world)
@@ -351,16 +493,46 @@ public class MouseRaid : MonoBehaviour
         }
         Vector2 center = Local(worldPos);
         float unit = Vector2.Distance(Local(worldPos + Vector2.right), center); // 월드 1유닛이 캔버스에서 차지하는 길이
+
+        // 생쥐
+        mouse.sprite = mouse.sprite != null ? mouse.sprite : RunSprite();
         var rt = mouse.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = (Vector2)mouse.sprite.bounds.size * unit;
+        rt.sizeDelta = (Vector2)mouse.sprite.bounds.size * (unit * spriteScale);
         rt.anchoredPosition = center;
         rt.localScale = new Vector3(flipped ? -1f : 1f, 1f, 1f);
-    }
 
-    private Sprite RunSprite()
-    {
-        if (runFrames == null || runFrames.Length == 0) return mouse.sprite;
-        return runFrames[(int)(animTime * runFps) % runFrames.Length];
+        // 끌려가는 조각
+        var piece = game.SnatchedPiece;
+        if (carried != null && carried.enabled && piece != null)
+        {
+            var crt = carried.rectTransform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = (Vector2)carried.sprite.bounds.size * (unit * piece.Visual.lossyScale.x);
+            crt.anchoredPosition = Local(piece.transform.position);
+            crt.localRotation = Quaternion.Euler(0f, 0f, piece.transform.eulerAngles.z);
+        }
+        else if (carried != null)
+        {
+            carried.enabled = false;
+        }
+
+        // 내리치는 발: 발끝(위 가운데 피벗)이 생쥐 바닥에 닿고 다리는 위로 뻗는다 (180도 돌림)
+        if (stompPaw == null) return;
+        bool paw = Phase == MousePhase.Stomp && phaseTime < stompDown + stompHold + stompUp;
+        stompPaw.enabled = paw;
+        if (!paw) return;
+
+        float t = phaseTime;
+        float sky;
+        if (t < stompDown) { float k = t / stompDown; sky = 1f - k * k; }              // 가속해 내리침
+        else if (t < stompDown + stompHold) sky = 0f;                                    // 누르고 있음
+        else { float k = (t - stompDown - stompHold) / stompUp; sky = k * k; }          // 올라감
+        var prt = stompPaw.rectTransform;
+        prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
+        prt.pivot = new Vector2(0.5f, 1f);
+        prt.localRotation = Quaternion.Euler(0f, 0f, 180f);
+        float footY = Local(new Vector2(worldPos.x, groundY)).y - pawDig;
+        prt.anchoredPosition = new Vector2(center.x, footY + sky * pawSkyHeight);
     }
 }

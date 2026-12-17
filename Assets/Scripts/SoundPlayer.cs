@@ -21,6 +21,8 @@ public class SoundPlayer : MonoBehaviour
     [SerializeField] private EventAnnouncer announcer;
     [Tooltip("앞발 드래그 (#89). 앞발이 조각을 잡을 때 강아지 \"멍멍\"")]
     [SerializeField] private PieceDragController pieceDrag;
+    [Tooltip("생쥐를 짓밟는 순간 쿵 소리 (#91). 없어도 된다")]
+    [SerializeField] private MouseRaid mouseRaid;
     [Tooltip("주문 완료 연출 (#24). 있으면 판매음·새 주문음을 조각이 카드에 다 담길 때(손님이 받아 감)에 맞춘다")]
     [SerializeField] private OrderCardsView orderCards;
     [Tooltip("효과음 동시 재생 수")]
@@ -100,6 +102,7 @@ public class SoundPlayer : MonoBehaviour
         if (delivery != null) delivery.PawGrabbed += OnPawGrabbed;
         if (announcer != null) announcer.Announced += OnEventAnnounced;
         if (pieceDrag != null) pieceDrag.PawGrabbed += OnPawGrabbed;
+        if (mouseRaid != null) mouseRaid.Stomped += OnMouseStomped;
         if (orderCards != null) orderCards.OrderHandedOver += OnOrderHandedOver;
         if (game == null) return;
         game.Merged += OnMerged;
@@ -122,6 +125,7 @@ public class SoundPlayer : MonoBehaviour
         if (delivery != null) delivery.PawGrabbed -= OnPawGrabbed;
         if (announcer != null) announcer.Announced -= OnEventAnnounced;
         if (pieceDrag != null) pieceDrag.PawGrabbed -= OnPawGrabbed;
+        if (mouseRaid != null) mouseRaid.Stomped -= OnMouseStomped;
         if (orderCards != null) orderCards.OrderHandedOver -= OnOrderHandedOver;
         foreach (var button in clickButtons) if (button != null) button.onClick.RemoveListener(OnButtonClicked);
         clickButtons.Clear();
@@ -352,6 +356,13 @@ public class SoundPlayer : MonoBehaviour
             return;
         }
         Play(catalog.merge, SoundCatalog.MergePitch(tier));
+    }
+
+    // 강아지 발이 생쥐를 내리친다: 낮고 무거운 쿵 + 멍
+    private void OnMouseStomped()
+    {
+        Play(catalog.impact, 0.55f, 1f);
+        PlayLater(catalog.dogBark, 0.12f);
     }
 
     private void OnWhipCreamChanged(int tier) => Play(catalog.whipCream);

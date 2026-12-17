@@ -1,6 +1,7 @@
 // Play Mode (#91): 생쥐 출몰. 클래식·영업 모드 모두에서 확인한다.
 // 발생 간격(45~75초 예약)·대상 고르기(가장 높은 단계, 같으면 가장자리에 가까운 것, 반죽·휘핑크림·소나기 반죽 제외)·건너뛰기·
-// 달려옴→끌기(조각이 판 목록·물리에서 빠짐)·일시정지 중 정지·쫓아내기(조각이 그 자리에 남음)·놓침(조각 소멸, 점수·하트 그대로)·클릭 판정·다시 시작 정리.
+// 달려옴→끌기(조각이 판 목록·물리에서 빠짐, 끌려가는 조각도 UI 위 이미지로)·일시정지 중 정지·쫓아내기(UI 위 클릭도 받음 → 발이 내리쳐 짓밟음·짜부 그림 → 화면 밖으로 도망, 조각이 그 자리에 남음)·
+// 놓침(빠르게 화면 밖까지 달아남, 그때는 못 잡음, 조각 소멸, 점수·하트 그대로)·다시 시작 정리.
 using UnityEditor;
 using UnityEngine;
 if (!EditorApplication.isPlaying) return "Play Mode에서만 실행";
@@ -12,8 +13,15 @@ async System.Threading.Tasks.Task Real(float s) { float t = Time.realtimeSinceSt
 var game = Object.FindFirstObjectByType<GameManager>();
 var mouse = Object.FindFirstObjectByType<MouseRaid>(FindObjectsInactive.Include);
 var announcer = Object.FindFirstObjectByType<EventAnnouncer>(FindObjectsInactive.Include);
+var hud = GameObject.Find("HUD").transform;
+var mouseImg = hud.Find("Mouse").GetComponent<UnityEngine.UI.Image>();
+var carriedImg = hud.Find("MouseCarried").GetComponent<UnityEngine.UI.Image>();
+var stomps = 0;
+mouse.Stomped += () => stomps++;
 Check(mouse && announcer, "연결");
 
+try
+{
 foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Settings/ShopRuleSet.asset" })
 {
     var rules = AssetDatabase.LoadAssetAtPath<RuleSet>(path);
@@ -60,9 +68,12 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     Check(announcer.IsShowing && announcer.Current == EventAlert.MouseAppears && announcer.ShownText == "생쥐다!", tag + "알림 \"생쥐다!\"");
     Check(Mathf.Sign(mouse.MousePosition.x) == side && Mathf.Abs(mouse.MousePosition.x) > 3.5f, tag + "대상 쪽 판 바깥 가장자리에서 시작");
     Check(!mouse.Appear(), tag + "생쥐가 있는 동안 또 나오지 않음");
+    Check(mouseImg.enabled && mouseImg.raycastTarget, tag + "생쥐 이미지는 UI 위에서 클릭을 받음 (아래 UI를 막음)");
+    Check(mouseImg.transform.GetSiblingIndex() > hud.Find("DessertLadder").GetSiblingIndex() && mouseImg.transform.GetSiblingIndex() < hud.Find("PausePanel").GetSiblingIndex(), tag + "주문 카드보다 위, 일시정지 창보다 아래");
     await Real(1.4f);
     Check(mouse.Phase == MouseRaid.MousePhase.Drag && game.SnatchedPiece == target, tag + "조각을 물고 끌기 시작");
     Check(!game.Pieces.Contains(target) && !target.Body.simulated, tag + "물린 조각은 판 목록·물리에서 빠짐");
+    Check(carriedImg.enabled && carriedImg.sprite != null && !target.GetComponentInChildren<SpriteRenderer>().enabled, tag + "끌려가는 조각은 UI 위 이미지로 그림");
     float x0 = target.transform.position.x;
     await Real(0.6f);
     Check(Mathf.Sign(target.transform.position.x - x0) == side && Mathf.Abs(target.transform.position.x) > Mathf.Abs(x0), tag + "조각이 가장자리 쪽으로 끌려감");
@@ -78,25 +89,50 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     // ── 클릭 판정 → 쫓아내기 ──
     var screen = Camera.main.WorldToScreenPoint(mouse.MousePosition);
     Check(mouse.IsMouseAt(screen), tag + "생쥐 위 클릭은 생쥐 클릭으로 봄 (드롭·집기에 안 씀)");
+    Check(UiPointer.IsOverUi(screen), tag + "생쥐 이미지가 클릭을 받아 아래 UI·드롭이 막힘");
     Check(!mouse.IsMouseAt(Camera.main.WorldToScreenPoint(new Vector2(0f, 8f))), tag + "다른 곳은 아님");
     float xAtScare = target.transform.position.x;
-    Check(mouse.Scare() && mouse.Phase == MouseRaid.MousePhase.Flee, tag + "쫓아내면 도망감");
+    int stompsBefore = stomps;
+    var press = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { position = screen };
+    UnityEngine.EventSystems.ExecuteEvents.Execute(mouseImg.gameObject, press, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler);
+    Check(mouse.Phase == MouseRaid.MousePhase.Stomp, tag + "생쥐 이미지를 누르면 짓밟기 시작");
     Check(game.SnatchedPiece == null && game.Pieces.Contains(target) && target.Body.simulated, tag + "조각이 판에 남아 다시 물리를 받음");
+    Check(!carriedImg.enabled && target.GetComponentInChildren<SpriteRenderer>().enabled, tag + "UI 위 복사 그림이 꺼지고 조각 그림이 돌아옴");
     float r = target.Radius;
     Check(Mathf.Abs(target.Body.position.x - Mathf.Clamp(xAtScare, -3.5f + r, 3.5f - r)) < 0.5f, tag + "조각은 끌려가던 그 자리(벽 안쪽)에 남음");
     Check(game.Score == scoreBefore && game.Hearts == heartsBefore, tag + "쫓아내도 점수·하트 그대로");
-    await Real(1.2f);
-    Check(mouse.Phase == MouseRaid.MousePhase.Idle && mouse.ChasedAwayCount == 1, tag + "도망간 뒤 사라짐");
+    Check(!mouse.IsClickable && !mouseImg.raycastTarget && !mouse.Scare(), tag + "짓밟히는 중엔 다시 누를 수 없음");
+    var stompPaw = hud.Find("MouseStompPaw").GetComponent<UnityEngine.UI.Image>();
+    await Real(0.25f);
+    Check(stompPaw.enabled && stomps == stompsBefore + 1, tag + "강아지 발이 내리쳐 짓밟음 (쿵 이벤트)");
+    Check(mouse.ShownSprite != null && mouse.ShownSprite.name == "mouse_squash", tag + "짜부된 생쥐 그림");
+    await Real(0.9f);
+    Check(!stompPaw.enabled && mouse.Phase == MouseRaid.MousePhase.Flee && mouse.ShownSprite.name == "mouse_flee", tag + "발이 올라간 뒤 놀라 일어나 도망 시작");
+    await Real(2.5f);
+    Check(mouse.Phase == MouseRaid.MousePhase.Idle && mouse.ChasedAwayCount >= 1 && !mouseImg.enabled, tag + "화면 밖으로 나가 사라짐");
     Check(mouse.SecondsUntilRaid >= 44f, tag + "다음 생쥐가 다시 예약됨");
     Check(!mouse.Scare(), tag + "생쥐가 없으면 쫓을 수 없음");
 
     // ── 놓치면 조각이 사라짐 ──
     target = mouse.PickTarget();
-    int count = game.Pieces.Count;
     Check(mouse.Appear() && mouse.Target == target, tag + "다시 나타나 같은 조각을 노림");
-    await Real(1.2f + 3.4f);
-    Check(mouse.Phase == MouseRaid.MousePhase.Idle && mouse.StolenCount == 1, tag + "3초 안에 못 쫓으면 끌고 나감");
-    Check(target == null && !game.Pieces.Contains(target) && game.Pieces.Count == count - 1, tag + "조각이 사라짐");
+    // 달아나는 구간은 짧아 매 프레임 지켜본다
+    bool sawEscape = false, escapeClickable = false, escapeScared = false, carriedShown = false;
+    void Watch()
+    {
+        if (mouse.Phase != MouseRaid.MousePhase.Escape) return;
+        sawEscape = true;
+        escapeClickable |= mouse.IsClickable || mouseImg.raycastTarget;
+        carriedShown |= carriedImg.enabled;
+        escapeScared |= mouse.Scare();
+    }
+    EditorApplication.update += Watch;
+    await Real(1.2f + 3.0f + 2.5f);
+    EditorApplication.update -= Watch;
+    Check(sawEscape && carriedShown, tag + "3초가 지나면 조각을 물고 빠르게 달아남 (조각도 UI 위에 보임)");
+    Check(!escapeClickable && !escapeScared, tag + "달아나는 중엔 눌러도 못 잡음");
+    Check(mouse.Phase == MouseRaid.MousePhase.Idle && mouse.StolenCount == 1, tag + "화면 밖까지 나간 뒤 사라짐");
+    Check(target == null && !game.Pieces.Contains(target), tag + "조각이 사라짐");
     Check(game.Score == scoreBefore && game.Hearts == heartsBefore && game.IsPlaying, tag + "점수·하트 그대로, 게임은 계속");
     Check(mouse.SecondsUntilRaid >= 44f, tag + "다음 생쥐 예약");
 
@@ -130,4 +166,6 @@ game.ShowModeSelect();
 await Real(0.2f);
 Check(mouse.Phase == MouseRaid.MousePhase.Idle, "모드 선택으로 나가면 생쥐가 사라짐");
 game.StartGame(shop);
+}
+catch (System.Exception e) { return "EXCEPTION " + e.Message + " | " + log; }
 return (fails == 0 ? "PASS " : $"FAIL({fails}) ") + log;
