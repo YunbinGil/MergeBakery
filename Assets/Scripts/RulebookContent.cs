@@ -38,9 +38,33 @@ public class RulebookContent : ScriptableObject
         public Item[] items = new Item[0];
     }
 
+    [Serializable]
+    public class Tab
+    {
+        [Tooltip("오른쪽 인덱스 탭에 쓰는 이름")]
+        public string label;
+        [Tooltip("탭을 누르면 가는 장 (0부터). 다음 탭의 첫 장 전까지가 이 탭의 장들이다")]
+        public int firstPage;
+    }
+
     [SerializeField] private Page[] pages = new Page[0];
+    [Tooltip("오른쪽 인덱스 탭 (#94). firstPage가 작은 순서로 둔다")]
+    [SerializeField] private Tab[] tabs = new Tab[0];
 
     public int PageCount => pages.Length;
 
     public Page GetPage(int index) => pages[index];
+
+    public int TabCount => tabs.Length;
+
+    public Tab GetTab(int index) => tabs[index];
+
+    /// <summary>이 장이 속한 탭 번호: firstPage가 이 장 이하인 마지막 탭. 탭이 없으면 -1.</summary>
+    public int TabOfPage(int page)
+    {
+        int found = -1;
+        for (int i = 0; i < tabs.Length; i++)
+            if (tabs[i].firstPage <= page) found = i;
+        return found;
+    }
 }

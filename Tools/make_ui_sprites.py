@@ -375,17 +375,18 @@ def paw():
 RIBBON_W, RIBBON_H = 84, 22
 
 
-def ribbon(name="ui_ribbon"):
+def ribbon(name="ui_ribbon", color=None):
     """주문 카드 묶음 위 "주문 목록" 리본 (#24). 84×22 도트.
     룰지 제목 리본(#55, ui_ribbon_title)도 같은 모양이다. 가운데 열(18 ~ W-19)은 띠만 있어 가로 9-slice로 늘린다. 가운데 띠(글자 자리) 뒤로 양쪽 꼬리가 V자로 갈라져
     내려오고, 띠와 꼬리가 만나는 아래 모서리는 접힌 면이라 어둡다. 색은 주 버튼 민트 #6E9C8F
     (윗줄 빛은 흰색 쪽으로, 꼬리는 한 톤 어둡게, 접힘은 더 어둡게). 외곽선은 UI 외곽선 #3B3030.
     글자는 씬에서 TMP로 얹는다 (흰 굵은 글자)."""
     W, H = RIBBON_W, RIBBON_H
-    band = PRIMARY
-    light = mix(PRIMARY, WHITE, 0.35)
-    tail = mix(PRIMARY, TEXT, 0.18)
-    fold = mix(PRIMARY, TEXT, 0.45)
+    color = color or PRIMARY  # 룰지는 탭 색별로 따로 만든다 (#94)
+    band = color
+    light = mix(color, WHITE, 0.35)
+    tail = mix(color, TEXT, 0.18)
+    fold = mix(color, TEXT, 0.45)
     img = Image.new("RGBA", (W, H), CLEAR)
     px = img.load()
 
@@ -473,26 +474,27 @@ def round_button_set():
 AWNING_W, AWNING_H = 24, 30  # 차양 한 칸 (흰 줄 + 민트 줄), 가로로 반복
 
 
-def awning():
+def awning(name="ui_awning", color=None):
     """룰지 창 위 차양 (#55). 24×30 도트 한 칸을 가로로 이어 붙인다 (Tiled).
     흰 줄(#FFFFFF)과 민트 줄(주 버튼색)이 번갈아 있고, 아래는 줄마다 반원으로 끝난다(물결).
     반원 안에는 반대 색 작은 점 장식. 빛은 왼쪽 위라 줄마다 오른쪽 끝 한 열이 어둡다. 외곽선은 #3B3030."""
     W, H = AWNING_W, AWNING_H
+    color = color or PRIMARY  # 룰지는 탭 색별로 따로 만든다 (#94)
     stripe = 12
     band_bottom = 21  # 줄무늬 사각 부분의 마지막 줄
     r = stripe / 2
     img = Image.new("RGBA", (W, H), CLEAR)
     px = img.load()
     cells = {}
-    for i, (base, dot) in enumerate(((PANEL, PRIMARY), (PRIMARY, PANEL))):
+    for i, (base, dot) in enumerate(((PANEL, color), (color, PANEL))):
         x0 = i * stripe
         cx, cy = x0 + r, band_bottom
         for y in range(H):
             for x in range(x0, x0 + stripe):
                 if y <= band_bottom or (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
                     cells[(x, y)] = (i, base, dot, cx, cy)
-    shade = {PANEL: mix(PANEL, WALL, 0.45), PRIMARY: mix(PRIMARY, TEXT, 0.25)}
-    light = {PANEL: PANEL, PRIMARY: mix(PRIMARY, WHITE, 0.35)}
+    shade = {PANEL: mix(PANEL, WALL, 0.45), color: mix(color, TEXT, 0.25)}
+    light = {PANEL: PANEL, color: mix(color, WHITE, 0.35)}
     for (x, y), (i, base, dot, cx, cy) in cells.items():
         # 가로로 이어 붙이므로 좌우 끝은 옆 칸과 이어진다고 본다.
         def filled(nx, ny):
@@ -508,7 +510,7 @@ def awning():
         # 반원 안 점 장식 (2×2)
         if int(cx) - 1 <= x <= int(cx) and band_bottom + 1 <= y <= band_bottom + 2:
             px[x, y] = dot
-    save(img, "ui_awning")
+    save(img, name)
 
 
 def icons():
@@ -582,6 +584,45 @@ def ladder_path():
     save(cap, "ui_ladder_cap")
 
 
+def index_tab(name, fill):
+    """룰지 오른쪽 인덱스 탭 (#94). 44×14 도트: 왼쪽은 종이 위에 얹히는 네모, 오른쪽 끝은 제비꼬리처럼 V로 파인다.
+    윗줄은 밝게, 아랫줄은 어둡게, 외곽선은 #3B3030. 색은 UI 팔레트에서 골랐다 (게이지 금색·주 버튼 민트·위험 빨강·판 벽색)."""
+    w, h, notch = 44, 14, 5
+    img = Image.new("RGBA", (w, h), CLEAR)
+    px = img.load()
+    light = mix(fill, WHITE, 0.35)
+    lip = mix(fill, TEXT, 0.3)
+    for y in range(h):
+        # V 홈 깊이: 가운데 두 줄이 가장 깊다
+        depth = max(0, notch - (abs(y - (h - 1) / 2) - 0.5))
+        depth = int(depth)
+        x_end = w - 1 - depth
+        for x in range(0, x_end + 1):
+            if (x in (0, w - 1)) and y in (0, h - 1):
+                continue  # 둥근 모서리
+            edge = x == 0 or y in (0, h - 1) or x == x_end
+            if edge:
+                px[x, y] = OUTLINE
+            elif y == 1:
+                px[x, y] = light
+            elif y == h - 2:
+                px[x, y] = lip
+            else:
+                px[x, y] = fill
+    save(img, name)
+
+
+TAB_COLORS = (("classic", GAUGE), ("shop", PRIMARY), ("oven", DANGER), ("mouse", rgb("#CC7735")))
+
+
+def index_tabs():
+    """탭 4장과, 그 탭의 장에서 쓰는 제목 리본·차양 (탭 색으로 줄무늬가 번갈아 나온다)."""
+    for key, color in TAB_COLORS:
+        index_tab(f"ui_tab_{key}", color)
+        ribbon(f"ui_ribbon_title_{key}", color)
+        awning(f"ui_awning_{key}", color)
+
+
 def main():
     # 패널 (주문 카드·창): 흰 바탕, 아래 그림자 1줄. 12×12 도트, 테두리 L/R/T 3, B 4.
     save(box(12, 12, PANEL, lip=1, lip_color=BOARD, shadow=1), "ui_panel")
@@ -612,6 +653,8 @@ def main():
     icons()
     # 디저트 단계 사다리 (#75)
     ladder_path()
+    # 룰지 인덱스 탭 (#94)
+    index_tabs()
 
 
 if __name__ == "__main__":

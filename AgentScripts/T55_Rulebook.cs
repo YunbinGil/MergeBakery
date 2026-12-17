@@ -2,7 +2,7 @@
 // - 모드 선택 화면 오른쪽 위 물음표 버튼 → 룰지가 1장부터 열린다, 열린 동안 뒤의 모드 버튼은 눌리지 않는다
 // - 첫 장에서 이전, 마지막 장에서 다음 버튼은 누를 수 없다, 장 번호 "n / N"
 // - 어느 장에서든 X로 바로 닫힌다, 다시 열면 1장
-// - 1장은 클래식, 2장부터 영업 모드 설명이고 장마다 항목과 캡처 그림이 있다
+// - 1장은 클래식, 2장부터 영업 모드·오븐·쥐 설명이고(#94, 탭은 T94_RulebookTabs.cs) 장마다 항목이 있고 캡처 그림이 한 개 이상 있다
 // - 모드를 시작하면(Ready가 아니게 되면) 닫힌다
 using System.Collections.Generic;
 using UnityEditor;
@@ -39,7 +39,7 @@ Check(!view.IsOpen, "처음에 룰지가 열려 있음");
 // 장 구성
 Check(content.PageCount >= 2, $"장 수 {content.PageCount}");
 Check(content.GetPage(0).title.Contains("클래식"), "1장이 클래식이 아님");
-for (int p = 1; p < content.PageCount; p++) Check(content.GetPage(p).title.Contains("영업"), $"{p + 1}장이 영업이 아님");
+Check(content.GetPage(1).title.Contains("영업"), "2장이 영업이 아님");
 for (int p = 0; p < content.PageCount; p++)
 {
     var page = content.GetPage(p);
