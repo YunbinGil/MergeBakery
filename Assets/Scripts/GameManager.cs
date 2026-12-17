@@ -312,6 +312,7 @@ public class GameManager : MonoBehaviour
 
         var merged = SpawnPiece(newTier, position);
         merged.Body.linearVelocity = velocity;
+        merged.PlayMergePop();
 
         Scores.AddMergeScore(newTier);
         Merged?.Invoke(newTier, fromDough, position);

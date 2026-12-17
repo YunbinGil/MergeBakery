@@ -39,7 +39,7 @@ Piece cake;
     int total = 0;
     var perPath = new System.Collections.Generic.List<int>();
     for (int i = 0; i < shape.pathCount; i++) { perPath.Add(shape.GetPath(i).Length); total += perPath[^1]; }
-    var sprite = cake.GetComponent<SpriteRenderer>().sprite;
+    var sprite = cake.GetComponentInChildren<SpriteRenderer>().sprite;
     var raw = new System.Collections.Generic.List<Vector2>();
     int rawTotal = 0;
     for (int i = 0; i < sprite.GetPhysicsShapeCount(); i++) { sprite.GetPhysicsShape(i, raw); rawTotal += raw.Count; }
@@ -50,7 +50,7 @@ Piece cake;
     await Secs(1.5f); // 가라앉기
     Physics2D.SyncTransforms();
     float boundsTop = shape.bounds.max.y;
-    float spriteTop = cake.GetComponent<SpriteRenderer>().bounds.max.y;
+    float spriteTop = cake.GetComponentInChildren<SpriteRenderer>().bounds.max.y;
     log.Append($"cake y={cake.Body.position.y:F3} rot={cake.Body.rotation:F1} TopY={cake.TopY:F3} boundsTop={boundsTop:F3} spriteTop={spriteTop:F3} circleTop={cake.Body.position.y + cake.Radius:F3} floorGap={shape.bounds.min.y - floor:F3}; ");
     Check(Mathf.Abs(cake.TopY - boundsTop) < 0.02f, "TopY matches collider bounds top");
     Check(cake.TopY <= spriteTop + 0.02f, "TopY within sprite rect");
