@@ -23,13 +23,15 @@
 | 화면 흐름 | `ScreenFlow` | MonoBehaviour (HUD 캔버스) | 화면 사이 이동(`ToModeSelect`, `ToTitle`, `StartMode`, `PlayAgain`, `Pause`, `Resume`; 일시정지 중에도 `PlayAgain`·`ToModeSelect`·`ToTitle`로 하던 판을 버리고 나감)과 키 입력(입력 에셋 `Gameplay/Restart`: 게임오버에서만 다시 하기, `Gameplay/Pause`: 일시정지·재개). 화면이 통째로 바뀌는 이동은 `ScreenTransition`을 거친다. 판매를 Esc로 취소한 그 프레임에는 일시정지하지 않는다 |
 | 전환 효과 | `ScreenTransition` | MonoBehaviour (HUD 캔버스) | 맨 위 덮개(`TransitionOverlay`)로 어두워졌다(0.25초) 가장 어두울 때 화면을 바꾸고 밝아진다(0.25초). 전환 중(`IsBusy`)엔 덮개가 입력을 막는다. `unscaledDeltaTime` |
 | 겹쳐 뜨는 화면 나타나기 | `FadeInPanel` | MonoBehaviour (패널) | 켜질 때마다 `CanvasGroup` 알파를 0 → 1 (0.3초). 게임오버(폐점) 패널과 일시정지 패널에 붙는다 |
-| 타이틀 화면 | `TitleView` | MonoBehaviour (HUD 캔버스) | 타이틀 일러스트(`Assets/Sources/titleBackground.jpeg`, 로고 포함)와 아래쪽 시작 버튼. 버튼이나 아무 키(입력 에셋 `Gameplay/Start`) → `ScreenFlow.ToModeSelect`. `Title`일 때만 보인다 |
+| 타이틀 화면 | `TitleView` | MonoBehaviour (HUD 캔버스) | 타이틀 일러스트(`Assets/Sources/titleBackground.jpeg`, 로고 포함)와 아래쪽 시작 버튼. 버튼이나 아무 키(입력 에셋 `Gameplay/Start`) → `ScreenFlow.ToModeSelect`. 설정 창이 열려 있거나 그 프레임에 닫혔으면(`SettingsView.BlocksStartKey`) 키로 시작하지 않는다. `Title`일 때만 보인다 |
+| 설정 | `SettingsView` | MonoBehaviour (HUD 캔버스) | 타이틀 오른쪽 위 설정 버튼으로 여는 설정 창(`Title/SettingsPanel`): 효과음·배경음악 슬라이더 → `SoundVolume.Set`, 화면 줄 창모드·전체화면 버튼 → `DisplayMode.SetFullScreen` (고른 쪽 오른쪽 위에 `ui_check` 배지), 닫기 버튼과 Esc(입력 에셋 `Gameplay/Pause`). 열 때마다 저장값으로 맞춘다. `Title`일 때만 열리고 다른 상태가 되면 닫힌다 (#67) |
 | 타이틀 그림 맞춤 | `TitleBackgroundFit` | MonoBehaviour (타이틀 `Background`) | 로고가 잘리지 않게 AspectRatioFitter 방식을 고른다: 그림보다 넓은 화면은 꽉 채우고 위를 맞춰 아래만 자르고, `minFillAspect`(1.3)보다 좁은 화면은 그림 전체를 넣고 남는 곳을 타이틀 루트 Image(letterbox)로 칠한다 (#26) |
 | 모드 선택 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙 + 그 모드의 최고 점수 (화면이 켜질 때마다 다시 읽음). 화면 전체에 베이커리 내부 그림을 깔아 판을 가린다. 누르면 `ScreenFlow.StartMode`. `Ready`일 때만 보인다 |
 | 룰지 | `RulebookView` | MonoBehaviour (HUD 캔버스) | 모드 선택 화면 오른쪽 위 물음표 버튼으로 여는 게임 설명서 창. `RulebookContent`의 장을 보여 주고 이전·다음 버튼(첫 장·마지막 장에서는 꺼짐)과 장 번호("2 / 4"), X로 닫기. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 캡처 그림으로 배치하고(그림은 왼쪽·오른쪽, 항목 사이 간격은 남는 높이에 맞춤), 설명의 `<link>` 말과 그림 위 자리에 동그라미, 둘 사이에 화살표를 `PixelMarks`로 그린다. `Ready`일 때만 열리고 다른 상태가 되면 닫힌다. 열 때마다 1장부터 |
 | 룰지 내용 | `RulebookContent` | ScriptableObject (`Assets/Settings/Rulebook.asset`) | 장(제목, 항목들)과 항목(요약, 설명, 캡처 그림과 크기 배율, 그림 위 동그라미 자리(그림에 대한 비율), 그림 왼쪽 여부, 화살표 여부) |
 | 강조 표시 | `PixelMarks` | MaskableGraphic (룰지 창) | 손으로 두른 듯한 동그라미(`AddEllipse`, 끝이 시작점을 조금 지나침)와 휘어진 화살표(`AddArrow`)를 UI 도트(4단위) 격자의 한 도트 굵기 픽셀 선으로 그린다. 대각선 계단에서 겹치는 꺾임 도트는 뺀다 |
 | 일시정지 | `PauseView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 일시정지 버튼(판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있음)과 일시정지 패널 메뉴(하던 게임 계속하기 → `ScreenFlow.Resume`, 다시 시작 → `PlayAgain`, 모드 선택 → `ToModeSelect`, 타이틀로 돌아가기 → `ToTitle`), 효과음·배경음악 슬라이더 → `SoundVolume.Set` (패널을 열 때 저장값으로 맞춤) |
+| 화면 모드 | `DisplayMode` | static 클래스 | 전체화면·창모드를 기기(`PlayerPrefs`, 키 `display.fullscreen`, 기본 전체화면)에 저장하고 적용한다(`IsFullScreen`, `SetFullScreen`), 바뀌면 `Changed`. 전체화면은 모니터 해상도의 `FullScreenWindow`, 창모드는 모니터의 85% 안에 들어가는 가장 큰 16:9 창(1920×1080 → 1600×900 → 1280×720 → 960×540). 플레이어를 켤 때 저장값을 적용한다. 에디터 Game 뷰에는 적용하지 않고 값만 저장 (#67) |
 | 음량 | `SoundVolume` | static 클래스 | 효과음·BGM 음량(0~1)을 기기(`PlayerPrefs`, 키 `volume.sfx`·`volume.bgm`, 기본 1)에 저장하고 읽는다(`Sfx`, `Bgm`, `Get`, `Set`), 바뀌면 `Changed`. 값만 들고 있고, `SoundPlayer`가 읽어 적용한다 |
 | 사운드 데이터 | `SoundCatalog` | ScriptableObject (`Assets/Settings/SoundCatalog.asset`) | 순간별 효과음(칩 클립 + 드롭·머지에 겹치는 실제 소리 레이어)과 BGM 세 곡(메뉴·클래식·영업), 음량 순서(보상 > 경고 > 머지 > 드롭·UI > BGM), 드롭 피치·음량 흔들기, 같은 클립 동시 재생 제한, 경계선 경고 간격, 주문 임박 기준, 팡파레 덕킹. 머지 피치는 결과 단계마다 장음계 한 칸(`MergePitch`). 규칙은 [sound-style-guide.md](sound-style-guide.md) |
 | 소리 재생 | `SoundPlayer` | MonoBehaviour (`SoundPlayer` 오브젝트) | `GameManager`·`Dropper` 이벤트를 듣고 `SoundCatalog`의 소리를 낸다. 효과음은 AudioSource 풀, BGM은 화면·모드에 맞춰 바꾼다(타이틀·모드 선택 → 메뉴, 판 → 모드 곡). 경계선 경고는 `DeadLineProgress`로 간격을 줄이며 반복, 주문 임박은 `Orders`의 남은 시간으로 한 번. 판매 소리는 `SellingChanged` 때 직전 상태와 비교해 고른다. 씬의 모든 버튼에 클릭음을 붙이되 자기 소리가 있는 버튼(`silentButtons`: 주문 카드·판매·배달·일시정지·계속하기)은 뺀다. `SoundVolume`을 반영. 지연 재생은 실제 시간이라 시간이 멈춰도 난다 |
@@ -61,6 +63,7 @@
 
 ```
 타이틀 시작 버튼·아무 키 ──▶ TitleView ──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (Title → Ready)
+타이틀 설정 버튼 ──▶ SettingsView.Open (Title일 때만) ──음량 슬라이더──▶ SoundVolume.Set / 창모드·전체화면──▶ DisplayMode.SetFullScreen / 닫기·Esc ──▶ Close
 물음표 버튼 ──▶ RulebookView.Open (Ready일 때만, 1장) ──이전·다음──▶ ShowPage ──▶ 항목 배치 + PixelMarks 동그라미·화살표 / X ──▶ Close. StateChanged(Ready가 아님) ──▶ Close
 모드 선택 버튼 ──▶ ModeSelectView ──▶ ScreenFlow.StartMode ──(ScreenTransition)──▶ GameManager.StartGame(모드의 RuleSet) ──▶ Restart (Ready → Playing, 모드 선택 화면 숨김)
 일시정지 버튼·Esc ──▶ PauseView·ScreenFlow ──▶ GameManager.Pause (Playing → Paused, 시간 정지) / 계속하기 버튼·Esc ──▶ GameManager.Resume

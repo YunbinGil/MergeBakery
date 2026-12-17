@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 타이틀 화면: 게임 이름과 시작 버튼. 시작 버튼이나 아무 키를 누르면 전환 효과를 거쳐 모드 선택 화면으로 간다.
-/// GameManager가 Title일 때만 보인다.
+/// GameManager가 Title일 때만 보인다. 설정 창(SettingsView)이 열려 있으면 아무 키로 시작하지 않는다.
 /// </summary>
 public class TitleView : MonoBehaviour
 {
@@ -15,6 +15,8 @@ public class TitleView : MonoBehaviour
     [SerializeField] private Button startButton;
     [Tooltip("타이틀에서 시작하는 키 (Gameplay/Start, 기본 아무 키)")]
     [SerializeField] private InputActionReference startAction;
+    [Tooltip("설정 창이 열려 있는 동안은 키로 시작하지 않는다")]
+    [SerializeField] private SettingsView settings;
 
     private void Awake() => startButton.onClick.AddListener(OnStart);
 
@@ -37,7 +39,7 @@ public class TitleView : MonoBehaviour
 
     private void OnStartPerformed(InputAction.CallbackContext _)
     {
-        if (game.State == GameManager.GameState.Title) OnStart();
+        if (game.State == GameManager.GameState.Title && !settings.BlocksStartKey) OnStart();
     }
 
     private void OnStart() => flow.ToModeSelect();
