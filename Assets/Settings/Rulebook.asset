@@ -1,0 +1,255 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88eb0331ffcca434595ac7237cf0c198, type: 3}
+  m_Name: Rulebook
+  m_EditorClassIdentifier: Assembly-CSharp::RulebookContent
+  pages:
+  - title: "\uD074\uB798\uC2DD \uBAA8\uB4DC"
+    items:
+    - headline: "\uC870\uAC01\uC744 \uC6D0\uD558\uB294 \uC790\uB9AC\uC5D0 \uB5A8\uC5B4\uB728\uB9B0\uB2E4."
+      body: "\uB9C8\uC6B0\uC2A4\uB97C \uC88C\uC6B0\uB85C \uC6C0\uC9C1\uC5EC \uC790\uB9AC\uB97C
+        \uACE0\uB974\uACE0 \uD074\uB9AD\uD558\uBA74 \uB5A8\uC5B4\uC9C4\uB2E4.\n\uB2E4\uC74C\uC5D0
+        \uB098\uC62C \uC870\uAC01\uC740 \uBBF8\uB9AC \uBCFC \uC218 \uC788\uB2E4.
+        \uC624\uB978\uCABD \uC704 <link>\uB2E4\uC74C</link> \uCE78!"
+      picture: {fileID: 21300000, guid: a123ab06eb3bfaa4cb652441dc936f43, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.6857143
+        y: 0.30769232
+        width: 0.2095238
+        height: 0.33846155
+      - serializedVersion: 2
+        x: 0.13333334
+        y: 0.5538462
+        width: 0.2
+        height: 0.33846152
+      arrow: 1
+    - headline: "\uAC19\uC740 \uC870\uAC01 \uB458\uC774 \uB2FF\uC73C\uBA74 \uD55C
+        \uB2E8\uACC4 \uC704 \uC870\uAC01\uC774 \uB41C\uB2E4."
+      body: "<link>\uB9C8\uCE74\uB871</link> \uB450 \uAC1C\uAC00 \uB2FF\uC73C\uBA74
+        \uCFE0\uD0A4\uAC00 \uB418\uB294 \uC2DD\uC73C\uB85C \uD0A4\uC6CC \uAC04\uB2E4.\n\uC2A4\uD504\uB9C1\uD074\uC5D0\uC11C
+        \uC6E8\uB529\uCF00\uC774\uD06C\uAE4C\uC9C0! \uD569\uCE60 \uB54C\uB9C8\uB2E4
+        \uD608\uB2F9\uC774 \uC624\uB978\uB2E4."
+      picture: {fileID: 21300000, guid: ec04f5a13cf31b94b9f6a264ff4d0c5b, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.011764706
+        y: 0.033333335
+        width: 0.5647059
+        height: 0.79999995
+      arrow: 1
+    - headline: "\uBC18\uC8FD\uC740 \uAD6C\uC6CC\uC838\uC57C \uBB34\uC5C7\uC774 \uB420\uC9C0
+        \uC815\uD574\uC9C4\uB2E4."
+      body: "\uCFE0\uD0A4\xB7\uB3C4\uB11B\xB7\uBA38\uD540\xB7\uD30C\uC774 \uC911
+        \uBB34\uC5C7\uC774 \uB420\uC9C0\uB294 \uAD6C\uC6CC \uBD10\uC57C \uC548\uB2E4.\n\uAD7D\uAE30
+        \uC804 \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uD30C\uC774!
+        \uB0A8\uC740 \uC2DC\uAC04\uC740 <link>\uB3D9\uADF8\uB77C\uBBF8</link>\uB85C."
+      picture: {fileID: 21300000, guid: 319e7a51dc7f9a24da04b49f4fb963b9, type: 3}
+      pictureScale: 1
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.09375
+        y: 0.035714287
+        width: 0.8125
+        height: 0.89285713
+      arrow: 1
+    - headline: "\uC870\uAC01\uC774 \uBE68\uAC04 \uC120 \uC704\uC5D0 \uC624\uB798
+        \uC788\uC73C\uBA74 \uAC8C\uC784 \uB05D!"
+      body: "<link>\uAC8C\uC774\uC9C0</link>\uAC00 \uB2E4 \uCC28\uAE30 \uC804\uC5D0
+        \uC870\uAC01\uC774 \uC120 \uC544\uB798\uB85C \uB0B4\uB824\uAC00\uAC8C \uD558\uC790.\n\uC120
+        \uC704\uC5D0 \uAC78\uCE5C \uC870\uAC01\uC774 \uC624\uB798 \uC788\uC744\uC218\uB85D
+        \uAC8C\uC774\uC9C0\uAC00 \uCC2C\uB2E4."
+      picture: {fileID: 21300000, guid: b012df316deacc3408dbe83d939caedf, type: 3}
+      pictureScale: 0.5
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.012121212
+        y: 0.4047619
+        width: 0.9757576
+        height: 0.26190478
+      arrow: 1
+  - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uAC00\uAC8C \uC6B4\uC601"
+    items:
+    - headline: "\uC8FC\uBB38\uC744 \uD314\uACE0 \uC6E8\uB529\uCF00\uC774\uD06C\uB97C
+        \uBC30\uB2EC\uD574 \uB9E4\uCD9C\uC744 \uC62C\uB9B0\uB2E4."
+      body: "\uBA38\uC9C0\uD574\uB3C4 \uB9E4\uCD9C\uC774 \uC624\uB974\uC9C0\uB9CC,
+        \uD310\uB9E4\uC640 \uBC30\uB2EC\uB85C \uB354 \uD06C\uAC8C \uC624\uB978\uB2E4.\n\uC9C0\uAE08\uAE4C\uC9C0
+        \uBC88 <link>\uB9E4\uCD9C</link>\uC740 \uC67C\uCABD \uC704\uC5D0 \uC313\uC778\uB2E4."
+      picture: {fileID: 21300000, guid: f9d6a65159b330544b634aaf5f2bfe14, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.055555556
+        y: 0.41666666
+        width: 0.9166666
+        height: 0.47222224
+      arrow: 0
+    - headline: "\uAC00\uAC8C \uD3C9\uD310\uC740 \uD558\uD2B8\uB85C \uBCF4\uC778\uB2E4."
+      body: "<link>\uD558\uD2B8</link> \uC138 \uAC1C\uB85C \uC2DC\uC791\uD55C\uB2E4.\n\uD558\uD2B8\uB97C
+        \uBAA8\uB450 \uC783\uC73C\uBA74 \uAC00\uAC8C \uBB38\uC744 \uB2EB\uACE0 \uC601\uC5C5\uC774
+        \uB05D\uB09C\uB2E4."
+      picture: {fileID: 21300000, guid: e19811d127643c74d820db8ab6b0ec7f, type: 3}
+      pictureScale: 1
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.05357143
+        y: 0.078947365
+        width: 0.8928572
+        height: 0.84210527
+      arrow: 1
+    - headline: "\uC8FC\uBB38 \uC2DC\uAC04\uC774 \uB2E4 \uC9C0\uB098\uBA74 \uD558\uD2B8\uB97C
+        \uD558\uB098 \uC783\uB294\uB2E4."
+      body: "\uC2DC\uAC04\uC774 \uC9C0\uB09C \uC8FC\uBB38\uC740 \uC0AC\uB77C\uC9C0\uACE0
+        \uC0C8 \uC8FC\uBB38\uC774 \uC628\uB2E4.\n\uB2E4 \uC9C0\uB098\uAE30 \uC804\uC5D0
+        \uD310\uB9E4\uD558\uC790. \uB0A8\uC740 \uC2DC\uAC04\uC740 \uCE74\uB4DC \uC704
+        <link>\uC2DC\uAC04 \uB9C9\uB300</link>."
+      picture: {fileID: 21300000, guid: 60171cfa3372db34684d87a295ec05c7, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.03809524
+        y: 0.7909091
+        width: 0.9238095
+        height: 0.17272723
+      arrow: 1
+    - headline: "\uC870\uAC01\uC774 \uBE68\uAC04 \uC120 \uC704\uC5D0 \uC624\uB798
+        \uC788\uC5B4\uB3C4 \uD558\uD2B8\uB97C \uC783\uB294\uB2E4."
+      body: "<link>\uADF8 \uC870\uAC01\uB9CC</link> \uC0AC\uB77C\uC9C0\uACE0 \uAC8C\uC784\uC740
+        \uC774\uC5B4\uC9C4\uB2E4.\n\uD558\uD2B8\uB97C \uC783\uC740 \uC9C1\uD6C4\uC5D0\uB294
+        \uC7A0\uAE50 \uC120 \uD310\uC815\uC744 \uC270\uB2E4."
+      picture: {fileID: 21300000, guid: b012df316deacc3408dbe83d939caedf, type: 3}
+      pictureScale: 0.5
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.53333336
+        y: 0.04761905
+        width: 0.19999999
+        height: 0.8333333
+      arrow: 1
+  - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uC8FC\uBB38 \uD310\uB9E4"
+    items:
+    - headline: "\uC8FC\uBB38 \uCE74\uB4DC\uB97C \uB204\uB974\uBA74 \uD310\uB9E4\uAC00
+        \uC2DC\uC791\uB41C\uB2E4."
+      body: "\uD310\uB9E4\uD558\uB294 \uB3D9\uC548\uC740 <link>\uC2DC\uAC04\uC774
+        \uBA48\uCD94\uACE0</link> \uC870\uAC01\uC744 \uB5A8\uC5B4\uB728\uB9B4 \uC218
+        \uC5C6\uB2E4."
+      picture: {fileID: 21300000, guid: 60171cfa3372db34684d87a295ec05c7, type: 3}
+      pictureScale: 0.5
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.06666667
+        y: 0.36363637
+        width: 0.50476193
+        height: 0.41818184
+      arrow: 0
+    - headline: "\uD310\uC5D0\uC11C \uD314 \uC870\uAC01\uC744 \uACE0\uB978\uB2E4."
+      body: "<link>\uBC1D\uAC8C</link> \uBCF4\uC774\uB294 \uC870\uAC01\uC774 \uADF8
+        \uCE74\uB4DC\uAC00 \uC6D0\uD558\uB294 \uC870\uAC01\uC774\uB2E4. \uD488\uBAA9\uB9C8\uB2E4\n\uD558\uB098\uC529
+        \uB204\uB974\uBA74 \uCE74\uB4DC\uC5D0 \uCCB4\uD06C\uAC00 \uBD99\uACE0, \uB2E4\uC2DC
+        \uB204\uB974\uBA74 \uD480\uB9B0\uB2E4."
+      picture: {fileID: 21300000, guid: 767e00d751543d14ebfd158c7c581aca, type: 3}
+      pictureScale: 0.5
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.051282052
+        y: 0.5858586
+        width: 0.27564102
+        height: 0.39393938
+      - serializedVersion: 2
+        x: 0.6858974
+        y: 0.34343433
+        width: 0.20512825
+        height: 0.31313133
+      arrow: 1
+    - headline: "\uB2E4 \uACE0\uB974\uBA74 \uCE74\uB4DC \uC548\uC758 \uD310\uB9E4
+        \uBC84\uD2BC\uC744 \uB204\uB978\uB2E4."
+      body: "<link>\uD310\uB9E4</link>\uB97C \uB204\uB974\uBA74 \uACE0\uB978 \uC870\uAC01\uC774
+        \uC190\uB2D8\uC5D0\uAC8C \uB098\uAC00\uACE0 \uB9E4\uCD9C\uC744 \uBC1B\uB294\uB2E4.\n\uD310\uB9E4\uD55C
+        \uC8FC\uBB38 \uC790\uB9AC\uC5D0\uB294 \uC0C8 \uC8FC\uBB38\uC774 \uC628\uB2E4."
+      picture: {fileID: 21300000, guid: 4e4bbca4c1ac5a94f9041d62f1f048ce, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.6666667
+        y: 0.054545455
+        width: 0.29999995
+        height: 0.3090909
+      arrow: 1
+    - headline: "\uADF8\uB9CC\uB450\uB824\uBA74 \uAC19\uC740 \uCE74\uB4DC\uB97C \uB2E4\uC2DC
+        \uB204\uB974\uAC70\uB098 Esc\uB97C \uB204\uB978\uB2E4."
+      body: "\uACE0\uB978 \uC870\uAC01\uC740 \uD310\uC5D0 \uADF8\uB300\uB85C \uB0A8\uB294\uB2E4."
+      picture: {fileID: 0}
+      pictureScale: 0
+      pictureLeft: 0
+      pictureMarks: []
+      arrow: 0
+  - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uD718\uD551\uD06C\uB9BC\uACFC \uBC30\uB2EC"
+    items:
+    - headline: "\uD718\uD551\uD06C\uB9BC\uC740 \uCC98\uC74C \uB2FF\uC740 \uC870\uAC01\uACFC
+        \uAC19\uC740 \uC870\uAC01\uC774 \uB41C\uB2E4."
+      body: "<link>\uD718\uD551\uD06C\uB9BC</link>\uC740 \uCC98\uC74C \uB2FF\uC740
+        \uC870\uAC01\uC73C\uB85C \uBC14\uB00C\uC5B4 \uBC14\uB85C \uD569\uCCD0\uC9C4\uB2E4.
+        \uB9C9\uD78C \uD310\uC744\n\uD480 \uB54C \uC4F0\uC790. \uBCBD\xB7\uBC14\uB2E5\uC774\uB098
+        \uC6E8\uB529\uCF00\uC774\uD06C\uC5D0\uB9CC \uB2FF\uC73C\uBA74 \uADF8\uB300\uB85C\uB2E4."
+      picture: {fileID: 21300000, guid: 4e568f8c91a02aa458fe2fbbba37f953, type: 3}
+      pictureScale: 1
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.04
+        y: 0.041666668
+        width: 0.91999996
+        height: 0.9166666
+      arrow: 1
+    - headline: "\uC6E8\uB529\uCF00\uC774\uD06C\uB97C \uB9CC\uB4E4\uBA74 \uBC30\uB2EC\uD560
+        \uC218 \uC788\uB2E4."
+      body: "\uD310\uC5D0 <link>\uC6E8\uB529\uCF00\uC774\uD06C</link>\uAC00 \uC0DD\uAE30\uBA74
+        \uC624\uB978\uCABD \uC704 \uBC30\uB2EC \uBC84\uD2BC\uC774 \uCF1C\uC9C4\uB2E4."
+      picture: {fileID: 21300000, guid: 50436d0bb19e96242b47c5abdd48231b, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 0
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.02
+        y: 0.00862069
+        width: 0.96000004
+        height: 0.95689654
+      arrow: 0
+    - headline: "\uBC30\uB2EC \uBC84\uD2BC\uC744 \uB204\uB974\uBA74 \uB9E4\uCD9C\uC744
+        \uBC1B\uB294\uB2E4."
+      body: "<link>\uD558\uD2B8</link>\uAC00 \uBE44\uC5B4 \uC788\uC73C\uBA74 \uD558\uD2B8\uB3C4
+        \uD558\uB098 \uCC44\uC6CC \uC900\uB2E4.\n\uCF00\uC774\uD06C\uB97C \uB0A8\uACA8
+        \uB450\uC5C8\uB2E4\uAC00 \uD558\uD2B8\uB97C \uC783\uC740 \uB4A4\uC5D0 \uBC30\uB2EC\uD574\uB3C4
+        \uB41C\uB2E4."
+      picture: {fileID: 21300000, guid: aa81948cfd5951f46b97d2bbccc6ec93, type: 3}
+      pictureScale: 0.75
+      pictureLeft: 1
+      pictureMarks:
+      - serializedVersion: 2
+        x: 0.49333334
+        y: 0.13768116
+        width: 0.39333332
+        height: 0.13043478
+      arrow: 1

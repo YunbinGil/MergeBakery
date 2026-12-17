@@ -1,0 +1,46 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// 룰지(설명서)에 들어갈 장과 항목. 모드 선택 화면의 RulebookView가 보여 준다.
+/// </summary>
+/// <remarks>
+/// 문구는 docs/game-design.md·game-rules.md의 규칙과 맞춘다. 수치보다 규칙 위주로 쓴다.
+/// 본문에서 &lt;link&gt;...&lt;/link&gt;로 감싼 말에는 빨간 동그라미가 쳐진다 (한 줄 안에 들어가는 짧은 말).
+/// </remarks>
+[CreateAssetMenu(menuName = "MergeDrop/Rulebook Content", fileName = "Rulebook")]
+public class RulebookContent : ScriptableObject
+{
+    [Serializable]
+    public class Item
+    {
+        [Tooltip("번호 뒤의 한 줄 요약. 번호(1. 2. ...)는 자동으로 붙는다")]
+        public string headline;
+        [Tooltip("요약 아래 들여 쓴 설명. <link>말</link>로 감싼 말에 동그라미")]
+        [TextArea(2, 4)] public string body;
+        [Tooltip("항목 옆 그림 (실제 게임 화면에서 잘라 낸 캡처). 없으면 글만")]
+        public Sprite picture;
+        [Tooltip("그림 크기 배율. 1080p 캡처는 도트 하나가 4px이라 0.5면 도트 하나 = 2단위, 1이면 UI 도트와 같은 4단위. 0이면 창의 기본값")]
+        public float pictureScale;
+        [Tooltip("그림을 왼쪽에 둔다 (기본은 오른쪽)")]
+        public bool pictureLeft;
+        [Tooltip("그림 위 동그라미 자리. 그림 크기에 대한 비율 (0~1, 왼쪽 아래가 0)")]
+        public Rect[] pictureMarks = new Rect[0];
+        [Tooltip("본문의 마지막 동그라미에서 그림의 첫 동그라미(없으면 그림)로 화살표")]
+        public bool arrow;
+    }
+
+    [Serializable]
+    public class Page
+    {
+        [Tooltip("리본 배너의 제목")]
+        public string title;
+        public Item[] items = new Item[0];
+    }
+
+    [SerializeField] private Page[] pages = new Page[0];
+
+    public int PageCount => pages.Length;
+
+    public Page GetPage(int index) => pages[index];
+}

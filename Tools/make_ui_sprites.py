@@ -375,8 +375,9 @@ def paw():
 RIBBON_W, RIBBON_H = 84, 22
 
 
-def ribbon():
-    """주문 카드 묶음 위 "주문 목록" 리본 (#24). 84×22 도트. 가운데 띠(글자 자리) 뒤로 양쪽 꼬리가 V자로 갈라져
+def ribbon(name="ui_ribbon"):
+    """주문 카드 묶음 위 "주문 목록" 리본 (#24). 84×22 도트.
+    룰지 제목 리본(#55, ui_ribbon_title)도 같은 모양이다. 가운데 열(18 ~ W-19)은 띠만 있어 가로 9-slice로 늘린다. 가운데 띠(글자 자리) 뒤로 양쪽 꼬리가 V자로 갈라져
     내려오고, 띠와 꼬리가 만나는 아래 모서리는 접힌 면이라 어둡다. 색은 주 버튼 민트 #6E9C8F
     (윗줄 빛은 흰색 쪽으로, 꼬리는 한 톤 어둡게, 접힘은 더 어둡게). 외곽선은 UI 외곽선 #3B3030.
     글자는 씬에서 TMP로 얹는다 (흰 굵은 글자)."""
@@ -415,7 +416,127 @@ def ribbon():
         paint(poly, fill)
         paint(mirror(poly), fill)
     paint([(10, 0), (W - 10, 0), (W - 10, 16), (10, 16)], band, top_light=light)
-    save(img, "ui_ribbon")
+    save(img, name)
+
+
+def from_rows(rows, colors, name):
+    """문자 격자로 그린 작은 그림 저장. colors에 없는 문자는 투명."""
+    img = Image.new("RGBA", (len(rows[0]), len(rows)), CLEAR)
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c in colors:
+                img.putpixel((x, y), colors[c])
+    save(img, name)
+
+
+ROUND = 22  # 원형 버튼 지름 (도트)
+
+
+def round_button(fill, lip_color, light, pressed=False):
+    """룰지 여는 원형 버튼 (#55). 22×22 도트 원, 외곽선 #3B3030, 아래 2줄 어두운 턱.
+    눌린 모양은 턱 없이 2도트 아래로 내려간 원."""
+    img = Image.new("RGBA", (ROUND, ROUND), CLEAR)
+    px = img.load()
+    r = (ROUND - 2) / 2  # 턱 2줄을 뺀 원의 반지름
+    cx = ROUND / 2
+    top = 2 if pressed else 0
+    cy = top + r
+    cells = {(x, y) for y in range(ROUND) for x in range(ROUND)
+             if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r}
+    if not pressed:
+        # 턱: 원을 2도트 아래로 내린 모양 중 원 밖으로 나온 부분
+        lip_cells = {(x, y + 2) for x, y in cells} - cells
+        cells_all = cells | lip_cells
+    else:
+        lip_cells, cells_all = set(), cells
+    for (x, y) in cells_all:
+        edge = any((x + dx, y + dy) not in cells_all for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if edge:
+            px[x, y] = OUTLINE
+        elif (x, y) in lip_cells:
+            px[x, y] = lip_color
+        elif (x, y - 1) in cells_all and (x, y - 2) not in cells_all:
+            px[x, y] = light
+        else:
+            px[x, y] = fill
+    return img
+
+
+def round_button_set():
+    """보조 버튼 색(흰 바탕, 판 벽색 턱)의 원형 버튼 세 장. 글자 "?"는 씬의 TMP로 얹는다."""
+    toward = BOARD
+    save(round_button(PANEL, WALL, PANEL), "ui_button_round")
+    save(round_button(mix(PANEL, toward, 0.5), WALL, mix(PANEL, toward, 0.5)), "ui_button_round_highlighted")
+    save(round_button(mix(PANEL, WALL, 0.25), WALL, mix(PANEL, WALL, 0.25), pressed=True), "ui_button_round_pressed")
+
+
+AWNING_W, AWNING_H = 24, 30  # 차양 한 칸 (흰 줄 + 민트 줄), 가로로 반복
+
+
+def awning():
+    """룰지 창 위 차양 (#55). 24×30 도트 한 칸을 가로로 이어 붙인다 (Tiled).
+    흰 줄(#FFFFFF)과 민트 줄(주 버튼색)이 번갈아 있고, 아래는 줄마다 반원으로 끝난다(물결).
+    반원 안에는 반대 색 작은 점 장식. 빛은 왼쪽 위라 줄마다 오른쪽 끝 한 열이 어둡다. 외곽선은 #3B3030."""
+    W, H = AWNING_W, AWNING_H
+    stripe = 12
+    band_bottom = 21  # 줄무늬 사각 부분의 마지막 줄
+    r = stripe / 2
+    img = Image.new("RGBA", (W, H), CLEAR)
+    px = img.load()
+    cells = {}
+    for i, (base, dot) in enumerate(((PANEL, PRIMARY), (PRIMARY, PANEL))):
+        x0 = i * stripe
+        cx, cy = x0 + r, band_bottom
+        for y in range(H):
+            for x in range(x0, x0 + stripe):
+                if y <= band_bottom or (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
+                    cells[(x, y)] = (i, base, dot, cx, cy)
+    shade = {PANEL: mix(PANEL, WALL, 0.45), PRIMARY: mix(PRIMARY, TEXT, 0.25)}
+    light = {PANEL: PANEL, PRIMARY: mix(PRIMARY, WHITE, 0.35)}
+    for (x, y), (i, base, dot, cx, cy) in cells.items():
+        # 가로로 이어 붙이므로 좌우 끝은 옆 칸과 이어진다고 본다.
+        def filled(nx, ny):
+            return (nx % W, ny) in cells and 0 <= ny < H
+        if y == 0 or not filled(x, y + 1) or not filled(x + 1, y) and y > band_bottom or not filled(x - 1, y) and y > band_bottom:
+            px[x, y] = OUTLINE
+        elif y == 1:
+            px[x, y] = light[base]
+        elif x == i * stripe + stripe - 1:
+            px[x, y] = shade[base]
+        else:
+            px[x, y] = base
+        # 반원 안 점 장식 (2×2)
+        if int(cx) - 1 <= x <= int(cx) and band_bottom + 1 <= y <= band_bottom + 2:
+            px[x, y] = dot
+    save(img, "ui_awning")
+
+
+def icons():
+    """룰지 창 버튼 위 아이콘 (#55). 흰색으로 그리고 코드에서 칠한다: 누를 수 있으면 텍스트색 #3B3030,
+    누를 수 없으면(ui_button_disabled 위) 흰색 그대로."""
+    ink = {"X": WHITE}
+    from_rows([
+        "XX.....XX",
+        "XXX...XXX",
+        ".XXX.XXX.",
+        "..XXXXX..",
+        "...XXX...",
+        "..XXXXX..",
+        ".XXX.XXX.",
+        "XXX...XXX",
+        "XX.....XX",
+    ], ink, "ui_icon_close")
+    right = [
+        "XX......",
+        "XXXX....",
+        "XXXXXX..",
+        "XXXXXXXX",
+        "XXXXXX..",
+        "XXXX....",
+        "XX......",
+    ]
+    from_rows(right, ink, "ui_icon_arrow_right")
+    from_rows([row[::-1] for row in right], ink, "ui_icon_arrow_left")
 
 
 def main():
@@ -441,6 +562,11 @@ def main():
     courier()
     paw()
     ribbon()
+    # 룰지 (#55)
+    ribbon("ui_ribbon_title")
+    round_button_set()
+    awning()
+    icons()
 
 
 if __name__ == "__main__":

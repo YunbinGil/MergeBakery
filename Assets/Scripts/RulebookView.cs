@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 룰지(게임 설명서) 창. 모드 선택 화면 오른쪽 위 물음표 버튼으로 열고, X 버튼으로 어느 장에서든 닫는다.
+/// 아래 화살표 버튼으로 장을 넘기고, 지금 몇 번째 장인지(예: 2 / 4) 보여 준다.
+/// </summary>
+/// <remarks>
+/// 장과 항목의 문구·그림은 RulebookContent 에셋에 있다. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 그림으로 놓고,
+/// 설명의 &lt;link&gt; 말과 그림 위 자리에 빨간 동그라미, 둘 사이에 화살표를 PixelMarks로 덧그린다.
+/// 창은 모드 선택 화면(Ready) 위에서만 열리고, 다른 화면으로 가면 닫힌다. 열려 있는 동안 뒤의 모드 버튼은 눌리지 않는다(어두운 막).
+/// </remarks>
+public class RulebookView : MonoBehaviour
+{
+    [Serializable]
+    private struct ItemSlot
+    {
+        public RectTransform root;
+        public TMP_Text headline;
+        public TMP_Text body;
+        [Tooltip("그림 틀 (ui_panel). 그림은 틀 안쪽 여백만큼 들어가 있다")]
+        public RectTransform frame;
+        public Image picture;
+    }
+
+    [SerializeField] private GameManager game;
+    [SerializeField] private RulebookContent content;
+    [Tooltip("모드 선택 화면 오른쪽 위 물음표 버튼")]
+    [SerializeField] private Button openButton;
+    [Tooltip("룰지 창 전체 (어두운 막 포함). 열려 있을 때만 켠다")]
+    [SerializeField] private GameObject window;
+    [SerializeField] private Button closeButton;
+    [SerializeField] private Button prevButton;
+    [SerializeField] private Button nextButton;
+    [Tooltip("이전·다음 버튼 위 화살표 그림 (누를 수 없으면 흰색)")]
+    [SerializeField] private Image prevIcon;
+    [SerializeField] private Image nextIcon;
+    [SerializeField] private TMP_Text titleText;
+    [Tooltip("지금 장 / 전체 장")]
+    [SerializeField] private TMP_Text pageText;
+    [Tooltip("항목들이 놓이는 영역 (가운데 기준)")]
+    [SerializeField] private RectTransform itemArea;
+    [Tooltip("동그라미·화살표를 그리는 겹침 층")]
+    [SerializeField] private PixelMarks marks;
+    [SerializeField] private ItemSlot[] slots = new ItemSlot[0];
+
+    [Header("배치 (캔버스 단위, UI 도트 4의 배수)")]
+    [Tooltip("캡처 그림 크기 배율. 1080p 캡처는 도트 하나가 4px이라 0.5면 도트 하나 = 2단위")]
+    [SerializeField] private float pictureScale = 0.5f;
+    [Tooltip("그림 틀 안쪽 여백")]
+    [SerializeField] private float framePadding = 12f;
+    [Tooltip("글과 그림 사이")]
+    [SerializeField] private float pictureGap = 48f;
+    [Tooltip("설명 줄 들여쓰기")]
+    [SerializeField] private float bodyIndent = 52f;
+    [Tooltip("요약 줄과 설명 사이")]
+    [SerializeField] private float headlineGap = 8f;
+    [Tooltip("항목 사이 최소·최대 간격")]
+    [SerializeField] private Vector2 itemGap = new Vector2(20f, 56f);
+    [Tooltip("글자 동그라미가 글자보다 바깥으로 나오는 여백 (가로, 세로)")]
+    [SerializeField] private Vector2 linkPadding = new Vector2(16f, 4f);
+    [Tooltip("화살표가 휘는 정도 (길이에 대한 비율)")]
+    [SerializeField] private float arrowBend = 0.08f;
+    [Tooltip("누를 수 있는 화살표 아이콘 색 (아이콘 스프라이트는 흰색)")]
+    [SerializeField] private Color iconColor = new Color32(0x3B, 0x30, 0x30, 0xFF);
+    [Tooltip("누를 수 없는 화살표 아이콘 색 (ui_button_disabled 위 흰 글자와 같게)")]
+    [SerializeField] private Color disabledIconColor = Color.white;
+
+    private int page;
+    private readonly List<Rect> textMarks = new List<Rect>();
+    private readonly List<Rect> pictureMarks = new List<Rect>();
+
+    public bool IsOpen => window.activeSelf;
+    public int Page => page;
+    public int PageCount => content != null ? content.PageCount : 0;
+
+    private void Awake()
+    {
+        openButton.onClick.AddListener(Open);
+        closeButton.onClick.AddListener(Close);
+        prevButton.onClick.AddListener(Prev);
+        nextButton.onClick.AddListener(Next);
+        if (window.activeSelf) window.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        openButton.onClick.RemoveListener(Open);
+        closeButton.onClick.RemoveListener(Close);
+        prevButton.onClick.RemoveListener(Prev);
+        nextButton.onClick.RemoveListener(Next);
+    }
+
+    private void OnEnable() => game.StateChanged += OnStateChanged;
+
+    private void OnDisable() => game.StateChanged -= OnStateChanged;
+
+    // 모드 선택 화면을 떠나면(모드 시작·타이틀) 룰지도 닫는다. 다시 열면 첫 장부터.
+    private void OnStateChanged(GameManager.GameState state)
+    {
+        if (state != GameManager.GameState.Ready) Close();
+    }
+
+    /// <summary>첫 장부터 연다. 모드 선택 화면(Ready)에서만.</summary>
+    public void Open()
+    {
+        if (game.State != GameManager.GameState.Ready || PageCount == 0) return;
+        window.SetActive(true);
+        ShowPage(0);
+    }
+
+    public void Close()
+    {
+        if (window.activeSelf) window.SetActive(false);
+    }
+
+    public void Prev()
+    {
+        if (page > 0) ShowPage(page - 1);
+    }
+
+    public void Next()
+    {
+        if (page < PageCount - 1) ShowPage(page + 1);
+    }
+
+    private void ShowPage(int index)
+    {
+        page = Mathf.Clamp(index, 0, PageCount - 1);
+        var data = content.GetPage(page);
+        titleText.text = data.title;
+        pageText.text = $"{page + 1} / {PageCount}";
+        SetArrow(prevButton, prevIcon, page > 0);
+        SetArrow(nextButton, nextIcon, page < PageCount - 1);
+        Layout(data);
+    }
+
+    private void SetArrow(Button button, Image icon, bool on)
+    {
+        button.interactable = on;
+        icon.color = on ? iconColor : disabledIconColor;
+    }
+
+    private static float Snap(float v) => Mathf.Round(v / 4f) * 4f;
+
+    private static float SnapUp(float v) => Mathf.Ceil(v / 4f) * 4f;
+
+    // 항목을 위에서부터 쌓는다: [번호. 요약 / 들여 쓴 설명] + 옆 그림. 글과 그림은 항목 높이 안에서 가운데 맞춤.
+    private void Layout(RulebookContent.Page data)
+    {
+        var area = itemArea.rect;
+        float width = area.width;
+        int n = Mathf.Min(data.items.Length, slots.Length);
+        var heights = new float[n];
+        var textHeights = new float[n];
+        var frameSizes = new Vector2[n];
+        float total = 0f;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            bool active = i < n;
+            if (slots[i].root.gameObject.activeSelf != active) slots[i].root.gameObject.SetActive(active);
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            var item = data.items[i];
+            var slot = slots[i];
+            bool hasPicture = item.picture != null;
+            // 그림은 배율 그대로 (도트가 고르게 보이도록 늘리지 않는다), 틀은 그림 + 안쪽 여백.
+            float scale = item.pictureScale > 0f ? item.pictureScale : pictureScale;
+            frameSizes[i] = hasPicture
+                ? new Vector2(Mathf.Round(item.picture.rect.width * scale), Mathf.Round(item.picture.rect.height * scale))
+                    + Vector2.one * framePadding * 2f
+                : Vector2.zero;
+            float textW = hasPicture ? width - frameSizes[i].x - pictureGap : width;
+
+            slot.headline.text = $"{i + 1}. {item.headline}";
+            slot.body.text = item.body;
+            float hh = SnapUp(slot.headline.GetPreferredValues(slot.headline.text, textW, 0f).y);
+            float bh = string.IsNullOrEmpty(item.body) ? 0f : SnapUp(slot.body.GetPreferredValues(item.body, textW - bodyIndent, 0f).y);
+            SetSize(slot.headline.rectTransform, textW, hh);
+            SetSize(slot.body.rectTransform, textW - bodyIndent, bh);
+            slot.body.gameObject.SetActive(bh > 0f);
+            textHeights[i] = hh + (bh > 0f ? headlineGap + bh : 0f);
+            heights[i] = Mathf.Max(textHeights[i], frameSizes[i].y);
+            total += heights[i];
+
+            slot.frame.gameObject.SetActive(hasPicture);
+            if (hasPicture)
+            {
+                slot.picture.sprite = item.picture;
+                SetSize(slot.frame, frameSizes[i].x, frameSizes[i].y);
+            }
+        }
+
+        // 남는 높이를 항목 사이에 나누되 너무 벌어지면 위아래로 모은다.
+        float gap = n > 1 ? Mathf.Clamp((area.height - total) / (n - 1), itemGap.x, itemGap.y) : 0f;
+        float used = total + gap * Mathf.Max(0, n - 1);
+        float top = Snap(area.yMax - Mathf.Max(0f, (area.height - used) / 2f));
+        gap = Snap(gap);
+
+        for (int i = 0; i < n; i++)
+        {
+            var item = data.items[i];
+            var slot = slots[i];
+            bool hasPicture = item.picture != null;
+            bool left = hasPicture && item.pictureLeft;
+            float textX = left ? area.xMin + frameSizes[i].x + pictureGap : area.xMin;
+            float textTop = Snap(top - (heights[i] - textHeights[i]) / 2f);
+            Place(slot.headline.rectTransform, textX, textTop);
+            Place(slot.body.rectTransform, textX + bodyIndent, textTop - slot.headline.rectTransform.rect.height - headlineGap);
+            if (hasPicture)
+            {
+                float frameX = left ? area.xMin : area.xMax - frameSizes[i].x;
+                Place(slot.frame, frameX, Snap(top - (heights[i] - frameSizes[i].y) / 2f));
+            }
+            top -= heights[i] + gap;
+        }
+
+        DrawMarks(data, n);
+    }
+
+    private static void SetSize(RectTransform rt, float w, float h) => rt.sizeDelta = new Vector2(w, h);
+
+    // 항목 칸들은 itemArea 가운데 기준 좌표. 왼쪽 위 꼭짓점을 (x, y)에 둔다.
+    private void Place(RectTransform rt, float x, float y)
+    {
+        var parent = (RectTransform)rt.parent;
+        var local = parent == itemArea ? new Vector2(x, y) : (Vector2)parent.InverseTransformPoint(itemArea.TransformPoint(new Vector3(x, y)));
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = local;
+    }
+
+    private void DrawMarks(RulebookContent.Page data, int n)
+    {
+        marks.Clear();
+        for (int i = 0; i < n; i++)
+        {
+            var item = data.items[i];
+            var slot = slots[i];
+            textMarks.Clear();
+            pictureMarks.Clear();
+
+            if (slot.body.gameObject.activeSelf) CollectLinks(slot.body, textMarks);
+            CollectLinks(slot.headline, textMarks);
+            if (item.picture != null)
+            {
+                var pr = slot.picture.rectTransform.rect;
+                foreach (var m in item.pictureMarks)
+                {
+                    var min = pr.min + Vector2.Scale(m.min, pr.size);
+                    var max = pr.min + Vector2.Scale(m.max, pr.size);
+                    pictureMarks.Add(ToMarks(slot.picture.rectTransform, min, max));
+                }
+            }
+            foreach (var r in textMarks) marks.AddEllipse(r);
+            foreach (var r in pictureMarks) marks.AddEllipse(r);
+
+            if (item.arrow && item.picture != null && textMarks.Count > 0)
+            {
+                var from = textMarks[textMarks.Count - 1];
+                var to = pictureMarks.Count > 0 ? pictureMarks[0] : ToMarks(slot.picture.rectTransform, slot.picture.rectTransform.rect.min, slot.picture.rectTransform.rect.max);
+                var a = EdgeToward(from, to.center, marks.Dot * 2f);
+                var b = EdgeToward(to, from.center, marks.Dot * 2f);
+                // 오른쪽으로 가든 왼쪽으로 가든 아래로 살짝 부풀어, 바로 위 글줄을 지나지 않게 한다.
+                marks.AddArrow(a, b, b.x >= a.x ? -arrowBend : arrowBend);
+            }
+        }
+    }
+
+    // TMP의 <link> 말마다 그 줄 높이를 두르는 사각형 (PixelMarks 좌표). 줄이 바뀌면 첫 줄 부분만.
+    private void CollectLinks(TMP_Text text, List<Rect> into)
+    {
+        text.ForceMeshUpdate();
+        var info = text.textInfo;
+        for (int k = 0; k < info.linkCount; k++)
+        {
+            var link = info.linkInfo[k];
+            int first = link.linkTextfirstCharacterIndex;
+            if (first >= info.characterCount) continue;
+            int line = info.characterInfo[first].lineNumber;
+            float xMin = float.MaxValue, xMax = float.MinValue;
+            for (int c = first; c < first + link.linkTextLength && c < info.characterCount; c++)
+            {
+                var ch = info.characterInfo[c];
+                if (ch.lineNumber != line) break;
+                if (!ch.isVisible) continue;
+                xMin = Mathf.Min(xMin, ch.bottomLeft.x);
+                xMax = Mathf.Max(xMax, ch.topRight.x);
+            }
+            if (xMin > xMax) continue;
+            var li = info.lineInfo[line];
+            // 타원이 사각형 모서리를 깎으므로 가로를 조금 더 벌려 첫·끝 글자를 가리지 않게 한다.
+            float widen = (xMax - xMin) * 0.06f;
+            var min = new Vector2(xMin - linkPadding.x - widen, li.descender - linkPadding.y);
+            var max = new Vector2(xMax + linkPadding.x + widen, li.ascender + linkPadding.y);
+            into.Add(ToMarks(text.rectTransform, min, max));
+        }
+    }
+
+    private Rect ToMarks(Transform from, Vector2 min, Vector2 max)
+    {
+        Vector2 a = marks.rectTransform.InverseTransformPoint(from.TransformPoint(min));
+        Vector2 b = marks.rectTransform.InverseTransformPoint(from.TransformPoint(max));
+        return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+    }
+
+    // 타원 r의 테두리에서 target 쪽으로 gap만큼 바깥 점.
+    private static Vector2 EdgeToward(Rect r, Vector2 target, float gap)
+    {
+        var c = r.center;
+        var d = target - c;
+        if (d.sqrMagnitude < 0.01f) return c;
+        float rx = r.width / 2f + gap, ry = r.height / 2f + gap;
+        float a = Mathf.Atan2(d.y / ry, d.x / rx);
+        return c + new Vector2(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry);
+    }
+}
