@@ -42,7 +42,7 @@
 | 드롭 가이드선 | `DropGuide` | MonoBehaviour (`Previews/DropGuide`, SpriteRenderer) | 현재 조각 미리보기가 보일 때(`Dropper.IsPreviewVisible`) 미리보기 아래에서 현재 조각 크기의 원을 아래로 굴려(`CircleCast`, 트리거 제외) 처음 닿는 곳까지 세로 점선을 그린다. 점선 텍스처는 코드에서 만들고 Tiled로 늘린다. 조각 도트 격자에 맞추고, 받침(-10)과 조각(1) 사이(-5)에 그린다 |
 | 화면 | `Hud` | MonoBehaviour | 점수와 최고 점수(기록과 현재 점수 중 큰 쪽, 모드 선택 전엔 점수 패널째 숨김, 점수가 길어지면 패널 너비를 글자에 맞춤), 게임오버 패널의 이번 점수(크게)·최고 점수·"신기록!", "다음" 라벨과 품목 이름, 게임오버 패널(영업 모드는 "폐점" 문구, "다시 하기 (R)"·"모드 선택" 버튼 → `ScreenFlow`), 경계선 게이지 |
 | 하트 | `HeartsView` | MonoBehaviour (HUD 캔버스) | 화면 가운데 위 하트 칸(최대 하트 수만큼). 하트를 잃으면 그 칸이 커졌다 흔들리며 빈 하트가 되고 화면이 짧게 붉게 번쩍임. 회복하면 그 칸이 하얗게 커졌다가 꽉 찬 하트로 돌아옴. 하트 스프라이트는 코드에서 만든다. 가게 평판이 꺼져 있으면 숨김 |
-| 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 "웨딩케이크 배달" 버튼. 글자 위에 배달원 그림(`ui_courier`, 누를 수 없으면 흐리게). 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`, `ScoreName`: "매출 +90 + 하트 1" / "매출 +90")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
+| 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 "웨딩케이크 배달" 버튼. 글자 위에 배달원 그림(`ui_courier`, 누를 수 없으면 흐리게). 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`, `ScoreName`: "매출 +315 + 하트 1" / "매출 +315")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
 | 굽기 게이지 | `BakeGaugeView` | MonoBehaviour (HUD 캔버스) | 굽기 전 반죽마다 위에 남은 굽기 시간 원형 게이지 (링이 줄어들며 연한 황금색 → 짙은 캐러멜색). 링 스프라이트는 코드에서 만든다 |
 | 주문 카드·판매 입력 | `OrderCardsView` | MonoBehaviour (HUD 캔버스) | Container 왼편에 주문 카드(남은 시간, 품목 조각 그림 가로 3칸과 고른 품목의 체크 배지, 별 아이콘 + 보상 `GameManager.OrderBonusOf`, 판매 버튼). 카드 클릭 → 판매 시작·취소, 판 클릭 → 조각 고르기, Esc → 취소. 손님 주문이 꺼져 있으면 숨김 |
 | UI 클릭 판정 | `UiPointer` | static 클래스 | 화면 위치에 UI가 있는지. 판 클릭(드롭, 조각 고르기)이 UI 클릭과 겹치지 않게 |
@@ -113,7 +113,7 @@ ScoreChanged ──▶ Hud: 점수와 최고 (max(BestScore, 현재 점수), 저
 | 반죽과 일반 조각 비머지, 반죽끼리 → 파이 | 구현됨 (#10). `MergeRule.TryGetResult` (파이 단계는 `RuleSet.doughMergeTier`) |
 | 반죽 굽기 타이머·발현 | 구현됨 (#10). `OvenBaker`(시간 진행·가중치 뽑기) + `Piece.Bake`(일반 조각, 부풀기, 유예) + `BakeGaugeView`(남은 시간 게이지). 굽기 전 반죽은 휘핑크림 대상에서 빠지고 판매도 할 수 없다 (일반 조각만 대상) |
 | 손님 주문 (뽑기·제한 시간·판매·보너스) | 구현됨 (#9). `OrderBoard`(주문) + `GameManager` 판매 API + `OrderCardsView`(입력·표시). 판 위 어떤 경로로 생긴 조각이든 판매할 수 있어 반죽(#10) 쪽에 따로 연결할 것은 없다 |
-| 모드 구성 (클래식: 오븐 굽기, 영업: 휘핑크림·손님 주문) | 구현됨 (#11). `ClassicRuleSet`·`ShopRuleSet` 에셋 + `ModeSelectView` → `GameManager.StartGame` |
+| 모드 구성 (클래식: 오븐 굽기, 영업: 휘핑크림·손님 주문·오븐 굽기) | 구현됨 (#11). `ClassicRuleSet`·`ShopRuleSet` 에셋 + `ModeSelectView` → `GameManager.StartGame` |
 | 영업 모드 하트 (게임오버 대신 하트 -1, 그 조각만 삭제, 주문 실패 -1, 판정 유예, 0이면 폐점) | 구현됨 (#12). `ShopReputation`(하트·유예) + `DeadLineJudge.TickPerPiece`·`Hold` + `GameManager`(삭제·폐점) + `HeartsView`(표시·감소 피드백). 켜기·수치는 `RuleSet` |
 | 웨딩케이크 배달 (배달 점수, 하트 회복) | 구현됨 (#13). `GameManager.Deliver`(조각 목록 앞쪽 = 가장 먼저 생긴 웨딩케이크 하나) + `ScoreKeeper.AddDeliveryScore`(웨딩케이크 score × `RuleSet.deliveryScoreMultiplier`) + `ShopReputation.Recover` + `DeliveryButtonView`(버튼) + `HeartsView`(회복 피드백). 판매 중에는 배달하지 않는다 |
 | 모드별 최고 점수 (모드 선택 버튼, 플레이 중 BEST, 게임오버 화면 신기록) | 구현됨 (#14). `BestScores`(`PlayerPrefs`) + `RuleSet.bestScoreKey` + `GameManager.EndGame`(제출) + `Hud`·`ModeSelectView`(표시). 온라인 리더보드는 범위 밖 |

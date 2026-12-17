@@ -30,9 +30,9 @@ MonoBehaviour:
   startHearts: 3
   maxHearts: 3
   heartLossGrace: 2
-  deliveryScoreMultiplier: 2
-  ovenBaking: 0
-  doughChance: 0.35
+  deliveryScoreMultiplier: 7
+  ovenBaking: 1
+  doughChance: 0.3
   doughMaxStreak: 2
   bakeTime: 4
   bakeMinTier: 3
