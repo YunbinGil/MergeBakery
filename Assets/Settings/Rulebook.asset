@@ -255,9 +255,7 @@ MonoBehaviour:
       arrow: 1
     - headline: "\uC601\uC5C5\uC740 \uC5B8\uC81C\uB4E0 \uB05D\uB0BC \uC218 \uC788\uB2E4."
       body: "\uC77C\uC2DC\uC815\uC9C0\uD558\uBA74 \uC624\uB978\uCABD \uC544\uB798\uC5D0
-        <link>\uB9E4\uC7A5 \uBB38 \uB2EB\uAE30</link>\n\uBC84\uD2BC\uC774 \uBCF4\uC778\uB2E4.
-        \uB9C8\uAC10\uD558\uBA74 \uC9C0\uAE08 \uB9E4\uCD9C \uADF8\uB300\uB85C \uCD5C\uACE0
-        \uB9E4\uCD9C\uC5D0 \uB0A8\uB294\uB2E4."
+        <link>\uB9E4\uC7A5 \uBB38 \uB2EB\uAE30</link>\n\uBC84\uD2BC\uC774 \uBCF4\uC778\uB2E4. "
       picture: {fileID: 21300000, guid: f9487728cd3e272418d9db0518f66c29, type: 3}
       pictureScale: 0.75
       pictureLeft: 0
