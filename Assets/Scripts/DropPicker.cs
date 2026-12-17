@@ -18,6 +18,9 @@ public class DropPicker
     // 지금까지 연속으로 뽑은 반죽 수.
     private int doughStreak;
 
+    /// <summary>반죽이 나올 확률에 곱하는 배율. 오븐이 고장 난 동안 Dropper가 낮춘다 (#90). 기본 1.</summary>
+    public float DoughChanceScale { get; set; } = 1f;
+
     public DropPicker(PieceTierConfig config, RuleSet rules)
     {
         this.config = config;
@@ -45,7 +48,7 @@ public class DropPicker
             }
             if (picksSinceWhipCream < int.MaxValue) picksSinceWhipCream++;
 
-            if (rules.OvenBaking && doughStreak < rules.DoughMaxStreak && Random.value < rules.DoughChance)
+            if (rules.OvenBaking && doughStreak < rules.DoughMaxStreak && Random.value < rules.DoughChance * DoughChanceScale)
             {
                 doughStreak++;
                 return DropSpec.Dough;

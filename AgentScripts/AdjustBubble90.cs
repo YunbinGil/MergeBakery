@@ -1,0 +1,14 @@
+using UnityEditor;
+using UnityEngine;
+var oven = Object.FindFirstObjectByType<OvenView>(FindObjectsInactive.Include);
+var so = new SerializedObject(oven);
+var b = ((GameObject)so.FindProperty("bubble").objectReferenceValue).transform;
+b.localPosition = new Vector3(0.1f, 2.2f, 0f);
+so.FindProperty("iconPosWithText").vector2Value = new Vector2(-0.8f, 0.2f);
+so.FindProperty("labelPosWithIcon").vector2Value = new Vector2(0.4f, 0.2f);
+var label = (TMPro.TMP_Text)so.FindProperty("bubbleLabel").objectReferenceValue;
+label.rectTransform.sizeDelta = new Vector2(1.6f, 1f);
+so.ApplyModifiedProperties();
+EditorUtility.SetDirty(b.gameObject); EditorUtility.SetDirty(label); EditorUtility.SetDirty(oven);
+UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
+return "ok";

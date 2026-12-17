@@ -59,7 +59,7 @@ public class BakeGaugeView : MonoBehaviour
         int used = 0;
         foreach (var piece in game.Pieces)
         {
-            if (piece.Kind != PieceKind.Dough) continue;
+            if (piece.Kind != PieceKind.Dough || piece.IsDebris) continue;
             var gauge = used < gauges.Count ? gauges[used] : CreateGauge();
             used++;
             Place(gauge, piece);

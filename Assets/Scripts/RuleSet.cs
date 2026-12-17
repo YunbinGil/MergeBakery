@@ -77,6 +77,29 @@ public class RuleSet : ScriptableObject
     [Tooltip("구워지는 순간 반죽 크기에서 발현 단계 크기로 부푸는 시간(초)")]
     [SerializeField, Min(0f)] private float bakeInflateDuration = 0.3f;
 
+    [Header("오븐 고장 (#90, 위기 이벤트)")]
+    [SerializeField] private bool ovenBreakdown;
+    [Tooltip("판 시작(또 수리) 뒤 고장이 나기까지 걸리는 시간의 가장 짧은 값(초). 이 사이에서 무작위")]
+    [SerializeField, Min(1f)] private float breakdownMinDelay = 60f;
+    [Tooltip("판 시작(또 수리) 뒤 고장이 나기까지 걸리는 시간의 가장 긴 값(초)")]
+    [SerializeField, Min(1f)] private float breakdownMaxDelay = 90f;
+    [Tooltip("오븐에 넣어 고칠 수 있는 조각의 단계 (기본 3 = 쿠키)")]
+    [SerializeField, Min(0)] private int repairTier = 3;
+    [Tooltip("온도 맞추기: 바늘이 한쪽 끝에서 반대쪽 끝까지 갔다 돌아오는 시간(초)")]
+    [SerializeField, Min(0.1f)] private float needlePeriod = 1f;
+    [Tooltip("온도 맞추기: 초록 구간이 막대에서 차지하는 비율")]
+    [SerializeField, Range(0.05f, 0.9f)] private float needleGreenRatio = 0.2f;
+    [Tooltip("고장 뒤 못 고치면 첫 반죽 소나기까지의 시간(초)")]
+    [SerializeField, Min(1f)] private float showerDelay = 20f;
+    [Tooltip("반죽 소나기가 반복되는 간격(초)")]
+    [SerializeField, Min(1f)] private float showerInterval = 20f;
+    [Tooltip("소나기 한 번에 쏟아지는 반죽 수")]
+    [SerializeField, Min(1)] private int showerCount = 10;
+    [Tooltip("오븐이 고장 난 동안 반죽이 나올 확률 배율 (0.5면 절반)")]
+    [SerializeField, Range(0f, 1f)] private float brokenDoughChanceScale = 0.5f;
+    [Tooltip("소나기 반죽(그을린 반죽)의 색 배율")]
+    [SerializeField] private Color showerTint = new Color(0.38f, 0.3f, 0.28f, 1f);
+
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
     public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
     /// <summary>화면에 점수 대신 쓰는 이름 (점수 패널, 게임오버 결과, 모드 버튼, 배달·주문 보상). 비어 있으면 "점수".</summary>
@@ -111,4 +134,16 @@ public class RuleSet : ScriptableObject
     public IReadOnlyList<int> BakeTierWeights => bakeTierWeights;
     public int DoughMergeTier => doughMergeTier;
     public float BakeInflateDuration => bakeInflateDuration;
+
+    public bool OvenBreakdown => ovenBreakdown;
+    public float BreakdownMinDelay => breakdownMinDelay;
+    public float BreakdownMaxDelay => Mathf.Max(breakdownMinDelay, breakdownMaxDelay);
+    public int RepairTier => repairTier;
+    public float NeedlePeriod => needlePeriod;
+    public float NeedleGreenRatio => needleGreenRatio;
+    public float ShowerDelay => showerDelay;
+    public float ShowerInterval => showerInterval;
+    public int ShowerCount => showerCount;
+    public Color ShowerTint => showerTint;
+    public float BrokenDoughChanceScale => brokenDoughChanceScale;
 }
