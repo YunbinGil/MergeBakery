@@ -628,6 +628,27 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    // ---- 오븐 예열 (#93) ----
+
+    /// <summary>
+    /// 판 위의 굽기 전 반죽을 모두 바로 굽는다 (오븐 예열이 끝나는 순간). 발현 단계는 평소 굽기와 같은 가중치로 뽑는다.
+    /// 소나기 반죽·머지 중인 반죽은 건드리지 않는다. 구워진 반죽 수를 돌려준다.
+    /// </summary>
+    public int BakeAllDoughNow()
+    {
+        int count = 0;
+        foreach (var piece in pieces.ToArray())
+        {
+            if (piece.Kind != PieceKind.Dough || piece.IsDebris || piece.IsMerging) continue;
+            int tier = Oven.PickTier();
+            piece.Bake(config, tier, Oven.InflateDuration);
+            DoughBaked?.Invoke(tier, piece.Body.position);
+            count++;
+        }
+        if (count > 0) RefreshSelectionLookIfSelling();
+        return count;
+    }
+
     // ---- 오븐 고장 (#90) ----
 
     /// <summary>오븐 고장으로 굽기를 멈추거나(true) 다시 돌린다(false). 멈추는 동안 반죽 굽기 타이머와 반죽끼리 머지가 선다.</summary>

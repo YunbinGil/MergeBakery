@@ -48,6 +48,10 @@ public class OvenView : MonoBehaviour
     [Tooltip("그림과 함께 보일 때 글자 크기. 글자만 보일 땐 원래 크기")]
     [SerializeField] private float labelSizeWithIcon = 4f;
 
+    [Header("상태 글자 (#93)")]
+    [Tooltip("오븐 아래에 뜨는 남은 예열 시간·쿨다운 (월드 글자). 비어 있으면 끄고 있음")]
+    [SerializeField] private TMP_Text statusLabel;
+
     [Header("상태 색 (오븐 그림에 곱한다)")]
     [SerializeField] private Color normalTint = Color.white;
     [SerializeField] private Color brokenTint = new Color(0.72f, 0.66f, 0.66f, 1f);
@@ -145,6 +149,16 @@ public class OvenView : MonoBehaviour
             bubbleLabel.fontSize = both ? labelSizeWithIcon : labelDefaultSize;
             bubbleLabel.textWrappingMode = both ? TextWrappingModes.NoWrap : bubbleLabel.textWrappingMode;
         }
+    }
+
+    /// <summary>오븐 옆 상태 글자(남은 예열·쿨다운)를 바꾼다. 비우면 숨긴다.</summary>
+    public void SetStatusText(string text)
+    {
+        if (statusLabel == null) return;
+        text ??= string.Empty;
+        bool shown = text.Length > 0 && game != null && game.HasStarted;
+        if (statusLabel.gameObject.activeSelf != shown) statusLabel.gameObject.SetActive(shown);
+        if (shown && statusLabel.text != text) statusLabel.text = text;
     }
 
     /// <summary>월드 좌표가 오븐에 놓는 자리 안인지.</summary>

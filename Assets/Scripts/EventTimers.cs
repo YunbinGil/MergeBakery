@@ -60,6 +60,21 @@ public class EventTimers
         return -1f;
     }
 
+    /// <summary>
+    /// 걸려 있는 타이머의 남은 시간을 seconds만큼 줄인다 (풀무 같은 앞당기기). 0 밑으로는 내려가지 않고, 다음 Tick에서 불린다.
+    /// 걸려 있지 않으면 false.
+    /// </summary>
+    public bool Reduce(int id, float seconds)
+    {
+        foreach (var e in entries)
+        {
+            if (e.id != id) continue;
+            e.remaining = Mathf.Max(0f, e.remaining - seconds);
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>모두 지운다 (판이 끝날 때).</summary>
     public void Clear() => entries.Clear();
 

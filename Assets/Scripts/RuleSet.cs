@@ -100,6 +100,19 @@ public class RuleSet : ScriptableObject
     [Tooltip("소나기 반죽(그을린 반죽)의 색 배율")]
     [SerializeField] private Color showerTint = new Color(0.38f, 0.3f, 0.28f, 1f);
 
+    [Header("오븐 예열 (#93, 액티브 스킬)")]
+    [SerializeField] private bool ovenPreheat;
+    [Tooltip("오븐에 넣어 예열을 켤 수 있는 가장 낮은 단계 (기본 4 = 도넛)")]
+    [SerializeField, Min(0)] private int preheatMinTier = 4;
+    [Tooltip("preheatMinTier부터 단계별 예열 시간(초). 길이가 켤 수 있는 범위를 정한다 (기본 도넛 12 · 머핀 9 · 파이 6 · 홀케이크 3)")]
+    [SerializeField] private float[] preheatTimes = { 12f, 9f, 6f, 3f };
+    [Tooltip("풀무 한 번에 줄어드는 예열 시간(초)")]
+    [SerializeField, Min(0.01f)] private float bellowsCut = 0.3f;
+    [Tooltip("풀무로 줄일 수 있는 총량이 원래 예열 시간에서 차지하는 최대 비율 (0.5면 절반까지)")]
+    [SerializeField, Range(0f, 1f)] private float bellowsMaxCutRatio = 0.5f;
+    [Tooltip("예열이 끝난 뒤 다시 켤 수 있을 때까지의 쿨다운(초)")]
+    [SerializeField, Min(0f)] private float preheatCooldown = 30f;
+
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
     public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
     /// <summary>화면에 점수 대신 쓰는 이름 (점수 패널, 게임오버 결과, 모드 버튼, 배달·주문 보상). 비어 있으면 "점수".</summary>
@@ -146,4 +159,18 @@ public class RuleSet : ScriptableObject
     public int ShowerCount => showerCount;
     public Color ShowerTint => showerTint;
     public float BrokenDoughChanceScale => brokenDoughChanceScale;
+
+    public bool OvenPreheat => ovenPreheat;
+    public int PreheatMinTier => preheatMinTier;
+    public IReadOnlyList<float> PreheatTimes => preheatTimes;
+    public float BellowsCut => bellowsCut;
+    public float BellowsMaxCutRatio => bellowsMaxCutRatio;
+    public float PreheatCooldown => preheatCooldown;
+
+    /// <summary>이 단계의 디저트를 넣으면 예열하는 시간(초). 켤 수 없는 단계면 0 이하.</summary>
+    public float PreheatTimeOf(int tier)
+    {
+        int i = tier - preheatMinTier;
+        return i >= 0 && i < preheatTimes.Length ? preheatTimes[i] : 0f;
+    }
 }
