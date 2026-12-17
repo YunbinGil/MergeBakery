@@ -126,7 +126,8 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     Check(!game.CanGrab(muffin), tag + "쿨다운 중이라 아직 못 켬");
     game.Timers.Tick(rules.PreheatCooldown);   // 쿨다운을 한꺼번에 흘린다
     await Real(0.3f);
-    Check(!ph.IsCoolingDown && oven.State == OvenState.Normal && ph.CanStart, tag + "쿨다운 끝: 다시 켤 수 있음");
+    if (ob.IsBroken) { ob.Repair(); await Real(0.3f); }   // 빨리 감기로 무작위 고장 시각이 지났을 수 있다
+    Check(!ph.IsCoolingDown && oven.State == OvenState.Normal && ph.CanStart, tag + $"쿨다운 끝: 다시 켤 수 있음 (cool={ph.IsCoolingDown} state={oven.State} playing={game.IsPlaying} broken={ob.IsBroken} gameState={game.State})");
     Check(game.CanGrab(muffin) || game.Pieces.Count > 0, tag + "다시 빛남");
     Check(ctrl.Grab(muffin, muffin.Body.position), tag + "쿨다운 뒤 다시 집기");
     await Real(0.2f);

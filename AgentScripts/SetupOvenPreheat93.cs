@@ -3,7 +3,7 @@
 // - ClassicRuleSet·ShopRuleSet의 ovenPreheat 켜기, 반죽 굽기 시간 20초 (나머지 수치는 RuleSet 기본값)
 // - 풀무 그림(bellows.png) 가져오기 설정(PPU 22.5, Point) → Oven/Bellows (예열 중에만 켜짐, 오븐 오른쪽)
 // - Oven/Visual/CooldownOverlay: 쿨다운 동안 오븐을 덮는 푸른 막 (12시부터 시계 방향으로 걷힘)
-// - Oven/Visual/StatusLabel(남은 예열·바로 굽기·쿨다운 글자)·StatusGauge(게이지 + 풀무 한계 눈금) (오븐 아래) → OvenView
+// - Oven/Visual/StatusGauge(게이지 + 풀무 한계 눈금, 오븐 아래) → OvenView. 남은 예열·바로 굽기·쿨다운 글자는 오븐 말풍선에 띄운다
 // - OvenPreheat (월드 빈 오브젝트): game·oven·카메라·입력·풀무 연결, Dropper.preheat 연결
 using TMPro;
 using UnityEditor;
@@ -51,7 +51,6 @@ var drag = Object.FindFirstObjectByType<PieceDragController>(FindObjectsInactive
 if (game == null || dropper == null || oven == null || drag == null) return "연결할 오브젝트 없음";
 var ovenSo = new SerializedObject(oven);
 var visual = ((GameObject)ovenSo.FindProperty("visual").objectReferenceValue).transform;
-var bubbleLabel = (TMP_Text)ovenSo.FindProperty("bubbleLabel").objectReferenceValue;
 var dragSo = new SerializedObject(drag);
 
 // ── 풀무 ──
@@ -67,25 +66,10 @@ bellowsSr.sortingOrder = 3;
 bellowsGo.SetActive(false);
 log.Append("풀무 ");
 
-// ── 상태 글자 ──
+// ── 상태 글자는 오븐 말풍선에 띄운다 (예전에 만든 월드 글자는 지운다) ──
 var oldLabel = visual.Find("StatusLabel");
 if (oldLabel != null) Object.DestroyImmediate(oldLabel.gameObject);
-var labelGo = new GameObject("StatusLabel");
-labelGo.layer = bubbleLabel.gameObject.layer;
-labelGo.transform.SetParent(visual, false);
-labelGo.transform.localPosition = new Vector3(0f, -2.15f, 0f);
-var status = labelGo.AddComponent<TextMeshPro>();
-status.font = bubbleLabel.font;
-status.fontSize = 4f;                 // 오븐 말풍선의 그림+글자와 같은 크기
-status.fontStyle = FontStyles.Bold;
-status.alignment = TextAlignmentOptions.Center;
-status.color = new Color32(0x3B, 0x30, 0x30, 0xFF);
-status.textWrappingMode = TextWrappingModes.NoWrap;
-status.rectTransform.sizeDelta = new Vector2(3f, 0.6f);
-status.GetComponent<MeshRenderer>().sortingOrder = 13;
-status.text = "";
-labelGo.SetActive(false);
-ovenSo.FindProperty("statusLabel").objectReferenceValue = status;
+log.Append("상태 글자(말풍선) ");
 
 // ── 상태 게이지 (틀 + 채움 + 풀무 한계 표시) ──
 var oldGauge = visual.Find("StatusGauge");
@@ -118,6 +102,7 @@ ovenSo.FindProperty("gaugeRoot").objectReferenceValue = gaugeGo;
 ovenSo.FindProperty("gaugeFill").objectReferenceValue = fillSr;
 ovenSo.FindProperty("gaugeMark").objectReferenceValue = markSr;
 ovenSo.FindProperty("gaugeInnerSize").vector2Value = new Vector2(2.3f, 0.26f);
+ovenSo.FindProperty("statusFontSize").floatValue = 4f;      // 말풍선 폭에 "COOL 30s"가 한 줄로 들어가는 크기
 ovenSo.ApplyModifiedPropertiesWithoutUndo();
 log.Append("상태 글자 ");
 

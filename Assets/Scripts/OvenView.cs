@@ -49,8 +49,8 @@ public class OvenView : MonoBehaviour
     [SerializeField] private float labelSizeWithIcon = 4f;
 
     [Header("상태 글자 (#93)")]
-    [Tooltip("오븐 아래에 뜨는 남은 예열 시간·쿨다운 (월드 글자). 비어 있으면 끄고 있음")]
-    [SerializeField] private TMP_Text statusLabel;
+    [Tooltip("말풍선에 상태 글자(HEAT 12s·COOL 30s)를 띄울 때의 글자 크기. 말풍선 폭에 한 줄로 들어가게")]
+    [SerializeField, Min(1f)] private float statusFontSize = 4f;
 
     [Header("상태 게이지 (#93)")]
     [Tooltip("오븐 아래 게이지 묶음 (틀 + 채움 + 표시). 비어 있으면 게이지 없음")]
@@ -75,6 +75,9 @@ public class OvenView : MonoBehaviour
     [SerializeField, Range(1f, 10f)] private float overlayStepDegrees = 3f;
 
     private Mesh overlayMesh;
+    private string statusText = string.Empty;
+    private bool statusShown;
+    private TextWrappingModes statusWrapBefore;
 
     [Header("상태 색 (오븐 그림에 곱한다)")]
     [SerializeField] private Color normalTint = Color.white;
@@ -175,14 +178,41 @@ public class OvenView : MonoBehaviour
         }
     }
 
-    /// <summary>오븐 옆 상태 글자(남은 예열·쿨다운)를 바꾼다. 비우면 숨긴다.</summary>
+    /// <summary>
+    /// 말풍선에 상태 글자(HEAT 12s·BAKE 5s·COOL 30s)를 띄운다. 비우면 말풍선을 숨긴다.
+    /// 고장 중에는 고장 말풍선(그림 + DRAG)이 우선이라 건드리지 않는다.
+    /// </summary>
     public void SetStatusText(string text)
     {
-        if (statusLabel == null) return;
         text ??= string.Empty;
-        bool shown = text.Length > 0 && game != null && game.HasStarted;
-        if (statusLabel.gameObject.activeSelf != shown) statusLabel.gameObject.SetActive(shown);
-        if (shown && statusLabel.text != text) statusLabel.text = text;
+        if (text == statusText) return;
+        statusText = text;
+        ApplyStatusBubble();
+    }
+
+    // 고장이 아닐 때 상태 글자가 있으면 말풍선을 켜고 글자만 보인다 (그림 없이, 조금 작은 글자).
+    private void ApplyStatusBubble()
+    {
+        if (bubble == null || bubbleLabel == null || state == OvenState.Broken) return;
+        bool show = statusText.Length > 0 && game != null && game.HasStarted;
+        if (bubble.activeSelf != show) bubble.SetActive(show);
+        if (show)
+        {
+            if (bubbleIcon != null) bubbleIcon.enabled = false;
+            ApplyBubbleLayout(false);
+            bubbleLabel.fontSize = statusFontSize;
+            if (!statusShown) statusWrapBefore = bubbleLabel.textWrappingMode;
+            bubbleLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            if (bubbleLabel.text != statusText) bubbleLabel.text = statusText;
+            statusShown = true;
+        }
+        else if (statusShown)
+        {
+            statusShown = false;
+            ApplyBubbleLayout(false);
+            bubbleLabel.textWrappingMode = statusWrapBefore;
+            bubbleLabel.text = defaultBubbleText;
+        }
     }
 
     /// <summary>
@@ -326,8 +356,14 @@ public class OvenView : MonoBehaviour
 
         SetEmitting(normalSmoke, state == OvenState.Normal || state == OvenState.Preheating);
         SetEmitting(brokenSmoke, state == OvenState.Broken);
-        if (bubble != null && bubble.activeSelf != (state == OvenState.Broken)) bubble.SetActive(state == OvenState.Broken);
-        if (bubbleLabel != null && string.IsNullOrEmpty(bubbleLabel.text)) bubbleLabel.text = defaultBubbleText;
+        if (state == OvenState.Broken)
+        {
+            statusShown = false;
+            if (bubble != null && !bubble.activeSelf) bubble.SetActive(true);
+            if (bubbleLabel != null && string.IsNullOrEmpty(bubbleLabel.text)) bubbleLabel.text = defaultBubbleText;
+        }
+        else ApplyStatusBubble();
+        if (bubble != null && state != OvenState.Broken && statusText.Length == 0 && bubble.activeSelf) bubble.SetActive(false);
         ApplyTint();
     }
 
