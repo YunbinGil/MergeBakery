@@ -3,7 +3,7 @@
 // 실행: unity command script eval --project-path . --file AgentScripts/SetupMouseRaid91.cs --result-only
 // - ClassicRuleSet·ShopRuleSet의 mouseRaid 켜기 (간격 45~75초·끌기 3초·달려오기 1초는 RuleSet 기본값)
 // - 생쥐 그림 5장(mouse_run_0~3, mouse_flee) 가져오기 설정 (PPU 22.5, Point, 가운데 피벗)
-// - Mouse (월드 SpriteRenderer, 평소 꺼 둠) + MouseRaid (월드 빈 오브젝트): game·알림·카메라·입력·그림 연결
+// - HUD/Mouse (Image, 주문 카드 등 UI보다 위, 일시정지·게임오버 창보다 아래, 평소 꺼 둠) + MouseRaid (월드 빈 오브젝트): game·알림·카메라·입력·그림 연결
 // - Dropper.mouseRaid, PieceDrag.mouseRaid 연결 (생쥐를 누른 클릭은 드롭·집기로 쓰지 않음)
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -60,21 +60,26 @@ var game = Object.FindFirstObjectByType<GameManager>(FindObjectsInactive.Include
 var dropper = Object.FindFirstObjectByType<Dropper>(FindObjectsInactive.Include);
 var drag = Object.FindFirstObjectByType<PieceDragController>(FindObjectsInactive.Include);
 var announcer = Object.FindFirstObjectByType<EventAnnouncer>(FindObjectsInactive.Include);
-var unlit = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
-if (game == null || dropper == null || drag == null || announcer == null || unlit == null) return "GameManager·Dropper·PieceDragController·EventAnnouncer·Sprite-Unlit-Default 없음";
+if (game == null || dropper == null || drag == null || announcer == null) return "GameManager·Dropper·PieceDragController·EventAnnouncer 없음";
 
 // ── 생쥐 + 이벤트 ──
 var old = GameObject.Find("MouseRaid");
 if (old != null) Object.DestroyImmediate(old);
 
+var hud = GameObject.Find("HUD").transform;
+var oldImage = hud.Find("Mouse");
+if (oldImage != null) Object.DestroyImmediate(oldImage.gameObject);
 var root = new GameObject("MouseRaid");
-var mouseGo = new GameObject("Mouse", typeof(SpriteRenderer));
-mouseGo.transform.SetParent(root.transform, false);
-var sr = mouseGo.GetComponent<SpriteRenderer>();
+var mouseGo = new GameObject("Mouse", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+mouseGo.layer = hud.gameObject.layer;
+mouseGo.transform.SetParent(hud, false);
+var sr = mouseGo.GetComponent<UnityEngine.UI.Image>();
 sr.sprite = runs[0];
-sr.sharedMaterial = unlit;
-sr.sortingOrder = 7;   // 앞발에 들린 조각(6) 위
+sr.raycastTarget = false;
 sr.enabled = false;
+// 주문 카드·디저트 사다리 같은 UI보다 위, 일시정지·게임오버·모드 선택 창과 앞발·알림보다 아래
+var ladder = hud.Find("DessertLadder");
+mouseGo.transform.SetSiblingIndex(ladder != null ? ladder.GetSiblingIndex() + 1 : hud.childCount - 1);
 
 var ev = root.AddComponent<MouseRaid>();
 var dragSo = new SerializedObject(drag);

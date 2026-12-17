@@ -1,6 +1,7 @@
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
 /// 위기 이벤트 "생쥐 출몰" (#91, 규칙 세트에서 켠다: 클래식·영업). 45~75초에 한 번 무작위로 생쥐가 나타나
@@ -31,7 +32,8 @@ public class MouseRaid : MonoBehaviour
     [SerializeField] private InputActionReference clickAction;
 
     [Header("생쥐 그림 (오른쪽을 보는 그림, 왼쪽을 볼 땐 뒤집는다)")]
-    [SerializeField] private SpriteRenderer mouse;
+    [Tooltip("HUD 캔버스의 이미지. 주문 카드 같은 UI보다 위에 보이게 UI로 그린다 (월드 위치를 카메라로 화면에 옮겨 놓는다)")]
+    [SerializeField] private Image mouse;
     [Tooltip("달리기 그림들 (차례로 보여 준다)")]
     [SerializeField] private Sprite[] runFrames = new Sprite[0];
     [Tooltip("쫓겨날 때 놀란 그림")]
@@ -67,6 +69,8 @@ public class MouseRaid : MonoBehaviour
     private float exitX;             // 조각 가운데가 끌려가 닿는 곳
     private int scaredFrame = -1;
     private float dragFromX;        // 끌기 시작할 때 조각 가운데 X
+    private Vector2 worldPos;       // 생쥐 그림 가운데 (월드)
+    private bool flipped;
 
     /// <summary>생쥐의 지금 단계.</summary>
     public MousePhase Phase { get; private set; } = MousePhase.Idle;
@@ -83,7 +87,7 @@ public class MouseRaid : MonoBehaviour
     /// <summary>생쥐가 화면에 있는지.</summary>
     public bool IsActive => Phase != MousePhase.Idle;
     /// <summary>생쥐 그림의 월드 가운데. 없으면 0.</summary>
-    public Vector2 MousePosition => mouse != null ? (Vector2)mouse.transform.position : Vector2.zero;
+    public Vector2 MousePosition => worldPos;
 
     private void Awake() => HideMouse();
 
@@ -183,9 +187,8 @@ public class MouseRaid : MonoBehaviour
         bool clickable = Phase == MousePhase.Approach || Phase == MousePhase.Drag || scaredFrame == Time.frameCount;
         if (!clickable || mouse == null || worldCamera == null) return false;
         Vector2 world = worldCamera.ScreenToWorldPoint(screenPosition);
-        var b = mouse.bounds;
-        b.Expand(new Vector3(clickMargin * 2f, clickMargin * 2f, 100f));
-        return b.Contains(new Vector3(world.x, world.y, b.center.z));
+        Vector2 half = (Vector2)mouse.sprite.bounds.size * 0.5f + Vector2.one * clickMargin;
+        return Mathf.Abs(world.x - worldPos.x) <= half.x && Mathf.Abs(world.y - worldPos.y) <= half.y;
     }
 
     private void OnClick(InputAction.CallbackContext _)
@@ -315,8 +318,7 @@ public class MouseRaid : MonoBehaviour
 
     private void UpdateFlee()
     {
-        var p = mouse.transform.position;
-        mouse.transform.position = new Vector3(p.x + dir * fleeSpeed * Time.deltaTime, p.y, p.z);
+        worldPos.x += dir * fleeSpeed * Time.deltaTime;
         if (phaseTime >= startleSeconds || fleeSprite == null) mouse.sprite = RunSprite();
         if (phaseTime < fleeSeconds) return;
 
@@ -332,10 +334,29 @@ public class MouseRaid : MonoBehaviour
         return new Vector2(x, pos.y - piece.Radius + standHeight);
     }
 
-    private void Place(Vector2 world) =>
-        mouse.transform.position = new Vector3(world.x, world.y, mouse.transform.position.z);
+    private void Place(Vector2 world) => worldPos = world;
 
-    private void Face(float facing) => mouse.flipX = facing < 0f;
+    private void Face(float facing) => flipped = facing < 0f;
+
+    // 월드 위치를 카메라로 HUD 캔버스 위 자리로 옮긴다. 카메라 흔들림과 맞게 매 프레임 마지막에.
+    private void LateUpdate()
+    {
+        if (mouse == null || !mouse.enabled || worldCamera == null || mouse.sprite == null) return;
+
+        var canvasRect = (RectTransform)mouse.canvas.rootCanvas.transform;
+        Vector2 Local(Vector2 world)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, worldCamera.WorldToScreenPoint(world), null, out var local);
+            return local;
+        }
+        Vector2 center = Local(worldPos);
+        float unit = Vector2.Distance(Local(worldPos + Vector2.right), center); // 월드 1유닛이 캔버스에서 차지하는 길이
+        var rt = mouse.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = (Vector2)mouse.sprite.bounds.size * unit;
+        rt.anchoredPosition = center;
+        rt.localScale = new Vector3(flipped ? -1f : 1f, 1f, 1f);
+    }
 
     private Sprite RunSprite()
     {
