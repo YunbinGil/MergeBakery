@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 강아지 앞발 드래그 (#89): 판의 조각을 집어 오븐에 넣는 공통 조작. 무엇을 집을 수 있는지는 호출하는 쪽이
 /// <see cref="GameManager.SetDragFilter"/>로 정하고, 집을 수 있는 조각은 외곽선이 은은하게 빛난다.
+/// 집을 수 있는 조각을 누르면 오븐 둘레도 조각과 같은 빨간 글로우로 깜빡여 놓을 자리를 알린다 (#103).
 /// 집을 수 있는 조각을 누르면 배달 연출의 흰 강아지 앞발이 뻗어 와 조각을 잡고, 버튼을 누른 채 포인터를 따라간다.
 /// 오븐 위에서 놓으면 앞발이 조각을 오븐에 넣고 사라지며 <see cref="GameManager.PieceDragEnded"/>로 결과를 알리고,
 /// 다른 곳에서 놓거나 Esc를 누르면 조각은 집었던 자리로 돌아간다.
@@ -121,6 +122,7 @@ public class PieceDragController : MonoBehaviour
         grabOffset = (Vector2)piece.transform.position - pointerWorld;
         pawGrip = CanvasOf(piece.transform.position);
         SetPhase(Phase.Reach);
+        if (oven != null) oven.SetDropGlow(true);
         paw.gameObject.SetActive(true);
         Animate(0f);
         return true;
@@ -241,7 +243,11 @@ public class PieceDragController : MonoBehaviour
     private void Finish(bool inOven)
     {
         pawGrip = CanvasOf(piece.transform.position);
-        if (oven != null) oven.SetHover(false);
+        if (oven != null)
+        {
+            oven.SetHover(false);
+            oven.SetDropGlow(false);
+        }
         SetPhase(Phase.Retract); // 상태 변경 알림(OnStateChanged)이 연출을 접지 않게 먼저 바꾼다
         piece = null;
         game.EndPieceDrag(inOven);
@@ -250,7 +256,11 @@ public class PieceDragController : MonoBehaviour
     // 연출을 모두 접는다 (다시 시작·판이 끝남·꺼짐·연출 끝).
     private void StopAll()
     {
-        if (oven != null) oven.SetHover(false);
+        if (oven != null)
+        {
+            oven.SetHover(false);
+            oven.SetDropGlow(false);
+        }
         piece = null;
         if (paw != null) paw.gameObject.SetActive(false);
         phase = Phase.Idle;

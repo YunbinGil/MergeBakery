@@ -4,6 +4,7 @@
 
 - oven.png        (56×64) 판 오른쪽 옆에 놓는 오븐. 앞에서 본 모습. 굴뚝에서 연기가 난다 (연기는 파티클).
 - bellows.png     (28×20) 오븐 예열 때 오븐 옆에 나타나는 풀무 (#93). 왼쪽이 노즐(오븐 쪽), 오른쪽이 손잡이.
+- oven_open_1/2.png (56×64) 조각을 끌고 오븐 위에 올렸을 때 문이 반쯤/활짝 열린 모습 (#103). 닫힌 그림과 실루엣이 같다.
 - oven_bubble.png (64×34) 오븐 고장 말풍선 바탕. 흰 바탕, #3B3030 외곽선, 아래 그림자, 왼쪽 아래로 꼬리. 안은 비워 둔다 (그림·글자는 씬에서 얹는다).
 
 색은 docs/art-style-guide.md의 UI 팔레트와 구운 색 계열. 외곽선은 검정이 아니라 그 면의 어두운 톤.
@@ -29,7 +30,40 @@ EMBER_MID = rgb("#E88F3A")
 EMBER_HIGH = rgb("#F5C26B")
 
 
-def make_oven():
+def draw_open_door(cv, level):
+    """문이 아래로 젖혀지며 열린다 (앞에서 보면 문이 눕는 만큼 납작해진다). 안은 어두운 칸에 바닥 쪽 불빛과 선반."""
+    cavity = rect(9, 28, 46, 53)
+    fill(cv, cavity, INK)
+    fill(cv, rect(10, 29, 45, 52), mix(INK, EMBER_LOW, 0.3))
+    fill(cv, rect(10, 40, 45, 52), mix(INK, EMBER_LOW, 0.75))
+    fill(cv, rect(10, 46, 45, 52), EMBER_MID)
+    fill(cv, rect(10, 50, 45, 52), EMBER_HIGH)
+    for x in range(10, 46):                       # 선반 줄
+        cv.put(x, 41, mix(WALL, INK, 0.45))
+    for y in range(28, 54):                       # 안쪽 가장자리 그늘
+        cv.put(9, y, OUTLINE)
+        cv.put(46, y, OUTLINE)
+    for x in range(9, 47):
+        cv.put(x, 28, OUTLINE)
+    # 문: 아래 가장자리(경첩)에 붙어 납작해진다
+    top = 41 if level == 1 else 51
+    door = rect(7, top, 48, 54, cut=2 if level == 1 else 1)
+    fill(cv, door, BODY_SHADE)
+    for (x, y) in door:
+        if (x - 1, y) not in door or (x + 1, y) not in door or (x, y - 1) not in door or (x, y + 1) not in door:
+            cv.put(x, y, OUTLINE)
+    # 손잡이 막대는 문 윗가장자리를 따라 내려온다
+    hy = top + 2 if level == 1 else top + 1
+    fill(cv, rect(11, hy, 44, hy + (2 if level == 1 else 1)), WALL)
+    fill(cv, rect(11, hy, 44, hy), mix(WALL, BODY_LIGHT, 0.5))
+    if level == 1:                                 # 반쯤 열린 문의 유리창 (납작)
+        fill(cv, rect(12, top + 6, 43, top + 9), INK)
+        for x in range(12, 44):
+            cv.put(x, top + 5, mix(WALL, INK, 0.2))
+
+
+def make_oven(open_level=0):
+    """open_level 0 = 닫힘(oven.png), 1 = 문이 반쯤 열림(oven_open_1), 2 = 활짝 열림(oven_open_2). 같은 56×64 캔버스."""
     cv = Canvas(56, 64)
 
     # 굴뚝 (위 오른쪽)
@@ -72,37 +106,41 @@ def make_oven():
         if x in (43, 48) or y in (15, 19):
             cv.put(x, y, mix(EMBER_MID, INK, 0.5))
 
-    # 문 손잡이 (문 위 가로 막대)
-    fill(cv, rect(11, 24, 44, 26), WALL)
-    fill(cv, rect(11, 24, 44, 24), mix(WALL, BODY_LIGHT, 0.5))
-    fill(cv, rect(11, 26, 44, 26), mix(WALL, INK, 0.35))
+    if open_level == 0:
+        # 문 손잡이 (문 위 가로 막대)
+        fill(cv, rect(11, 24, 44, 26), WALL)
+        fill(cv, rect(11, 24, 44, 24), mix(WALL, BODY_LIGHT, 0.5))
+        fill(cv, rect(11, 26, 44, 26), mix(WALL, INK, 0.35))
 
-    # 문과 유리창
-    door = rect(7, 28, 48, 54, cut=2)
-    fill(cv, door, BODY_SHADE)
-    for (x, y) in door:
-        if (x - 1, y) not in door or (x + 1, y) not in door or (x, y - 1) not in door or (x, y + 1) not in door:
-            cv.put(x, y, OUTLINE)
-    window = rect(12, 32, 43, 49)
-    fill(cv, window, INK)
-    # 안쪽 불빛: 아래가 밝다 (3단 계단)
-    fill(cv, rect(13, 33, 42, 48), mix(INK, EMBER_LOW, 0.35))
-    fill(cv, rect(13, 40, 42, 48), mix(INK, EMBER_LOW, 0.8))
-    fill(cv, rect(13, 44, 42, 48), EMBER_MID)
-    fill(cv, rect(13, 47, 42, 48), EMBER_HIGH)
-    # 유리 반사 (왼쪽 위 대각선 두 줄)
-    for i in range(5):
-        cv.put(15 + i, 38 - i, alpha(rgb("#FFFFFF"), 150))
-    for i in range(3):
-        cv.put(21 + i, 38 - i, alpha(rgb("#FFFFFF"), 110))
-    # 창틀
-    for x in range(12, 44):
-        cv.put(x, 32, mix(WALL, INK, 0.2))
-    for y in range(32, 50):
-        cv.put(12, y, mix(WALL, INK, 0.2))
-        cv.put(43, y, mix(WALL, INK, 0.2))
-    for x in range(12, 44):
-        cv.put(x, 49, mix(WALL, INK, 0.2))
+        # 문과 유리창
+        door = rect(7, 28, 48, 54, cut=2)
+        fill(cv, door, BODY_SHADE)
+        for (x, y) in door:
+            if (x - 1, y) not in door or (x + 1, y) not in door or (x, y - 1) not in door or (x, y + 1) not in door:
+                cv.put(x, y, OUTLINE)
+        window = rect(12, 32, 43, 49)
+        fill(cv, window, INK)
+        # 안쪽 불빛: 아래가 밝다 (3단 계단)
+        fill(cv, rect(13, 33, 42, 48), mix(INK, EMBER_LOW, 0.35))
+        fill(cv, rect(13, 40, 42, 48), mix(INK, EMBER_LOW, 0.8))
+        fill(cv, rect(13, 44, 42, 48), EMBER_MID)
+        fill(cv, rect(13, 47, 42, 48), EMBER_HIGH)
+        # 유리 반사 (왼쪽 위 대각선 두 줄)
+        for i in range(5):
+            cv.put(15 + i, 38 - i, alpha(rgb("#FFFFFF"), 150))
+        for i in range(3):
+            cv.put(21 + i, 38 - i, alpha(rgb("#FFFFFF"), 110))
+        # 창틀
+        for x in range(12, 44):
+            cv.put(x, 32, mix(WALL, INK, 0.2))
+        for y in range(32, 50):
+            cv.put(12, y, mix(WALL, INK, 0.2))
+            cv.put(43, y, mix(WALL, INK, 0.2))
+        for x in range(12, 44):
+            cv.put(x, 49, mix(WALL, INK, 0.2))
+
+    else:
+        draw_open_door(cv, open_level)
 
     # 발
     for x0 in (6, 43):
@@ -181,6 +219,8 @@ def make_bellows():
 def main():
     os.makedirs(OUT, exist_ok=True)
     make_oven().save(os.path.join(OUT, "oven.png"))
+    make_oven(1).save(os.path.join(OUT, "oven_open_1.png"))
+    make_oven(2).save(os.path.join(OUT, "oven_open_2.png"))
     make_bubble().save(os.path.join(OUT, "oven_bubble.png"))
     make_bellows().save(os.path.join(OUT, "bellows.png"))
     print("→", OUT)
