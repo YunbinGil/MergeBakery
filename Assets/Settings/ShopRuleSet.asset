@@ -65,4 +65,8 @@ MonoBehaviour:
   mouseMinDelay: 45
   mouseMaxDelay: 75
   mouseDragSeconds: 3
+  whipShower: 1
+  whipShowerSales: 6
+  whipShowerCount: 4
+  whipShowerSeconds: 5
   mouseApproachSeconds: 1
