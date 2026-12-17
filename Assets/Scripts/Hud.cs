@@ -28,6 +28,8 @@ public class Hud : MonoBehaviour
     [SerializeField] private TMP_Text gameOverText;
     [Tooltip("영업 모드에서 하트가 0이 되어 폐점했을 때의 문구")]
     [SerializeField, TextArea] private string closedMessage = "영업 종료";
+    [Tooltip("영업 모드에서 플레이어가 매장 문 닫기로 직접 마감했을 때의 문구")]
+    [SerializeField, TextArea] private string selfClosedMessage = "오늘 영업 끝!";
     [SerializeField] private float nextLabelOffset = 1.1f;
 
     [Header("게임오버 버튼")]
@@ -189,13 +191,19 @@ public class Hud : MonoBehaviour
             : $"{scoreLine}\n<size={resultBestSize}>최고 {label} {game.BestScore}</size>";
     }
 
+    private string GameOverMessage()
+    {
+        if (!game.ReputationEnabled) return gameOverMessage;
+        return game.ClosedByPlayer ? selfClosedMessage : closedMessage;
+    }
+
     private void OnNextChanged(DropSpec next) => nextNameText.text = game.Config.NameOf(next);
 
     private void OnStateChanged(GameManager.GameState state)
     {
         bool over = state == GameManager.GameState.GameOver;
         gameOverPanel.SetActive(over);
-        if (over && gameOverText != null) gameOverText.text = game.ReputationEnabled ? closedMessage : gameOverMessage;
+        if (over && gameOverText != null) gameOverText.text = GameOverMessage();
         // 모드를 고르기 전(타이틀·모드 선택 화면)에는 NEXT 라벨·품목 이름을 숨긴다.
         bool started = game.HasStarted;
         nextLabel.enabled = started;
