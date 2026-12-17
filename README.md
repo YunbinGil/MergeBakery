@@ -68,7 +68,7 @@
 
 ## 실행 방법
 
-- Windows: [내려받기](https://drive.google.com/file/d/1z0S4se9kAaX4sPxx_S46QHrOTff5OIal/view?usp=sharing)에서 zip을 내려받아 압축을 풀고 `DropMerge.exe` 실행
+- Windows: [내려받기](https://drive.google.com/file/d/1z0S4se9kAaX4sPxx_S46QHrOTff5OIal/view?usp=sharing)에서 zip을 내려받아 압축을 풀고 `MergeBakery.exe` 실행
 
 ## 크레딧
 
