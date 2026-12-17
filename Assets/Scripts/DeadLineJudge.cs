@@ -45,22 +45,17 @@ public class DeadLineJudge
         float spawnGraceTime, float gameOverDelay)
     {
         bool anyOverLine = false;
-        bool anyGraceOverLine = false;
         foreach (var piece in pieces)
         {
             if (!IsOverLine(piece, lineY)) continue;
-            if (InSpawnGrace(piece, now, spawnGraceTime))
-            {
-                anyGraceOverLine = true;
-                continue;
-            }
+            if (InSpawnGrace(piece, now, spawnGraceTime)) continue; // 스폰 직후 내려가는 중: 바도 띄우지 않는다 (#104)
             anyOverLine = true;
             break;
         }
 
         overLineTimer = anyOverLine ? overLineTimer + deltaTime : 0f;
 
-        Status = anyOverLine ? LineStatus.Counting : anyGraceOverLine ? LineStatus.GraceOnly : LineStatus.None;
+        Status = anyOverLine ? LineStatus.Counting : LineStatus.None;
         Progress = Ratio(overLineTimer, gameOverDelay, anyOverLine);
 
         return overLineTimer >= gameOverDelay;
@@ -75,17 +70,12 @@ public class DeadLineJudge
         float spawnGraceTime, float gameOverDelay)
     {
         nextPieceTimers.Clear();
-        bool anyGraceOverLine = false;
         Piece longest = null;
         float longestTime = 0f;
         foreach (var piece in pieces)
         {
             if (!IsOverLine(piece, lineY)) continue;
-            if (InSpawnGrace(piece, now, spawnGraceTime))
-            {
-                anyGraceOverLine = true;
-                continue;
-            }
+            if (InSpawnGrace(piece, now, spawnGraceTime)) continue; // 스폰 직후 내려가는 중: 바도 띄우지 않는다 (#104)
             pieceTimers.TryGetValue(piece, out float time);
             time += deltaTime;
             nextPieceTimers[piece] = time;
@@ -98,7 +88,7 @@ public class DeadLineJudge
         (pieceTimers, nextPieceTimers) = (nextPieceTimers, pieceTimers);
 
         bool anyOverLine = longest != null;
-        Status = anyOverLine ? LineStatus.Counting : anyGraceOverLine ? LineStatus.GraceOnly : LineStatus.None;
+        Status = anyOverLine ? LineStatus.Counting : LineStatus.None;
         Progress = Ratio(longestTime, gameOverDelay, anyOverLine);
 
         if (!anyOverLine || longestTime < gameOverDelay) return null;
