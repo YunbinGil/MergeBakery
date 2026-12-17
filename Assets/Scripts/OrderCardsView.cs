@@ -4,6 +4,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// 손님 주문 카드와 판매 입력. 카드는 Container 왼편에 위에서부터 슬롯 순서대로 세로로 쌓는다.
@@ -15,7 +18,8 @@ using UnityEngine.UI;
 /// 새 주문은 맨 아래 카드에 "new!" 글자와 함께 나타난다.
 /// 판매하면 먼저 팔린 조각이 판에서 떠올라 카드의 자기 품목 그림으로 날아가 담기고, 다 담기면 카드가 왼쪽으로
 /// 빠져나가며(손님이 받아 감) 보상 글자가 떠오른다. 그동안 아래 카드는 기다렸다가 그다음에 올라온다.
-/// UI 오브젝트는 씬에 미리 만들어 둔다.
+/// UI 오브젝트는 씬에 미리 만들어 둔다. 카드의 CanvasGroup과 new! 그림자는 Edit Mode의 "카드 연출 부품 다시 만들기"로 만든다 (#84).
+/// 실행 중에 만드는 것은 판매 순간의 일회성 연출(사라지는 카드 복제, 날아가는 조각, 보상 글자)뿐이다.
 /// </summary>
 /// <remarks>
 /// 연출은 보이는 것만 바꾼다. 주문 목록(데이터)은 GameManager가 바꾸는 즉시 카드 i = 주문 i로 다시 그리고,
@@ -51,6 +55,10 @@ public class OrderCardsView : MonoBehaviour
         public TMP_Text reward;
         [Tooltip("새 주문이 나타날 때 잠깐 떴다 사라지는 \"new!\" 글자. 평소에는 꺼 둔다")]
         public TMP_Text newBadge;
+        [Tooltip("new! 글자 바로 뒤에 깔리는 그림자 글자. \"카드 연출 부품 다시 만들기\"로 만든다")]
+        public TMP_Text newBadgeShadow;
+        [Tooltip("카드 전체 투명도·클릭 (연출용). \"카드 연출 부품 다시 만들기\"로 붙인다")]
+        public CanvasGroup group;
     }
 
     // 카드 한 장의 연출 상태.
@@ -367,22 +375,19 @@ public class OrderCardsView : MonoBehaviour
         motions = new CardMotion[cards.Length];
         for (int i = 0; i < cards.Length; i++)
         {
-            var root = cards[i].root;
-            var group = root.GetComponent<CanvasGroup>();
-            if (group == null) group = root.AddComponent<CanvasGroup>();
-            motions[i] = new CardMotion { group = group };
-            var badge = cards[i].newBadge;
+            var card = cards[i];
+            if (card.group == null)
+                Debug.LogError($"OrderCardsView: 카드 {i}의 CanvasGroup이 비어 있음. \"카드 연출 부품 다시 만들기\"를 실행할 것", this);
+            motions[i] = new CardMotion { group = card.group, badgeShadow = card.newBadgeShadow };
+            var badge = card.newBadge;
             if (badge != null)
             {
                 // new!는 연출 중 흐려질 수 있으므로 원래 색은 불투명으로 잡는다.
                 var color = badge.color;
                 color.a = 1f;
                 motions[i].badgeColor = color;
-                // 글자만 띄우면 잘 안 보여서 굵게 + 그림자.
-                badge.fontStyle |= FontStyles.Bold;
-                motions[i].badgeShadow = ShadowOf(badge);
                 badge.gameObject.SetActive(false);
-                motions[i].badgeShadow.gameObject.SetActive(false);
+                if (card.newBadgeShadow != null) card.newBadgeShadow.gameObject.SetActive(false);
             }
         }
     }
@@ -847,4 +852,39 @@ public class OrderCardsView : MonoBehaviour
         foreach (var piece in game.SelectedPieces) if (piece.Tier == tier) return true;
         return false;
     }
+#if UNITY_EDITOR
+    /// <summary>
+    /// 카드마다 CanvasGroup을 붙이고, new! 글자를 굵게 한 뒤 바로 뒤에 그림자 글자를 만들어 연결한다 (Edit Mode 전용).
+    /// 이미 있으면 그것을 다시 맞춘다. 씬 저장은 부르는 쪽이 한다.
+    /// </summary>
+    [ContextMenu("카드 연출 부품 다시 만들기")]
+    public string RebuildCardParts()
+    {
+        if (EditorApplication.isPlaying) return "Edit Mode에서만";
+        Undo.RecordObject(this, "카드 연출 부품 다시 만들기");
+        int shadows = 0;
+        foreach (var card in cards)
+        {
+            if (card.root == null) continue;
+            card.group = card.root.GetComponent<CanvasGroup>();
+            if (card.group == null) card.group = Undo.AddComponent<CanvasGroup>(card.root);
+
+            var badge = card.newBadge;
+            if (badge == null) continue;
+            Undo.RecordObject(badge, "카드 연출 부품 다시 만들기");
+            // 글자만 띄우면 잘 안 보여서 굵게 + 그림자.
+            badge.fontStyle |= FontStyles.Bold;
+            bool existed = badge.transform.parent.Find(badge.name + ShadowSuffix) != null;
+            card.newBadgeShadow = ShadowOf(badge);
+            if (!existed) Undo.RegisterCreatedObjectUndo(card.newBadgeShadow.gameObject, "카드 연출 부품 다시 만들기");
+            badge.gameObject.SetActive(false);
+            card.newBadgeShadow.gameObject.SetActive(false);
+            EditorUtility.SetDirty(badge);
+            EditorUtility.SetDirty(card.newBadgeShadow);
+            shadows++;
+        }
+        EditorUtility.SetDirty(this);
+        return $"카드 {cards.Length}장, new! 그림자 {shadows}개";
+    }
+#endif
 }

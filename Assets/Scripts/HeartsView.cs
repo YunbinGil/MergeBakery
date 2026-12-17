@@ -1,6 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// 영업 모드 가게 평판: 하트 칸(최대 하트 수만큼)과 하트를 잃고 얻을 때의 피드백 (HUD 캔버스).
@@ -8,8 +10,9 @@ using UnityEngine.UI;
 /// 회복한 하트(웨딩케이크 배달)는 하얗게 커졌다가 꽉 찬 하트로 돌아온다. 가게 평판이 꺼져 있으면 숨긴다.
 /// </summary>
 /// <remarks>
-/// 하트 칸 묶음(heartRoot)과 번쩍임 이미지(flashOverlay)는 씬에 미리 만들어 두고, 하트 칸 하나하나는 코드에서 만든다.
-/// 하트 스프라이트(픽셀아트)를 넣지 않으면 코드에서 흰 하트를 만든다. 애니메이션은 unscaled 시간으로 돌아서 폐점(게임오버) 뒤에도 끝까지 보인다.
+/// 하트 칸 묶음(heartRoot), 하트 칸(hearts), 번쩍임 이미지(flashOverlay)는 모두 씬에 미리 만들어 두고 켜고 끄기만 한다.
+/// 하트 칸은 룰셋들의 최대 하트 수 중 가장 큰 값만큼 Edit Mode의 "하트 칸 다시 만들기"로 만든다 (#84).
+/// 애니메이션은 unscaled 시간으로 돌아서 폐점(게임오버) 뒤에도 끝까지 보인다.
 /// </remarks>
 public class HeartsView : MonoBehaviour
 {
@@ -19,8 +22,11 @@ public class HeartsView : MonoBehaviour
     [Tooltip("하트를 잃을 때 번쩍이는 전체 화면 이미지 (클릭을 받지 않음)")]
     [SerializeField] private Image flashOverlay;
 
+    [Tooltip("하트 칸 (왼쪽부터). \"하트 칸 다시 만들기\"로 만든다. 판의 최대 하트 수만큼만 켠다")]
+    [SerializeField] private Image[] hearts = new Image[0];
+
     [Header("모양")]
-    [Tooltip("하트 그림 (Assets/Sprites/UI/ui_heart). 비우면 코드에서 흰 하트를 만들어 fullColor로 칠한다")]
+    [Tooltip("하트 그림 (Assets/Sprites/UI/ui_heart). 흰 그림을 fullColor·emptyColor로 칠한다")]
     [SerializeField] private Sprite heartSpriteAsset;
     [SerializeField] private float heartSize = 64f;
     [SerializeField] private float spacing = 12f;
@@ -43,27 +49,18 @@ public class HeartsView : MonoBehaviour
     [Tooltip("회복한 하트가 가장 클 때의 배율")]
     [SerializeField, Min(1f)] private float gainPunchScale = 1.4f;
 
-    private readonly List<Image> hearts = new List<Image>();
-    private Sprite heartSprite;
     private int losingIndex = -1;
     private float loseElapsed;
     private int gainingIndex = -1;
     private float gainElapsed;
     private float flashElapsed;
+    private bool warnedShortage;
 
     private void Awake()
     {
-        heartSprite = heartSpriteAsset != null ? heartSpriteAsset : CreateHeartSprite(128);
         flashOverlay.raycastTarget = false;
         flashOverlay.gameObject.SetActive(false);
         flashElapsed = flashDuration;
-    }
-
-    private void OnDestroy()
-    {
-        if (heartSprite == null || heartSprite == heartSpriteAsset) return;
-        Destroy(heartSprite.texture);
-        Destroy(heartSprite);
     }
 
     private void OnEnable()
@@ -121,8 +118,12 @@ public class HeartsView : MonoBehaviour
         }
 
         int max = game.MaxHearts;
-        while (hearts.Count < max) hearts.Add(CreateHeart(hearts.Count));
-        for (int i = 0; i < hearts.Count; i++)
+        if (max > hearts.Length && !warnedShortage)
+        {
+            warnedShortage = true;
+            Debug.LogError($"HeartsView: 최대 하트 {max}개인데 하트 칸이 {hearts.Length}개뿐. \"하트 칸 다시 만들기\"를 실행할 것", this);
+        }
+        for (int i = 0; i < hearts.Length; i++)
         {
             bool used = i < max;
             if (hearts[i].gameObject.activeSelf != used) hearts[i].gameObject.SetActive(used);
@@ -149,7 +150,7 @@ public class HeartsView : MonoBehaviour
 
         UpdateGainAnimation();
 
-        if (losingIndex < 0 || losingIndex >= hearts.Count) return;
+        if (losingIndex < 0 || losingIndex >= hearts.Length) return;
         loseElapsed += Time.unscaledDeltaTime;
         float p = Mathf.Clamp01(loseElapsed / loseDuration);
         var heart = (RectTransform)hearts[losingIndex].transform;
@@ -179,7 +180,7 @@ public class HeartsView : MonoBehaviour
 
     private void StopLoseAnimation()
     {
-        if (losingIndex >= 0 && losingIndex < hearts.Count)
+        if (losingIndex >= 0 && losingIndex < hearts.Length)
         {
             var heart = (RectTransform)hearts[losingIndex].transform;
             heart.localScale = Vector3.one;
@@ -192,7 +193,7 @@ public class HeartsView : MonoBehaviour
     // 회복: 앞 40%는 빈 하트가 하얗게 커지고, 나머지는 원래 크기의 꽉 찬 하트로 돌아온다.
     private void UpdateGainAnimation()
     {
-        if (gainingIndex < 0 || gainingIndex >= hearts.Count) return;
+        if (gainingIndex < 0 || gainingIndex >= hearts.Length) return;
         gainElapsed += Time.unscaledDeltaTime;
         float p = Mathf.Clamp01(gainElapsed / gainDuration);
         float scale;
@@ -216,7 +217,7 @@ public class HeartsView : MonoBehaviour
 
     private void StopGainAnimation()
     {
-        if (gainingIndex >= 0 && gainingIndex < hearts.Count)
+        if (gainingIndex >= 0 && gainingIndex < hearts.Length)
         {
             hearts[gainingIndex].transform.localScale = Vector3.one;
             hearts[gainingIndex].color = gainingIndex < game.Hearts ? fullColor : emptyColor;
@@ -227,53 +228,47 @@ public class HeartsView : MonoBehaviour
     private Vector2 SlotPosition(int index) =>
         new Vector2(index * (heartSize + spacing) + heartSize * 0.5f, -heartSize * 0.5f);
 
-    private Image CreateHeart(int index)
+#if UNITY_EDITOR
+    /// <summary>
+    /// heartRoot 안의 하트 칸을 지우고, 룰셋 에셋들의 최대 하트 수 중 가장 큰 값만큼 다시 만들어 hearts에 연결한다 (Edit Mode 전용).
+    /// 씬 저장은 부르는 쪽이 한다.
+    /// </summary>
+    [ContextMenu("하트 칸 다시 만들기")]
+    public string RebuildHearts()
     {
-        var go = new GameObject($"Heart{index}", typeof(RectTransform), typeof(Image));
-        go.layer = heartRoot.gameObject.layer;
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(heartRoot, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(heartSize, heartSize);
-        rt.anchoredPosition = SlotPosition(index);
-        var image = go.GetComponent<Image>();
-        image.sprite = heartSprite;
-        image.preserveAspect = true;
-        image.raycastTarget = false;
-        return image;
-    }
+        if (EditorApplication.isPlaying) return "Edit Mode에서만";
+        if (heartRoot == null || heartSpriteAsset == null) return "heartRoot·하트 그림 연결이 비어 있음";
 
-    // 하트 곡선 (x² + y² − 1)³ − x²y³ ≤ 0 을 채운 흰 스프라이트. 가장자리는 1픽셀 정도 부드럽게.
-    private static Sprite CreateHeartSprite(int size)
-    {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        int count = 1;
+        foreach (var guid in AssetDatabase.FindAssets("t:RuleSet"))
         {
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
-            name = "HeartSprite",
-        };
-        var pixels = new Color32[size * size];
-        const float extent = 1.3f; // 곡선이 x ∈ [-1.14, 1.14], y ∈ [-1, 1.24] 안에 들어온다
-        float step = 2f * extent / size;
-        for (int py = 0; py < size; py++)
-        {
-            for (int px = 0; px < size; px++)
-            {
-                // 2×2 슈퍼샘플로 가장자리를 부드럽게.
-                int inside = 0;
-                for (int s = 0; s < 4; s++)
-                {
-                    float x = -extent + (px + 0.25f + 0.5f * (s & 1)) * step;
-                    float y = -extent + (py + 0.25f + 0.5f * (s >> 1)) * step + 0.1f;
-                    float k = x * x + y * y - 1f;
-                    if (k * k * k - x * x * y * y * y <= 0f) inside++;
-                }
-                pixels[py * size + px] = new Color32(255, 255, 255, (byte)(inside * 255 / 4));
-            }
+            var rules = AssetDatabase.LoadAssetAtPath<RuleSet>(AssetDatabase.GUIDToAssetPath(guid));
+            if (rules != null) count = Mathf.Max(count, rules.MaxHearts);
         }
-        tex.SetPixels32(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+
+        Undo.RecordObject(this, "하트 칸 다시 만들기");
+        for (int i = heartRoot.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(heartRoot.GetChild(i).gameObject);
+        hearts = new Image[count];
+        for (int i = 0; i < count; i++)
+        {
+            var go = new GameObject($"Heart{i}", typeof(RectTransform), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(go, "하트 칸 다시 만들기");
+            go.layer = heartRoot.gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(heartRoot, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(heartSize, heartSize);
+            rt.anchoredPosition = SlotPosition(i);
+            var image = go.GetComponent<Image>();
+            image.sprite = heartSpriteAsset;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            image.color = fullColor;
+            hearts[i] = image;
+        }
+        EditorUtility.SetDirty(this);
+        return $"하트 칸 {count}개";
     }
+#endif
 }

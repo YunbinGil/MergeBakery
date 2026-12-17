@@ -1,43 +1,37 @@
 using System.Collections;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// 머지 순간(단계가 높을수록 크게), 웨딩케이크 완성, 반죽 굽기 완료 때 네모 도트 파티클을 터뜨린다.
 /// GameManager의 Merged·DoughBaked 이벤트를 듣고, 수치와 색은 ParticleFxConfig에서 읽는다.
 /// 판이 다시 시작되거나 타이틀·모드 선택으로 돌아가면 남은 파티클을 지운다.
 /// </summary>
+/// <remarks>
+/// 파티클 시스템 다섯 개는 자식으로 미리 만들어 두고 Emit만 한다. Edit Mode의 "파티클 시스템 다시 만들기"로 만든다 (#84).
+/// 도트 그림은 재질(Assets/Settings/ParticleFx.mat)의 흰 1×1 텍스처를 그대로 쓴다. 정렬 순서는 만들 때 설정에서 읽으므로
+/// ParticleFxConfig.SortingOrder를 바꾸면 다시 만든다.
+/// </remarks>
 public class ParticleFx : MonoBehaviour
 {
     [SerializeField] private GameManager game;
     [SerializeField] private ParticleFxConfig config;
-    [Tooltip("도트를 그릴 재질 (URP 2D Sprite-Unlit). 흰 도트 텍스처는 코드에서 만든다")]
+    [Tooltip("도트를 그릴 재질 (URP 2D Sprite-Unlit, 흰 1×1 도트 텍스처)")]
     [SerializeField] private Material material;
 
-    private ParticleSystem mergeSystem;
-    private ParticleSystem weddingSystem;
-    private ParticleSystem sparkleSystem;
-    private ParticleSystem crumbSystem;
-    private ParticleSystem steamSystem;
-    private Material dotMaterial;
-    private Texture2D dotTexture;
+    [Header("미리 만든 파티클 시스템 (\"파티클 시스템 다시 만들기\")")]
+    [SerializeField] private ParticleSystem mergeSystem;
+    [SerializeField] private ParticleSystem weddingSystem;
+    [SerializeField] private ParticleSystem sparkleSystem;
+    [SerializeField] private ParticleSystem crumbSystem;
+    [SerializeField] private ParticleSystem steamSystem;
 
     private void Awake()
     {
-        dotTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
-        {
-            filterMode = FilterMode.Point,
-            wrapMode = TextureWrapMode.Clamp,
-            name = "ParticleDot",
-        };
-        dotTexture.SetPixel(0, 0, Color.white);
-        dotTexture.Apply();
-        dotMaterial = new Material(material) { name = "ParticleDot (Instance)", mainTexture = dotTexture };
-
-        mergeSystem = CreateSystem("Merge");
-        weddingSystem = CreateSystem("Wedding");
-        sparkleSystem = CreateSystem("WeddingSparkle");
-        crumbSystem = CreateSystem("BakeCrumbs");
-        steamSystem = CreateSystem("BakeSteam");
+        if (mergeSystem == null || weddingSystem == null || sparkleSystem == null || crumbSystem == null || steamSystem == null)
+            Debug.LogError("ParticleFx: 파티클 시스템 연결이 비어 있음. \"파티클 시스템 다시 만들기\"를 실행할 것", this);
     }
 
     private void OnEnable()
@@ -56,12 +50,6 @@ public class ParticleFx : MonoBehaviour
         game.DoughBaked -= OnDoughBaked;
         game.Restarted -= Clear;
         game.StateChanged -= OnStateChanged;
-    }
-
-    private void OnDestroy()
-    {
-        if (dotMaterial != null) Destroy(dotMaterial);
-        if (dotTexture != null) Destroy(dotTexture);
     }
 
     private void OnMerged(int tier, bool fromDough, Vector2 position)
@@ -114,7 +102,7 @@ public class ParticleFx : MonoBehaviour
 
     private void Emit(ParticleSystem system, ParticleFxConfig.Burst burst, Vector2 center, float radius, Color[] colors)
     {
-        if (burst.count <= 0) return;
+        if (burst.count <= 0 || system == null) return;
         var main = system.main;
         main.gravityModifier = burst.gravity;
 
@@ -134,9 +122,30 @@ public class ParticleFx : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR
+    /// <summary>
+    /// 자식 파티클 시스템 다섯 개를 지우고 다시 만들어 연결한다 (Edit Mode 전용). 씬 저장은 부르는 쪽이 한다.
+    /// </summary>
+    [ContextMenu("파티클 시스템 다시 만들기")]
+    public string RebuildSystems()
+    {
+        if (EditorApplication.isPlaying) return "Edit Mode에서만";
+        if (material == null) return "재질 연결이 비어 있음";
+        Undo.RecordObject(this, "파티클 시스템 다시 만들기");
+        for (int i = transform.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(transform.GetChild(i).gameObject);
+        mergeSystem = CreateSystem("Merge");
+        weddingSystem = CreateSystem("Wedding");
+        sparkleSystem = CreateSystem("WeddingSparkle");
+        crumbSystem = CreateSystem("BakeCrumbs");
+        steamSystem = CreateSystem("BakeSteam");
+        EditorUtility.SetDirty(this);
+        return "파티클 시스템 5개";
+    }
+
     private ParticleSystem CreateSystem(string label)
     {
         var go = new GameObject(label);
+        Undo.RegisterCreatedObjectUndo(go, "파티클 시스템 다시 만들기");
         go.transform.SetParent(transform, false);
         var system = go.AddComponent<ParticleSystem>();
         system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -165,8 +174,9 @@ public class ParticleFx : MonoBehaviour
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
-        renderer.sharedMaterial = dotMaterial;
+        renderer.sharedMaterial = material;
         renderer.sortingOrder = config != null ? config.SortingOrder : 10;
         return system;
     }
+#endif
 }
