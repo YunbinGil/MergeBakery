@@ -19,7 +19,8 @@ MonoBehaviour:
       body: "\uB9C8\uC6B0\uC2A4\uB97C \uC88C\uC6B0\uB85C \uC6C0\uC9C1\uC5EC \uC790\uB9AC\uB97C
         \uACE0\uB974\uACE0 \uD074\uB9AD\uD558\uBA74 \uB5A8\uC5B4\uC9C4\uB2E4.\n\uB2E4\uC74C\uC5D0
         \uB098\uC62C \uC870\uAC01\uC740 \uBBF8\uB9AC \uBCFC \uC218 \uC788\uB2E4.
-        \uC624\uB978\uCABD \uC704 <link>\uB2E4\uC74C</link> \uCE78!"
+        \uC624\uB978\uCABD \uC704 <link>\uB2E4\uC74C</link> \uCE78!\n\uC791\uC740
+        \uC870\uAC01\uC774 \uD6E8\uC52C \uC790\uC8FC \uB098\uC628\uB2E4."
       picture: {fileID: 21300000, guid: a123ab06eb3bfaa4cb652441dc936f43, type: 3}
       pictureScale: 0.75
       pictureLeft: 0
@@ -57,9 +58,10 @@ MonoBehaviour:
         \uC815\uD574\uC9C4\uB2E4."
       body: "\uCFE0\uD0A4\xB7\uB3C4\uB11B\xB7\uBA38\uD540\xB7\uD30C\uC774 \uC911
         \uBB34\uC5C7\uC774 \uB420\uC9C0\uB294 \uAD6C\uC6CC \uBD10\uC57C \uC548\uB2E4.\n\uAD7D\uAE30
-        \uC804 \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uD30C\uC774!
+        \uC804 \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uBA38\uD540!
         \uB0A8\uC740 \uC2DC\uAC04\uC740 <link>\uB3D9\uADF8\uB77C\uBBF8</link>\uB85C.\n\uD0C0\uC774\uBA38\uB294
-        \uB4DC\uB78D\uC2DC\uC810\uBD80\uD130 \uD758\uB7EC\uAC04\uB2E4."
+        \uB4DC\uB78D\uC2DC\uC810\uBD80\uD130 \uD758\uB7EC\uAC04\uB2E4. \uBC18\uC8FD\uC740
+        \uD55C\uB3D9\uC548 \uC548 \uB098\uC628\uB2E4."
       picture: {fileID: 21300000, guid: 319e7a51dc7f9a24da04b49f4fb963b9, type: 3}
       pictureScale: 1
       pictureLeft: 0
@@ -269,7 +271,8 @@ MonoBehaviour:
         width: 0.9272727
         height: 0.78947365
       arrow: 1
-  - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uD718\uD551 \uC18C\uB098\uAE30"
+  - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uD718\uD551 \uC18C\uB098\uAE30\uC640
+      \uBC18\uC8FD"
     items:
     - headline: "\uD310\uB9E4 5\uAC74\uB9C8\uB2E4 \uD718\uD551 \uAC8C\uC774\uC9C0\uAC00
         \uCC28\uC624\uB978\uB2E4."
@@ -304,6 +307,14 @@ MonoBehaviour:
         width: 0.13461539
         height: 0.12349398
       arrow: 0
+    - headline: "\uC601\uC5C5 \uBAA8\uB4DC\uC5D0\uC11C\uB294 \uAD7D\uAE30 \uC804
+        \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uD30C\uC774!"
+      body: "\uD074\uB798\uC2DD\uC740 \uBA38\uD540\uC774 \uB41C\uB2E4."
+      picture: {fileID: 0}
+      pictureScale: 0
+      pictureLeft: 0
+      pictureMarks: []
+      arrow: 1
   - title: "\uC624\uBE10 \uACE0\uC7A5"
     items:
     - headline: "\uC624\uBE10\uC774 \uACE0\uC7A5 \uB098\uBA74 \uBC18\uC8FD\uC774
@@ -452,9 +463,10 @@ MonoBehaviour:
       pictureLeft: 0
       pictureMarks: []
       arrow: 0
-    - headline: "\uB193\uCE58\uBA74 \uADF8 \uC870\uAC01\uC740 \uC0AC\uB77C\uC9C4\uB2E4."
-      body: "\uC810\uC218\uB294 \uBABB \uBC1B\uC9C0\uB9CC \uD558\uD2B8\uB294 \uC783\uC9C0
-        \uC54A\uB294\uB2E4."
+    - headline: "\uB193\uCE58\uBA74 \uADF8 \uC870\uAC01\uC740 \uC0AC\uB77C\uC9C0\uACE0
+        \uC810\uC218\uB97C \uC783\uB294\uB2E4."
+      body: "\uBB3C\uB824 \uAC04 \uC870\uAC01 \uB2E8\uACC4\uC758 \uC810\uC218\uB9CC\uD07C
+        \uAE4E\uC778\uB2E4. \uD558\uD2B8\uB294 \uC783\uC9C0 \uC54A\uB294\uB2E4."
       picture: {fileID: 0}
       pictureScale: 0
       pictureLeft: 0

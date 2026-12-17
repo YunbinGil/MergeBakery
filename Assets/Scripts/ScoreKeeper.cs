@@ -51,6 +51,17 @@ public class ScoreKeeper
         return score;
     }
 
+    /// <summary>생쥐에게 조각을 뺏겼을 때 잃는 점수: 그 단계 score × multiplier. 특수 조각(tier < 0)은 0.</summary>
+    public int StolenPenaltyOf(int tier, int multiplier) => tier < 0 ? 0 : config.Get(tier).score * multiplier;
+
+    /// <summary>뺏긴 조각의 점수를 깎고(0 밑으로는 내려가지 않는다) 실제로 깎인 값을 돌려준다.</summary>
+    public int SubtractStolenPenalty(int tier, int multiplier)
+    {
+        int lost = Math.Min(Score, StolenPenaltyOf(tier, multiplier));
+        if (lost > 0) Add(-lost);
+        return lost;
+    }
+
     public void Reset()
     {
         Score = 0;

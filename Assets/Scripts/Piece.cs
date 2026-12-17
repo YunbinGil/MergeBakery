@@ -23,6 +23,9 @@ public class Piece : MonoBehaviour
     /// <summary>판매 중 외곽선 발광: 꺼짐, 고를 수 있음(깜빡임), 고름(계속 켜짐).</summary>
     public enum SellGlow { Off, Selectable, Selected, Oven }
 
+    [Tooltip("머지로 생긴 조각의 충돌체가 부모 조각 크기에서 원래 크기로 부푸는 시간 (초). 한 번에 커지면 이웃·벽에 끼어 떨다가 빠진다")]
+    [SerializeField, Min(0f)] private float mergeInflateDuration = 0.12f;
+
     [Header("판매 발광 (#75) — 두께·색·깜빡임 값은 PieceTierConfig")]
     [Tooltip("조각 그림 자식의 외곽선 렌더러. 조각 그림보다 뒤(정렬 순서가 작게)에 그리고, 조명에 어두워지지 않게 Unlit 재질을 쓴다")]
     [SerializeField] private SpriteRenderer sellGlow;
@@ -202,6 +205,19 @@ public class Piece : MonoBehaviour
         BakeDuration = 0f;
         BakeRemaining = 0f;
 
+        BeginInflate(fromRadius, inflateTime);
+
+        // 굽는 동안 가만히 있던 조각은 잠들어 접촉 콜백이 오지 않는다. 깨워야 이미 닿아 있던
+        // 같은 단계 조각과 머지하고, 위에 얹힌 휘핑크림이 이 조각의 단계로 바뀐다.
+        Body.WakeUp();
+    }
+
+    /// <summary>
+    /// 지금 크기에서 fromRadius 크기로 줄였다가 inflateTime 동안 원래 크기로 부풀린다. 충돌체가 한 번에 커져
+    /// 이웃·벽과 깊게 겹쳐 끼는 것을 막고, 부푸는 동안 이웃을 천천히 밀어낸다. 0이면 바로 최종 크기.
+    /// </summary>
+    public void BeginInflate(float fromRadius, float inflateTime)
+    {
         // 스프라이트가 바뀌어도 월드 지름 = 스케일 × 스프라이트 크기이므로, 반지름 비율로 시작 스케일을 정한다.
         float toScale = transform.localScale.x;
         if (inflateTime > 0f && Radius > 0f && !Mathf.Approximately(fromRadius, Radius))
@@ -213,11 +229,10 @@ public class Piece : MonoBehaviour
             transform.localScale = Vector3.one * inflateFromScale;
         }
         else inflateDuration = 0f;
-
-        // 굽는 동안 가만히 있던 조각은 잠들어 접촉 콜백이 오지 않는다. 깨워야 이미 닿아 있던
-        // 같은 단계 조각과 머지하고, 위에 얹힌 휘핑크림이 이 조각의 단계로 바뀐다.
-        Body.WakeUp();
     }
+
+    /// <summary>머지로 생긴 조각의 충돌체가 부모 조각 크기에서 부푸는 시간(초). 0이면 한 번에 커진다.</summary>
+    public float MergeInflateDuration => mergeInflateDuration;
 
     private void Update()
     {
@@ -237,7 +252,13 @@ public class Piece : MonoBehaviour
     /// 휘핑크림이 처음 닿은 조각과 같은 단계의 일반 조각이 된다. 크기·외형·질량이 그 단계를 따른다.
     /// 생성 시각은 그대로 둔다 (경계선 판정 유예를 새로 주지 않는다).
     /// </summary>
-    public void BecomeTier(PieceTierConfig config, int tier) => ApplySpec(config, DropSpec.Normal(tier));
+    public void BecomeTier(PieceTierConfig config, int tier)
+    {
+        float fromRadius = Radius;
+        ApplySpec(config, DropSpec.Normal(tier));
+        BeginInflate(fromRadius, mergeInflateDuration); // 작은 휘핑크림이 갑자기 커져 이웃을 삼키지 않게 부풀린다
+        Body.WakeUp();
+    }
 
     private void ApplySpec(PieceTierConfig config, DropSpec spec)
     {
@@ -421,6 +442,55 @@ public class Piece : MonoBehaviour
         var c = glow == SellGlow.Oven ? config.OvenGlowColor : config.GlowColor;
         c.a = alpha;
         sellGlow.color = c;
+    }
+
+    /// <summary>월드 좌표 point가 이 조각의 충돌체 안에 있는지.</summary>
+    public bool ContainsPoint(Vector2 point)
+    {
+        var col = UsesShapeCollider ? (Collider2D)Shape : Circle;
+        return col.enabled && col.OverlapPoint(point);
+    }
+
+    /// <summary>
+    /// 이 조각 안에 중심이 삼켜진 작은 조각 other를 밖으로 밀어낸다 (사방이 꽉 막혀 부풀 때 이웃을 못 밀어낸 경우).
+    /// 이 조각 중심에서 멀어지는 쪽으로 겹친 만큼 옮기고 속도를 준다. 옮겼으면 true.
+    /// </summary>
+    public bool Expel(Piece other)
+    {
+        var mine = UsesShapeCollider ? (Collider2D)Shape : Circle;
+        var theirs = other.UsesShapeCollider ? (Collider2D)other.Shape : other.Circle;
+        var d = mine.Distance(theirs);
+        if (!d.isOverlapped) return false;
+        Vector2 dir = other.Body.position - Body.position;
+        dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector2.up;
+        other.Body.position += dir * (-d.distance + 0.03f);
+        other.Body.linearVelocity = dir * 1.5f;
+        other.Body.WakeUp();
+        return true;
+    }
+
+    /// <summary>
+    /// 충돌체가 inner(판 안쪽 면) 밖으로 나간 만큼 되밀고, 벽 쪽으로 향하던 속도를 없앤다.
+    /// 머지·굽기로 커진 조각이 벽을 깊이 파고들어 벽 반대편으로 밀려나는 것을 막는다.
+    /// </summary>
+    public void ConfineTo(Rect inner)
+    {
+        if (Body.bodyType != RigidbodyType2D.Dynamic) return;
+        var col = UsesShapeCollider ? (Collider2D)Shape : Circle;
+        var b = col.bounds;
+        // 벽 두께의 절반(0.25)에 닿기 한참 전의 깊은 겹침만 되민다. 얕은 겹침은 물리가 풀게 둬 조각끼리 서로 겹친 채 굳지 않는다.
+        const float slop = 0.1f;
+        Vector2 shift = Vector2.zero;
+        if (b.min.x < inner.xMin - slop) shift.x = inner.xMin - b.min.x;
+        else if (b.max.x > inner.xMax + slop) shift.x = inner.xMax - b.max.x;
+        if (b.min.y < inner.yMin - slop) shift.y = inner.yMin - b.min.y;
+        if (shift == Vector2.zero) return;
+
+        Body.position += shift;
+        var v = Body.linearVelocity;
+        if (shift.x * v.x < 0f) v.x = 0f;
+        if (shift.y * v.y < 0f) v.y = 0f;
+        Body.linearVelocity = v;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)

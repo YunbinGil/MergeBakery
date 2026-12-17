@@ -24,6 +24,10 @@ public class RuleSet : ScriptableObject
     [Tooltip("최고 점수를 기기에 저장할 때 쓰는 모드 키 (예: classic, shop). 비어 있으면 에셋 이름. 바꾸면 그 모드의 기존 기록을 못 읽는다")]
     [SerializeField] private string bestScoreKey = "";
 
+    [Header("드롭 단계 가중치")]
+    [Tooltip("일반 조각이 떨어질 때 단계별 가중치 (0번째 = 가장 낮은 단계). 비어 있으면 드롭 가능한 단계가 모두 같은 확률. 길이가 드롭 가능 단계 수보다 짧으면 나머지 단계는 나오지 않는다")]
+    [SerializeField] private int[] dropTierWeights = { };
+
     [Header("휘핑크림 (와일드카드)")]
     [SerializeField] private bool whipCream;
     [Tooltip("드롭 하나가 휘핑크림일 확률")]
@@ -66,6 +70,8 @@ public class RuleSet : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float doughChance = 0.15f;
     [Tooltip("반죽이 연속으로 나올 수 있는 최대 개수. 다음 드롭은 반죽이 아니다")]
     [SerializeField, Min(1)] private int doughMaxStreak = 2;
+    [Tooltip("반죽이 나온 뒤 이 드롭 수 동안은 반죽이 나오지 않는다 (기본 5 = 최소 5턴 뒤에 다시 나올 수 있다). 0이면 제한 없음. 모드마다 RuleSet 에셋에서 따로 조절")]
+    [SerializeField, Min(0)] private int doughMinGap = 5;
     [Tooltip("반죽이 구워지기까지 걸리는 시간(초)")]
     [SerializeField, Min(0.1f)] private float bakeTime = 4f;
     [Tooltip("구워질 때 나올 수 있는 가장 낮은 단계 (기본 3 = 쿠키)")]
@@ -125,6 +131,8 @@ public class RuleSet : ScriptableObject
     [SerializeField, Min(0.1f)] private float mouseDragSeconds = 3f;
     [Tooltip("생쥐가 판 가장자리에서 조각까지 달려오는 시간(초). 이때도 클릭하면 도망간다")]
     [SerializeField, Min(0.1f)] private float mouseApproachSeconds = 1f;
+    [Tooltip("생쥐가 조각을 물고 달아나면 잃는 점수 = 그 조각 단계의 score × 이 값 (영업 매출·클래식 혈당 공통). 반죽·휘핑크림은 단계가 없어 잃지 않는다. 0이면 잃지 않는다")]
+    [SerializeField, Min(0)] private int mouseStolenPenaltyMultiplier = 1;
 
     [Header("휘핑 소나기 (#92, 보상 이벤트, 영업 전용)")]
     [SerializeField] private bool whipShower;
@@ -164,11 +172,14 @@ public class RuleSet : ScriptableObject
     public bool OvenBaking => ovenBaking;
     public float DoughChance => doughChance;
     public int DoughMaxStreak => doughMaxStreak;
+    public int DoughMinGap => doughMinGap;
     public float BakeTime => bakeTime;
     public int BakeMinTier => bakeMinTier;
     public IReadOnlyList<int> BakeTierWeights => bakeTierWeights;
     public int DoughMergeTier => doughMergeTier;
     public float BakeInflateDuration => bakeInflateDuration;
+
+    public IReadOnlyList<int> DropTierWeights => dropTierWeights;
 
     public bool OvenBreakdown => ovenBreakdown;
     public float BreakdownMinDelay => breakdownMinDelay;
@@ -195,6 +206,7 @@ public class RuleSet : ScriptableObject
     public float MouseMaxDelay => Mathf.Max(mouseMinDelay, mouseMaxDelay);
     public float MouseDragSeconds => mouseDragSeconds;
     public float MouseApproachSeconds => mouseApproachSeconds;
+    public int MouseStolenPenaltyMultiplier => mouseStolenPenaltyMultiplier;
 
     public bool WhipShower => whipShower;
     public int WhipShowerSales => whipShowerSales;

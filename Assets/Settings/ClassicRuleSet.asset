@@ -15,6 +15,7 @@ MonoBehaviour:
   modeName: "\uD074\uB798\uC2DD"
   scoreName: "\uD608\uB2F9"
   bestScoreKey: classic
+  dropTierWeights: 370000001c0000000c00000005000000
   whipCream: 0
   whipCreamChance: 0.06
   whipCreamMinGap: 8
@@ -33,11 +34,12 @@ MonoBehaviour:
   deliveryScoreMultiplier: 2
   ovenBaking: 1
   doughChance: 0.15
-  doughMaxStreak: 2
+  doughMaxStreak: 1
+  doughMinGap: 5
   bakeTime: 20
   bakeMinTier: 3
-  bakeTierWeights: 230000001e000000160000000d000000
-  doughMergeTier: 6
+  bakeTierWeights: 2d000000210000001600000001000000
+  doughMergeTier: 5
   bakeInflateDuration: 0.3
   ovenBreakdown: 1
   breakdownMinDelay: 60
@@ -66,6 +68,7 @@ MonoBehaviour:
   mouseMaxDelay: 20
   mouseDragSeconds: 3
   mouseApproachSeconds: 1
+  mouseStolenPenaltyMultiplier: 4
   whipShower: 0
   whipShowerSales: 6
   whipShowerCount: 4

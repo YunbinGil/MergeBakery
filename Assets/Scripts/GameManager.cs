@@ -327,6 +327,7 @@ public class GameManager : MonoBehaviour
         eventTimers.Clear();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
+        swallowedSince.Clear();
         deadLineJudge.Reset();
     }
 
@@ -382,6 +383,7 @@ public class GameManager : MonoBehaviour
 
         var merged = SpawnPiece(newTier, position);
         merged.Body.linearVelocity = velocity;
+        merged.BeginInflate(a.Radius, merged.MergeInflateDuration);
         merged.PlayMergePop();
 
         Scores.AddMergeScore(newTier);
@@ -772,6 +774,18 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// 생쥐가 조각을 물고 화면 밖으로 달아났다: 조각은 사라지고 그 단계의 score만큼 점수(영업 매출·클래식 혈당)를 잃는다.
+    /// 물고 있지 않으면 0. 잃은 점수를 돌려준다.
+    /// </summary>
+    public int LoseSnatchedPiece()
+    {
+        if (snatched == null) return 0;
+        int lost = ruleSet != null ? Scores.SubtractStolenPenalty(snatched.Tier, ruleSet.MouseStolenPenaltyMultiplier) : 0;
+        EndSnatch(false);
+        return lost;
+    }
+
     // 끌던 조각을 버린다 (끌던 중 판이 끝날 때).
     private void DiscardDrag()
     {
@@ -819,6 +833,99 @@ public class GameManager : MonoBehaviour
         pieces.Remove(piece);
         selected.Remove(piece);
         Destroy(piece.gameObject);
+    }
+
+    // ---- 판 가두기 ----
+    // 머지·굽기로 조각이 갑자기 커지면 이웃·벽과 깊게 겹친다. 겹침이 벽 두께의 절반을 넘으면 물리가 조각을
+    // 벽 바깥쪽으로 밀어내 (여러 겹 눌린 조각이 부르르 떨다) 판 밖으로 빠진다. 안쪽 면 기준으로 매 물리 스텝
+    // 되밀어 깊은 겹침 자체를 막는다. 판 모양은 Container의 벽·바닥 콜라이더에서 읽는다.
+    private bool trayResolved;
+    private Rect trayInner;
+    private bool trayFound;
+
+    private void ResolveTray()
+    {
+        trayResolved = true;
+        // 한 스텝에 풀 수 있는 겹침을 늘려 눌린 더미가 덜 떤다 (ProjectSettings는 건드리지 않고 실행 중에 지정).
+        Physics2D.positionIterations = Mathf.Max(Physics2D.positionIterations, 8);
+
+        var container = GameObject.Find("Container");
+        if (container == null) return;
+        BoxCollider2D left = null, right = null, floor = null;
+        foreach (var box in container.GetComponentsInChildren<BoxCollider2D>())
+        {
+            switch (box.name)
+            {
+                case "WallLeft": left = box; break;
+                case "WallRight": right = box; break;
+                case "Floor": floor = box; break;
+            }
+        }
+        if (left == null || right == null || floor == null) return;
+        float minX = left.bounds.max.x, maxX = right.bounds.min.x, minY = floor.bounds.max.y;
+        trayInner = Rect.MinMaxRect(minX, minY, maxX, minY + 100f);
+        trayFound = true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!trayResolved) ResolveTray();
+        if (!trayFound) return;
+        foreach (var piece in pieces) piece.ConfineTo(trayInner);
+        ExpelSwallowed();
+    }
+
+    // 사방이 꽉 막힌 판에서 연쇄 머지로 큰 조각이 생기면 이웃을 못 밀어내 작은 조각이 그 안에 삼켜져 낀다.
+    // 막 생긴 큰 조각 안에 중심이 들어간 작은 조각은 밖으로 밀어내고, 그래도 못 나오면 위쪽 빈자리로 옮긴다.
+    private readonly Dictionary<Piece, float> swallowedSince = new Dictionary<Piece, float>();
+    private readonly List<Piece> swallowedNow = new List<Piece>();
+    private const float SwallowWatchSeconds = 1.5f;
+    private const float SwallowLiftAfter = 0.4f;
+
+    private void ExpelSwallowed()
+    {
+        swallowedNow.Clear();
+        foreach (var big in pieces)
+        {
+            if (big.IsMerging || Time.time - big.SpawnTime > SwallowWatchSeconds) continue;
+            foreach (var small in pieces)
+            {
+                if (small == big || small.Radius >= big.Radius || !big.ContainsPoint(small.Body.position)) continue;
+                swallowedNow.Add(small);
+                if (!swallowedSince.TryGetValue(small, out float since)) swallowedSince[small] = since = Time.time;
+                if (Time.time - since > SwallowLiftAfter) LiftToFreeSpot(small);
+                else big.Expel(small);
+            }
+        }
+        if (swallowedSince.Count == 0) return;
+        List<Piece> done = null;
+        foreach (var kv in swallowedSince)
+            if (kv.Key == null || !swallowedNow.Contains(kv.Key)) (done ??= new List<Piece>()).Add(kv.Key);
+        if (done != null) foreach (var k in done) swallowedSince.Remove(k);
+    }
+
+    // 밀어내도 안 되는 조각을 지금 자리 위쪽의 처음 빈자리로 옮긴다.
+    private void LiftToFreeSpot(Piece piece)
+    {
+        Vector2 pos = piece.Body.position;
+        float step = Mathf.Max(0.2f, piece.Radius);
+        for (int i = 1; i <= 40; i++)
+        {
+            var candidate = new Vector2(pos.x, pos.y + step * i);
+            if (candidate.y + piece.Radius > trayInner.yMin + 12f) break;
+            bool free = true;
+            foreach (var hit in Physics2D.OverlapCircleAll(candidate, piece.Radius * 0.95f))
+            {
+                if (hit.attachedRigidbody == piece.Body) continue;
+                free = false;
+                break;
+            }
+            if (!free) continue;
+            piece.Body.position = candidate;
+            piece.Body.linearVelocity = Vector2.zero;
+            swallowedSince.Remove(piece);
+            return;
+        }
     }
 
     private void Update()

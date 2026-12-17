@@ -391,7 +391,7 @@ public class MouseRaid : MonoBehaviour
         if (!IsOffscreen(piece.transform.position.x, piece.Radius)) return;
 
         ShowCarried(null, false); // 조각은 곧 지워지니 숨긴 그림을 되살리지 않는다
-        game.EndSnatch(false);
+        game.LoseSnatchedPiece();
         StolenCount++;
         Reset();
         ScheduleRaid();
