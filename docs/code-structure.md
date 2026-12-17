@@ -11,7 +11,7 @@
 | 규칙 세트 | `RuleSet` | ScriptableObject | 모드 이름(`ModeName`)과 최고 점수 저장 키(`BestScoreKey`: `classic`, `shop`), 한 판에 켤 변형 규칙(휘핑크림·손님 주문·오븐 굽기·가게 평판)과 특수 조각 드롭 확률·연속 방지, 주문 수·가중치·시간·보너스 배수, 굽기 시간·발현 가중치·반죽끼리 머지 단계·부풀기 시간, 시작·최대 하트와 하트를 잃은 뒤 판정 유예, 배달 점수 배수. 모드마다 에셋 하나(`ClassicRuleSet`, `ShopRuleSet`). `GameManager.Rules` |
 | 조각 정의 | `PieceKind`, `DropSpec` | enum, 구조체 | 조각 종류(일반·휘핑크림·반죽) + 단계 (특수 조각은 단계 -1) |
 | 드롭 조각 뽑기 | `DropPicker` | 일반 클래스 (`Dropper`가 소유) | 다음에 떨어질 조각(`DropSpec`)을 규칙 세트에 따라 고른다. 연속 방지 기록을 가진다 |
-| 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 충돌체는 원, 웨딩케이크만 스프라이트 Physics Shape를 1픽셀 오차로 단순화한 `PolygonCollider2D`(`UsesShapeCollider`, 처음 필요할 때 붙임). 경계선 판정용 위쪽 끝(`TopY`). 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 반죽의 남은 굽기 시간(`BakeRemaining`, `BakeRemainingRatio`), 구워져 일반 조각이 되며 부풀기(`Bake`). 다른 조각과 닿으면 `GameManager`에 머지 요청. 그림(SpriteRenderer)은 자식 `Visual`에 있고 크기 스케일은 루트에 둔다(충돌체가 따라가게). 머지로 생기면 `PlayMergePop`으로 그림만 커졌다 돌아온다(배율·시간은 프리팹 인스펙터, 물리·판정은 그대로) |
+| 조각 | `Piece` | MonoBehaviour | 종류(`Kind`)·단계에 맞는 외형·충돌체·질량. 충돌체는 원, 웨딩케이크만 스프라이트 Physics Shape를 1픽셀 오차로 단순화한 `PolygonCollider2D`(`UsesShapeCollider`, 처음 필요할 때 붙임). 경계선 판정용 위쪽 끝(`TopY`). 휘핑크림이 일반 조각으로 바뀜(`BecomeTier`). 반죽의 남은 굽기 시간(`BakeRemaining`, `BakeRemainingRatio`), 구워져 일반 조각이 되며 부풀기(`Bake`). 다른 조각과 닿으면 `GameManager`에 머지 요청. 그림(SpriteRenderer)은 자식 `Visual`에 있고 크기 스케일은 루트에 둔다(충돌체가 따라가게). 머지로 생기면 `PlayMergePop`으로 그림만 커졌다 돌아온다(배율·시간은 프리팹 인스펙터, 물리·판정은 그대로). 판매 발광(`SetSellGlow`: `Off`·`Selectable` 깜빡임·`Selected` 켜짐)은 `Visual` 아래 `SellGlow` 렌더러(Sprite-Unlit-Default 재질, 정렬 순서가 그림보다 1 작아 뒤에 그림)에 `PieceTierConfig.OutlineOf`의 외곽선(설정한 두께의 그림)을 쓴다. 두께·색·알파·주기는 켜져 있는 동안 매 프레임 `PieceTierConfig`에서 읽어 플레이 중 인스펙터 변경이 바로 보인다. 외형이 바뀌면 외곽선 그림을 바꾸고 끈다 |
 | 머지 판정 | `MergeRule` | static 클래스 | 두 조각이 머지되는지, 결과 단계는 무엇인지 (반죽끼리 → 파이, 굽기 전 반죽과 다른 조각은 머지 안 함). 휘핑크림이 바뀔 대상인지(`TryGetWhipCreamTarget`) |
 | 오븐 굽기 | `OvenBaker` | 일반 클래스 (`GameManager`가 소유) | 반죽의 굽기 시간 진행(`Tick`), 발현 단계 가중치 뽑기(`PickTier`), 반죽끼리 머지 단계. 규칙 세트가 없으면 `RuleSet` 기본값 |
 | 점수 | `ScoreKeeper` | 일반 클래스 (`GameManager`가 소유) | 무엇에 몇 점인지(머지 점수, 주문 보너스 `AddOrderBonus`, 웨딩케이크 배달 점수 `AddDeliveryScore`), 점수 누적과 변경 알림 |
@@ -59,6 +59,7 @@
 - 일시정지(`GameState.Paused`)는 플레이 중에만 들어간다(판매 중엔 안 됨). 판매와 같은 방식으로 `Time.timeScale`을 0으로 두고 원래 값을 기억했다가 `Resume`에서 되돌린다. 다른 화면으로 갈 때(`StartGame`, `Restart`, `ShowModeSelect`, `ShowTitle`)는 판매·일시정지로 멈춘 시간을 먼저 되돌린다.
 - R 재시작 키는 `GameManager`에서 `ScreenFlow`로 옮겼다 (전환 효과를 거치게).
 - `StartGame`은 규칙 세트를 바꾸고, 처음 쓸 때 그때 규칙으로 만들어 둔 `OrderBoard`·`OvenBaker`를 버린 뒤 `Restart`로 판을 연다. `Restart`(R)는 규칙 세트를 그대로 두므로 같은 모드가 이어진다. `Dropper`는 재시작 때 규칙 세트가 바뀌었으면 `DropPicker`를 새로 만든다.
+- 판매 중 조각 표시는 `GameManager.RefreshSelectionLook`이 한곳에서 정한다: 밝기(`SetBrightness`)와 외곽선(`SetSellGlow`). 판매 시작·고르기·끝날 때, 판매 중에 조각이 생기거나 바뀔 때(`RefreshSelectionLookIfSelling`) 부른다 (#75).
 - 판매 중(`GameState.Selling`)에는 `Time.timeScale`을 0으로 두어 물리·주문 시간이 멈추고, `IsPlaying`이 false라 드롭·머지·경계선 판정·굽기가 쉰다.
 - 반죽은 `GameManager.SpawnPiece`가 만들 때 굽기 타이머를 시작한다. 구워지는 순간 `Piece.Bake`가 생성 시각을 다시 정해 `spawnGraceTime` 유예를 다시 받고, 잠들어 있던 몸체를 깨워 이미 닿아 있던 조각과의 머지·휘핑크림 변신이 바로 일어나게 한다.
 

@@ -19,6 +19,13 @@ public class Piece : MonoBehaviour
     [Tooltip("가장 크게 튀어나오는 시점 (전체 시간에 대한 비율). 작을수록 빨리 튀어나온다")]
     [SerializeField, Range(0.05f, 0.95f)] private float mergePopPeak = 0.35f;
 
+    /// <summary>판매 중 외곽선 발광: 꺼짐, 고를 수 있음(깜빡임), 고름(계속 켜짐).</summary>
+    public enum SellGlow { Off, Selectable, Selected }
+
+    [Header("판매 발광 (#75) — 두께·색·깜빡임 값은 PieceTierConfig")]
+    [Tooltip("조각 그림 자식의 외곽선 렌더러. 조각 그림보다 뒤(정렬 순서가 작게)에 그리고, 조명에 어두워지지 않게 Unlit 재질을 쓴다")]
+    [SerializeField] private SpriteRenderer sellGlow;
+
     public PieceKind Kind { get; private set; }
     /// <summary>일반 조각의 단계. 특수 조각이면 -1.</summary>
     public int Tier { get; private set; }
@@ -43,6 +50,10 @@ public class Piece : MonoBehaviour
     private float inflateToScale;
     private float inflateElapsed;
     private float inflateDuration;
+
+    private SellGlow glow;
+    private PieceTierConfig config;
+    private DropSpec spec;
 
     // 머지 반응: 진행 시간. popElapsed < 0이면 반응 중이 아님.
     private float popElapsed = -1f;
@@ -185,6 +196,7 @@ public class Piece : MonoBehaviour
     private void Update()
     {
         TickPop(Time.deltaTime);
+        TickGlow();
         if (inflateDuration <= 0f) return;
         inflateElapsed += Time.deltaTime;
         float t = Mathf.Clamp01(inflateElapsed / inflateDuration);
@@ -203,6 +215,8 @@ public class Piece : MonoBehaviour
 
     private void ApplySpec(PieceTierConfig config, DropSpec spec)
     {
+        this.config = config;
+        this.spec = spec;
         Kind = spec.Kind;
         Tier = spec.Tier;
         Radius = config.RadiusOf(spec);
@@ -218,6 +232,9 @@ public class Piece : MonoBehaviour
             popElapsed = -1f;
         }
         baseColor = sr.color;
+        // 외곽선은 이 조각의 그림에 맞춘 것으로 바꾸고 끈다 (판매 중이면 GameManager가 다시 켠다).
+        if (sellGlow != null) sellGlow.sprite = config.OutlineOf(spec);
+        SetSellGlow(SellGlow.Off);
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
         Circle.radius = sr.sprite.bounds.extents.x;
         bool weddingCake = spec.Kind == PieceKind.Normal && spec.Tier == config.MaxTier;
@@ -335,6 +352,33 @@ public class Piece : MonoBehaviour
     {
         var c = baseColor;
         spriteRenderer.color = new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a);
+    }
+
+    /// <summary>판매 중 외곽선 발광을 바꾼다. 외곽선 그림이 없는 조각(특수 조각)은 늘 꺼진다.</summary>
+    public void SetSellGlow(SellGlow state)
+    {
+        glow = sellGlow != null && sellGlow.sprite != null ? state : SellGlow.Off;
+        if (sellGlow == null) return;
+        sellGlow.enabled = glow != SellGlow.Off;
+        TickGlow();
+    }
+
+    // 고를 수 있으면 은은하게 깜빡이고(판매 중 Time.timeScale = 0이라 실제 시간), 고른 조각은 계속 켜 둔다.
+    // 값은 매번 PieceTierConfig에서 읽어 플레이 중에 인스펙터에서 바꿔도 바로 보인다 (두께가 바뀌면 그 두께 그림으로).
+    private void TickGlow()
+    {
+        if (glow == SellGlow.Off || sellGlow == null || config == null) return;
+        var outline = config.OutlineOf(spec);
+        if (sellGlow.sprite != outline) sellGlow.sprite = outline;
+        float alpha = config.GlowSelectedAlpha;
+        if (glow == SellGlow.Selectable)
+        {
+            float wave = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / config.GlowPeriod);
+            alpha = Mathf.Lerp(config.GlowMinAlpha, config.GlowMaxAlpha, wave);
+        }
+        var c = config.GlowColor;
+        c.a = alpha;
+        sellGlow.color = c;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
