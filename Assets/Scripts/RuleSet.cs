@@ -95,6 +95,8 @@ public class RuleSet : ScriptableObject
     [SerializeField, Min(1f)] private float showerInterval = 20f;
     [Tooltip("소나기 한 번에 쏟아지는 반죽 수")]
     [SerializeField, Min(1)] private int showerCount = 10;
+    [Tooltip("오븐이 고장 난 동안 반죽이 나올 확률 배율 (0.5면 절반)")]
+    [SerializeField, Range(0f, 1f)] private float brokenDoughChanceScale = 0.5f;
     [Tooltip("소나기 반죽(그을린 반죽)의 색 배율")]
     [SerializeField] private Color showerTint = new Color(0.38f, 0.3f, 0.28f, 1f);
 
@@ -143,4 +145,5 @@ public class RuleSet : ScriptableObject
     public float ShowerInterval => showerInterval;
     public int ShowerCount => showerCount;
     public Color ShowerTint => showerTint;
+    public float BrokenDoughChanceScale => brokenDoughChanceScale;
 }

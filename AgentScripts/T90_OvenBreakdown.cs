@@ -24,7 +24,7 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     await Real(0.3f);
     Check(game.IsPlaying && !ob.IsBroken, tag + "시작, 아직 정상");
     float until = ob.SecondsUntilBreak;
-    Check(until >= 59f && until <= 90.01f, tag + $"고장까지 {until:0.0}초 (60~90)");
+    Check(until >= rules.BreakdownMinDelay - 1f && until <= rules.BreakdownMaxDelay + 0.01f, tag + $"고장까지 {until:0.0}초 (규칙 세트 범위)");
 
     // 정상일 때 반죽 굽기는 흐른다
     var d0 = game.SpawnPiece(DropSpec.Dough, new Vector2(-2f, -4.3f));
@@ -101,10 +101,19 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     await Real(0.6f);
     Check(d0 == null || d0.BakeRemaining < r2, tag + "수리 후 굽기 다시 진행");
     float next = ob.SecondsUntilBreak;
-    Check(next >= 59f && next <= 90.01f, tag + $"수리 후 다시 {next:0.0}초 뒤 고장 예약");
+    Check(next >= rules.BreakdownMinDelay - 1f && next <= rules.BreakdownMaxDelay + 0.01f, tag + $"수리 후 다시 {next:0.0}초 뒤 고장 예약");
     await Real(0.3f);
 }
 game.Restart();
 await Real(0.3f);
 Check(!ob.IsBroken && !game.BakingHalted, "다시 시작하면 고장 상태 정리");
+// ── 고장 중 반죽 확률 절반 ──
+{
+    var classic = AssetDatabase.LoadAssetAtPath<RuleSet>("Assets/Settings/ClassicRuleSet.asset");
+    Check(Mathf.Approximately(classic.BrokenDoughChanceScale, 0.5f), "고장 중 반죽 확률 배율 0.5");
+    var pk = new DropPicker(game.Config, classic);
+    int Count(float scale) { pk.DoughChanceScale = scale; pk.Reset(); int n = 0; for (int i = 0; i < 20000; i++) if (pk.Pick().Kind == PieceKind.Dough) n++; return n; }
+    int full = Count(1f), half = Count(classic.BrokenDoughChanceScale);
+    Check(half < full * 0.65f && half > full * 0.35f, $"반죽 {full} → 고장 중 {half}회 (20000번 중, 대략 절반)");
+}
 return (fails == 0 ? "PASS " : $"FAIL({fails}) ") + log;

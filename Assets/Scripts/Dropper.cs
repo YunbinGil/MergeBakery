@@ -57,6 +57,13 @@ public class Dropper : MonoBehaviour
         EnsurePicker();
     }
 
+    // 오븐이 고장 난 동안은 반죽이 나올 확률이 줄어든다 (#90).
+    private DropSpec PickNext()
+    {
+        picker.DoughChanceScale = game.BakingHalted ? game.Rules.BrokenDoughChanceScale : 1f;
+        return picker.Pick();
+    }
+
     // 지금 규칙 세트로 뽑는 DropPicker가 없으면(처음, 모드를 바꿈, 플레이 중 재컴파일) 새로 만든다.
     private void EnsurePicker()
     {
@@ -125,7 +132,7 @@ public class Dropper : MonoBehaviour
         game.SpawnPiece(current, new Vector2(x, dropY));
         Dropped?.Invoke(current);
         current = next;
-        next = picker.Pick();
+        next = PickNext();
         readyTime = Time.time + cooldown;
         RefreshPreviews();
         return true;
@@ -153,8 +160,8 @@ public class Dropper : MonoBehaviour
     {
         EnsurePicker();
         picker.Reset();
-        current = picker.Pick();
-        next = picker.Pick();
+        current = PickNext();
+        next = PickNext();
         readyTime = 0f;
         IsQueueReady = true;
         RefreshPreviews();
