@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 /// 노리는 조각: 일반 조각(<see cref="PieceKind.Normal"/>)만, 웨딩케이크 포함. 굽기 전 반죽·휘핑크림·소나기 반죽·머지 중인 조각은 대상이 아니다.
 /// 단계가 가장 높은 것, 같은 단계면 가장자리(좌우 벽)에 더 가까운 것. 대상이 없으면 그 회차는 건너뛰고 다음 시각을 다시 잡는다.
 /// 흐름: 나타남(알림 "생쥐다!" + 찍찍) → 대상 쪽 가장자리에서 달려옴(<see cref="RuleSet.MouseApproachSeconds"/>) → 조각을 물고
-/// 반대로 뒷걸음질해 가장자리로 끌고 감(<see cref="RuleSet.MouseDragSeconds"/>, 조각은 <see cref="GameManager.BeginSnatch"/>로 판 물리·판정에서 빠짐)
+/// 출구 쪽으로 달리며 가장자리로 끌고 감(<see cref="RuleSet.MouseDragSeconds"/>, 조각은 <see cref="GameManager.BeginSnatch"/>로 판 물리·판정에서 빠짐)
 /// → 판 밖까지 끌고 가면 조각은 점수 없이 사라짐(하트는 그대로).
 /// 달려오는 중이나 끌고 가는 중에 생쥐를 클릭하면 놀라 도망가고(<see cref="Scare"/>) 물었던 조각은 있던 줄 위에서 다시 판 물리를 받는다.
 /// 생쥐는 게임 시간(Time.deltaTime)으로 움직이고 플레이 중에만 흘러, 판매 중·일시정지·앞발 드래그·온도 맞추기 동안은 멈춘다.
@@ -32,7 +32,7 @@ public class MouseRaid : MonoBehaviour
 
     [Header("생쥐 그림 (오른쪽을 보는 그림, 왼쪽을 볼 땐 뒤집는다)")]
     [SerializeField] private SpriteRenderer mouse;
-    [Tooltip("달리기 그림 둘 (번갈아 보여 준다)")]
+    [Tooltip("달리기 그림들 (차례로 보여 준다)")]
     [SerializeField] private Sprite[] runFrames = new Sprite[0];
     [Tooltip("쫓겨날 때 놀란 그림")]
     [SerializeField] private Sprite fleeSprite;
@@ -44,10 +44,10 @@ public class MouseRaid : MonoBehaviour
     [SerializeField] private float maxX = 3.5f;
     [Tooltip("생쥐가 시작하는 곳이 판 벽에서 얼마나 바깥인지 (월드)")]
     [SerializeField, Min(0f)] private float spawnOutside = 1.8f;
-    [Tooltip("조각 가장자리와 생쥐 가운데 사이 간격 (월드). 생쥐 앞발이 조각에 닿는 거리")]
-    [SerializeField, Min(0f)] private float holdGap = 1f;
+    [Tooltip("조각 가장자리와 생쥐 가운데 사이 간격 (월드). 생쥐 꼬리 끝이 조각에 닿는 거리")]
+    [SerializeField, Min(0f)] private float holdGap = 1.3f;
     [Tooltip("생쥐 그림 가운데가 조각 바닥보다 얼마나 위인지 (월드). 그림 높이의 절반쯤")]
-    [SerializeField, Min(0f)] private float standHeight = 0.85f;
+    [SerializeField, Min(0f)] private float standHeight = 0.9f;
     [Tooltip("생쥐를 누를 수 있는 자리를 그림보다 얼마나 넓게 칠지 (월드)")]
     [SerializeField, Min(0f)] private float clickMargin = 0.35f;
 
@@ -279,7 +279,7 @@ public class MouseRaid : MonoBehaviour
         }
     }
 
-    // 조각을 물고 뒷걸음질해 가장자리로 끌고 간다. 조각은 가로로만 움직이고, 다 끌어내면 점수 없이 사라진다.
+    // 조각을 물고 출구 쪽으로 달려 가장자리까지 끌고 간다. 조각은 가로로만 움직이고, 다 끌어내면 점수 없이 사라진다.
     private void UpdateDrag()
     {
         var piece = game.SnatchedPiece;
@@ -294,7 +294,7 @@ public class MouseRaid : MonoBehaviour
         float y = piece.transform.position.y;
         game.MoveSnatched(new Vector2(x, y));
         Place(new Vector2(x + dir * (piece.Radius + holdGap), y - piece.Radius + standHeight));
-        Face(-dir);
+        Face(dir); // 출구 쪽을 보고 달리며 조각을 뒤로 끌고 간다
         mouse.sprite = RunSprite();
 
         if (k < 1f) return;
