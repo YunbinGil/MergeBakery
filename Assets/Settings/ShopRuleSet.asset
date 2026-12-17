@@ -71,5 +71,5 @@ MonoBehaviour:
   mouseStolenPenaltyMultiplier: 4
   whipShower: 1
   whipShowerSales: 5
-  whipShowerCount: 7
+  whipShowerCount: 6
   whipShowerSeconds: 5
