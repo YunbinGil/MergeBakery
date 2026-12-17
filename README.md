@@ -1,4 +1,4 @@
-# DropMerge
+# MergeBakery
 
 베이커리 재료를 떨어뜨려 합치고 키워 스프링클에서 웨딩케이크까지 만드는 머지 드롭 퍼즐
 ![타이틀 화면](docs/images/title.png)
