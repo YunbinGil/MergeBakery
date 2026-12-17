@@ -89,6 +89,10 @@ public class MouseRaid : MonoBehaviour
     [SerializeField, Min(0f)] private float waveLift = 7f;
     [Tooltip("가운데에서 조각이 바깥으로 밀리는 속도 (월드/초)")]
     [SerializeField, Min(0f)] private float waveSpread = 1.5f;
+    [Tooltip("파동 세기 배율. 띄우는 힘과 밀어내는 힘 둘 다에 곱한다 (0이면 조각이 안 뜸, 1이면 기존 세기, 기본 0.6)")]
+    [SerializeField, Min(0f)] private float waveIntensity = 0.6f;
+    [Tooltip("거리에 따른 약해짐 정도. 1이 기본 (가장자리에서 0), 클수록 가운데 가까운 조각만 세게 띄우고, 0이면 닿는 조각 모두 똑같이 띄운다")]
+    [SerializeField, Min(0f)] private float waveFalloff = 1f;
 
     [Tooltip("놀란 그림을 보여 주는 시간 (초). 그 뒤 달리기 그림")]
     [SerializeField, Min(0f)] private float startleSeconds = 0.3f;
@@ -459,7 +463,8 @@ public class MouseRaid : MonoBehaviour
             float d = offset.magnitude;
             if (d > reach) continue;
             waveHit.Add(piece);
-            float strength = 1f - (d / waveRadius) * (d / waveRadius);   // 가운데는 세게, 멀수록 약하게
+            float k = Mathf.Clamp01(d / waveRadius);
+            float strength = waveIntensity * Mathf.Pow(1f - k * k, waveFalloff);   // 가운데는 세게, 멀수록 약하게
             Vector2 away = d > 0.01f ? offset / d : Vector2.zero;
             piece.Body.linearVelocity += Vector2.up * (waveLift * strength) + new Vector2(away.x * waveSpread * strength, 0f);
         }

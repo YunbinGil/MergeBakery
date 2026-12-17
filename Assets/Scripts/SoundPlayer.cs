@@ -358,9 +358,10 @@ public class SoundPlayer : MonoBehaviour
         Play(catalog.merge, SoundCatalog.MergePitch(tier));
     }
 
-    // 강아지 발이 생쥐를 내리친다: 낮고 무거운 쿵 + 멍
+    // 강아지 발이 생쥐를 내리친다: 출몰 때와 같은 생쥐 효과음 + 낮고 무거운 쿵 + 멍
     private void OnMouseStomped()
     {
+        Play(catalog.alertMouse);
         Play(catalog.impact, 0.55f, 1f);
         PlayLater(catalog.dogBark, 0.12f);
     }
