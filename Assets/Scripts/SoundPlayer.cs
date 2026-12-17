@@ -293,7 +293,7 @@ public class SoundPlayer : MonoBehaviour
         Play(catalog.impact, Mathf.Lerp(catalog.impactPitchSmall, catalog.impactPitchLarge, size), volume);
     }
 
-    private void OnMerged(int tier, bool fromDough)
+    private void OnMerged(int tier, bool fromDough, Vector2 position)
     {
         if (fromDough)
         {
@@ -316,7 +316,7 @@ public class SoundPlayer : MonoBehaviour
 
     private void OnWhipCreamChanged(int tier) => Play(catalog.whipCream);
 
-    private void OnDoughBaked(int tier)
+    private void OnDoughBaked(int tier, Vector2 position)
     {
         Play(catalog.ovenDing);
         Play(catalog.BakePuffOf(tier));
