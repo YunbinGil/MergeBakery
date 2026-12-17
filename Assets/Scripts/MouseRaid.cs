@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 위기 이벤트 "생쥐 출몰" (#91, 규칙 세트에서 켠다: 클래식·영업). 45~75초에 한 번 무작위로 생쥐가 나타나
-/// 판 위에서 단계가 가장 높은 조각을 물고 가장자리로 끌고 나간다. 3초 안에 생쥐를 클릭하면 강아지 발이 내리쳐 짓밟고, 생쥐는 도망가며 조각은 그 자리에 남는다.
+/// 판 위에서 단계가 가장 높은 조각을 물고 가장자리로 끌고 나간다. 3초 안에 생쥐를 클릭하면 강아지 발이 아래에서 올라와 쾅 치고, 생쥐는 도망가며 조각은 그 자리에 남는다.
 /// 알림은 <see cref="EventAnnouncer"/>, 시간은 <see cref="EventTimers"/>(게임 시간)를 쓴다.
 /// </summary>
 /// <remarks>
@@ -15,8 +15,8 @@ using UnityEngine.UI;
 /// 흐름: 나타남(알림 "생쥐다!" + 찍찍) → 대상 쪽 가장자리에서 달려옴(<see cref="RuleSet.MouseApproachSeconds"/>) → 조각을 물고
 /// 출구 쪽으로 달리며 판 가장자리까지 끌고 감(<see cref="RuleSet.MouseDragSeconds"/>, 조각은 <see cref="GameManager.BeginSnatch"/>로 판 물리·판정에서 빠짐)
 /// → 그 시간 안에 못 쫓으면 빠르게 화면 밖까지 달려 나가고(<see cref="MousePhase.Escape"/>, 이때는 클릭해도 못 잡는다) 조각은 점수 없이 사라짐(하트는 그대로).
-/// 달려오는 중이나 끌고 가는 중에 생쥐를 누르면(<see cref="Scare"/>) 강아지 발이 위에서 내리쳐 짓밟고(화면 흔들림·쿵),
-/// 짜부된 생쥐가 잠깐 보인 뒤 놀라 화면 밖으로 뛰어나간다. 물었던 조각은 끌려가던 자리(벽 안쪽)에서 다시 판 물리를 받는다.
+/// 달려오는 중이나 끌고 가는 중에 생쥐를 누르면(<see cref="Scare"/>) 앞발 드래그·배달 때처럼 화면 밖(오른쪽 아래)에서 흰 팔이 쭉 뻗어 와
+/// 생쥐를 쾅 친다(화면 흔들림·쿵, 생쥐 둘레로 원형 파동이 퍼지며 조각들이 한 번 떠올랐다 내려앉음). 짜부된 생쥐가 잠깐 보인 뒤 놀라 화면 밖으로 뛰어나간다. 물었던 조각은 끌려가던 자리(벽 안쪽)에서 다시 판 물리를 받는다.
 /// 생쥐·끌려가는 조각·발은 HUD 캔버스의 이미지로 그려 주문 카드 같은 UI보다 위에 보이고 (월드 위치를 카메라로 옮겨 놓는다),
 /// 생쥐 이미지는 누를 수 있는 동안만 레이캐스트를 받아 아래 UI를 막는다 (<see cref="MouseClickTarget"/>).
 /// 생쥐는 게임 시간(Time.deltaTime)으로 움직이고 플레이 중에만 흘러, 판매 중·일시정지·앞발 드래그·온도 맞추기 동안은 멈춘다.
@@ -36,7 +36,7 @@ public class MouseRaid : MonoBehaviour
     [SerializeField] private Image mouse;
     [Tooltip("물고 가는 조각 (조각 그림을 복사해 UI 위에 그린다). 생쥐 바로 아래 순서")]
     [SerializeField] private Image carried;
-    [Tooltip("내리치는 강아지 발 (ui_paw, 아래를 향해 내리친다). 생쥐 바로 위 순서")]
+    [Tooltip("치는 강아지 발 (ui_paw, 9-slice, 피벗 위 가운데). 화면 밖 고정점에서 팔이 늘어나 생쥐를 친다. 생쥐 바로 위 순서")]
     [SerializeField] private Image stompPaw;
     [Tooltip("달리기 그림들 (차례로 보여 준다)")]
     [SerializeField] private Sprite[] runFrames = new Sprite[0];
@@ -63,22 +63,33 @@ public class MouseRaid : MonoBehaviour
     [Tooltip("끌기 시간이 끝난 뒤 화면 밖으로 달리는 속도 (월드/초)")]
     [SerializeField, Min(0.1f)] private float escapeSpeed = 22f;
 
-    [Header("짓밟힘 (쫓았을 때)")]
-    [Tooltip("발이 하늘에서 내리치는 시간 (초)")]
+    [Header("강아지 발 치기 (쫓았을 때)")]
+    [Tooltip("발이 화면 밖에서 뻗어 와 생쥐를 치는 시간 (초)")]
     [SerializeField, Min(0.01f)] private float stompDown = 0.12f;
     [Tooltip("발이 생쥐를 누르고 있는 시간 (초). 이 동안 생쥐는 발에 가려진다")]
     [SerializeField, Min(0f)] private float stompHold = 0.3f;
-    [Tooltip("발이 다시 올라가는 시간 (초). 올라가며 짜부된 생쥐가 드러난다")]
+    [Tooltip("발이 다시 빠지는 시간 (초). 빠지며 짜부된 생쥐가 드러난다")]
     [SerializeField, Min(0.01f)] private float stompUp = 0.25f;
-    [Tooltip("발이 올라간 뒤 짜부된 생쥐가 남아 있는 시간 (초)")]
+    [Tooltip("발이 빠진 뒤 짜부된 생쥐가 남아 있는 시간 (초)")]
     [SerializeField, Min(0f)] private float squashedAfter = 0.45f;
-    [Tooltip("내리치는 순간 카메라 흔들림 (조각 도트 수, 0이면 안 흔듦)")]
+    [Tooltip("치는 순간 카메라 흔들림 (조각 도트 수, 0이면 안 흔듦)")]
     [SerializeField, Min(0f)] private float stompShakeDots = 5f;
     [SerializeField, Min(0f)] private float stompShakeSeconds = 0.3f;
-    [Tooltip("발 끝(발톱)이 생쥐 바닥보다 얼마나 아래로 파고드는지 (캔버스 단위)")]
-    [SerializeField] private float pawDig = 24f;
-    [Tooltip("발이 내려오기 전 위쪽 시작 높이 (생쥐 위로 캔버스 단위)")]
-    [SerializeField, Min(0f)] private float pawSkyHeight = 1400f;
+    [Tooltip("팔이 뻗어 나오는 화면 밖 고정점 (뷰포트 좌표, 0~1 밖). 앞발 드래그와 같게 둔다")]
+    [SerializeField] private Vector2 pawAnchorViewport = new Vector2(1.12f, -0.4f);
+    [Tooltip("발이 닿는 높이: 생쥐 그림 높이의 몇 배 위치 (0이 발바닥, 0.5가 가운데)")]
+    [SerializeField, Range(0f, 1f)] private float pawAimHeight = 0.5f;
+
+    [Header("원형 파동 (치는 순간 생쥐 둘레로 퍼지며 조각을 한 번 띄운다)")]
+    [Tooltip("파동이 닿는 거리 (월드)")]
+    [SerializeField, Min(0.1f)] private float waveRadius = 10f;
+    [Tooltip("파동이 퍼지는 속도 (월드/초)")]
+    [SerializeField, Min(0.1f)] private float waveSpeed = 16f;
+    [Tooltip("가운데에서 조각이 위로 튀어 오르는 속도 (월드/초). 멀수록 약해진다")]
+    [SerializeField, Min(0f)] private float waveLift = 7f;
+    [Tooltip("가운데에서 조각이 바깥으로 밀리는 속도 (월드/초)")]
+    [SerializeField, Min(0f)] private float waveSpread = 1.5f;
+
     [Tooltip("놀란 그림을 보여 주는 시간 (초). 그 뒤 달리기 그림")]
     [SerializeField, Min(0f)] private float startleSeconds = 0.3f;
     [Tooltip("일어난 뒤 화면 밖으로 도망가는 속도 (월드/초)")]
@@ -99,6 +110,11 @@ public class MouseRaid : MonoBehaviour
     private bool flipped;
     private int scaredFrame = -1;
     private bool stompImpacted;
+    private Vector2 pawBase;
+    private bool waveActive;
+    private float waveTime;
+    private Vector2 waveCenter;
+    private readonly HashSet<Piece> waveHit = new HashSet<Piece>();
     private bool startled;
     private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
 
@@ -127,7 +143,11 @@ public class MouseRaid : MonoBehaviour
     /// <summary>짓밟는 순간 (소리용).</summary>
     public event Action Stomped;
 
-    private void Awake() => HideAll();
+    private void Awake()
+    {
+        if (stompPaw != null) pawBase = stompPaw.rectTransform.sizeDelta;
+        HideAll();
+    }
 
     private void OnEnable()
     {
@@ -255,6 +275,7 @@ public class MouseRaid : MonoBehaviour
         Phase = MousePhase.Idle;
         Target = null;
         hiddenRenderers.Clear();
+        waveActive = false;
         HideAll();
     }
 
@@ -282,7 +303,9 @@ public class MouseRaid : MonoBehaviour
 
     private void Update()
     {
-        if (Phase == MousePhase.Idle || !game.IsPlaying) return;
+        if (!game.IsPlaying) return;
+        TickWave(Time.deltaTime);
+        if (Phase == MousePhase.Idle) return;
 
         float dt = Time.deltaTime;
         phaseTime += dt;
@@ -370,7 +393,7 @@ public class MouseRaid : MonoBehaviour
         ScheduleRaid();
     }
 
-    // 강아지 발이 내리쳐 생쥐를 짓밟는다. 발은 생쥐 위에서 내려와 누르고(생쥐가 가려짐) 올라가며 짜부된 생쥐가 드러난다.
+    // 강아지 발이 화면 밖에서 뻗어 와 생쥐를 친다. 발이 누르는 동안 생쥐는 가려지고, 발이 빠지며 짜부된 생쥐가 드러난다.
     private void UpdateStomp()
     {
         float t = phaseTime;
@@ -380,6 +403,7 @@ public class MouseRaid : MonoBehaviour
             mouse.sprite = squashSprite != null ? squashSprite : mouse.sprite;
             Face(dir);
             if (cameraShake != null && stompShakeDots > 0f) cameraShake.ShakeDots(stompShakeDots, stompShakeSeconds);
+            StartWave();
             Stomped?.Invoke();
         }
         if (stompImpacted && squashSprite != null)
@@ -412,6 +436,34 @@ public class MouseRaid : MonoBehaviour
 
         Reset();
         ScheduleRaid();
+    }
+
+    // 치는 순간 생쥐를 가운데로 원형 파동이 퍼진다: 파동이 닿는 조각은 거리에 따라 약해지는 속도로 위로 튀었다가 물리로 내려앉는다.
+    private void StartWave()
+    {
+        waveActive = true;
+        waveTime = 0f;
+        waveCenter = worldPos;
+        waveHit.Clear();
+    }
+
+    private void TickWave(float dt)
+    {
+        if (!waveActive) return;
+        waveTime += dt;
+        float reach = Mathf.Min(waveTime * waveSpeed, waveRadius);
+        foreach (var piece in game.Pieces)
+        {
+            if (piece == null || waveHit.Contains(piece) || !piece.Body.simulated) continue;
+            Vector2 offset = piece.Body.position - waveCenter;
+            float d = offset.magnitude;
+            if (d > reach) continue;
+            waveHit.Add(piece);
+            float strength = 1f - (d / waveRadius) * (d / waveRadius);   // 가운데는 세게, 멀수록 약하게
+            Vector2 away = d > 0.01f ? offset / d : Vector2.zero;
+            piece.Body.linearVelocity += Vector2.up * (waveLift * strength) + new Vector2(away.x * waveSpread * strength, 0f);
+        }
+        if (waveTime * waveSpeed >= waveRadius) waveActive = false;
     }
 
     // 조각 옆에서 앞발이 조각에 닿는 생쥐 자리. 조각 바닥에 발이 닿고 가장자리 쪽에 선다.
@@ -486,11 +538,12 @@ public class MouseRaid : MonoBehaviour
         }
 
         var canvasRect = (RectTransform)mouse.canvas.rootCanvas.transform;
-        Vector2 Local(Vector2 world)
+        Vector2 LocalOfScreen(Vector2 screen)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, worldCamera.WorldToScreenPoint(world), null, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out var local);
             return local;
         }
+        Vector2 Local(Vector2 world) => LocalOfScreen(worldCamera.WorldToScreenPoint(world));
         Vector2 center = Local(worldPos);
         float unit = Vector2.Distance(Local(worldPos + Vector2.right), center); // 월드 1유닛이 캔버스에서 차지하는 길이
 
@@ -517,22 +570,27 @@ public class MouseRaid : MonoBehaviour
             carried.enabled = false;
         }
 
-        // 내리치는 발: 발끝(위 가운데 피벗)이 생쥐 바닥에 닿고 다리는 위로 뻗는다 (180도 돌림)
+        // 발: 앞발 드래그·배달 때처럼 화면 밖 고정점에서 팔이 늘어나 생쥐를 친다 (발끝이 생쥐에 닿고 팔은 고정점까지 이어진다)
         if (stompPaw == null) return;
         bool paw = Phase == MousePhase.Stomp && phaseTime < stompDown + stompHold + stompUp;
         stompPaw.enabled = paw;
         if (!paw) return;
 
         float t = phaseTime;
-        float sky;
-        if (t < stompDown) { float k = t / stompDown; sky = 1f - k * k; }              // 가속해 내리침
-        else if (t < stompDown + stompHold) sky = 0f;                                    // 누르고 있음
-        else { float k = (t - stompDown - stompHold) / stompUp; sky = k * k; }          // 올라감
+        float reach;
+        if (t < stompDown) { float u = t / stompDown; reach = 1f - (1f - u) * (1f - u) * (1f - u); }  // 쭉 뻗어 옴 (끝에서 느려짐)
+        else if (t < stompDown + stompHold) reach = 1f;                                                 // 누르고 있음
+        else { float u = (t - stompDown - stompHold) / stompUp; reach = 1f - u * u; }                  // 빠짐
+        Vector2 anchor = LocalOfScreen(new Vector2(pawAnchorViewport.x * Screen.width, pawAnchorViewport.y * Screen.height));
+        Vector2 aim = Local(new Vector2(worldPos.x, groundY + RunHalfHeight() * 2f * pawAimHeight));
+        Vector2 toAim = aim - anchor;
+        Vector2 pawDir = toAim.sqrMagnitude > 1f ? toAim.normalized : Vector2.up;
+        Vector2 tip = anchor + toAim * reach;
         var prt = stompPaw.rectTransform;
         prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
         prt.pivot = new Vector2(0.5f, 1f);
-        prt.localRotation = Quaternion.Euler(0f, 0f, 180f);
-        float footY = Local(new Vector2(worldPos.x, groundY)).y - pawDig;
-        prt.anchoredPosition = new Vector2(center.x, footY + sky * pawSkyHeight);
+        prt.anchoredPosition = tip;
+        prt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(pawDir.y, pawDir.x) * Mathf.Rad2Deg - 90f);
+        prt.sizeDelta = new Vector2(pawBase.x, Mathf.Max(pawBase.y, Vector2.Distance(anchor, tip)));
     }
 }

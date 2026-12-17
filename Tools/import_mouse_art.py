@@ -5,10 +5,12 @@
 - Tools/source/mouse_sheet_v2.webp (3×2 칸, 달리는 생쥐 6장): 칸마다 배경(흰색)·바닥 그림자·먼지를 지우고(채도가 낮은 것은 지움) 생쥐만 남겨 → 같은 배율로
   도트 격자(가장 넓은 그림이 96도트)에 줄이고 → 알파 끊기 → 색 줄이기 → 가장자리에 몸색의 어두운 외곽선 한 줄.
   달리기 6장은 윗줄 왼·가운데·오른쪽, 아랫줄 왼·가운데·오른쪽 순서 (걷는 칸과 뛰어오른 칸이 번갈아).
-- 얼굴: 눈 자리(흰자 덩어리)를 찾아 비열한 표정으로 다시 그린다 (smirk: 앞으로 내려오는 눈꺼풀·흘겨보는 작은 눈동자·찌푸린 눈썹·이죽거리는 입과 송곳니).
+- 얼굴: 눈 자리(흰자 덩어리)를 찾아 신나는 표정으로 다시 그린다 (happy: 크고 동그란 눈·반짝이는 눈동자·치켜올린 눈썹·크게 웃는 입과 혀).
   놀란 그림(mouse_flee)은 윗줄 오른쪽(뛰어오른 몸)의 얼굴을 놀란 표정(startle: 커진 눈·작은 눈동자·벌린 입·머리 위 느낌표)으로 고친다.
-- Tools/source/mouse_squash.webp (서 있는 정면 생쥐): 세로로 눌러 납작하게 → mouse_squash (강아지 발에 짓밟힌 모습).
+- Tools/source/mouse_squash.webp (서 있는 정면 생쥐): 세로로 눌러 납작하게 하고 색을 달리기 그림 팔레트에 맞춰 → mouse_squash (강아지 발에 맞은 모습).
 """
+import colorsys
+import math
 import os
 
 from collections import deque
@@ -184,7 +186,7 @@ def main():
     for i, k in enumerate(order):
         cv, e = frame_of(k)
         if e:
-            smirk(cv, e)
+            happy(cv, e)
         cv.save(os.path.join(OUT, f"mouse_run_{i}.png"))
     cv, e = frame_of((2, 0))
     if e:
@@ -198,7 +200,38 @@ def squash_img():
     """강아지 발에 짓밟힌 모습: 서 있는 정면 생쥐(받은 그림)를 납작하게 눌러 가로로 퍼뜨린다."""
     img, _ = cut_mouse(Image.open(SQUASH).convert("RGB"))
     img = img.crop(img.getbbox())
-    return to_dots(img.resize((img.width, round(img.height * 0.42)), Image.BOX), 84 / img.width)
+    small = to_dots(img.resize((img.width, round(img.height * 0.42)), Image.BOX), 84 / img.width)
+    return match_palette(small, palette_of(os.path.join(OUT, "mouse_run_0.png")))
+
+
+def palette_of(path):
+    """달리기 그림에 쓰인 색들 (많이 쓴 순, 불투명한 것만)."""
+    im = Image.open(path).convert("RGBA")
+    counts = {}
+    for p in im.getdata():
+        if p[3] > 0:
+            counts[p[:3]] = counts.get(p[:3], 0) + 1
+    return [c for c, n in sorted(counts.items(), key=lambda kv: -kv[1]) if n >= 6]
+
+
+def match_palette(img, palette):
+    """그림의 모든 색을 달리기 그림 팔레트의 가장 가까운 색으로 바꿔 색감을 맞춘다. 눈 흰색·눈동자는 그대로 둔다."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            if min(r, g, b) > 225 or max(r, g, b) < 70:   # 흰자·눈동자·코
+                continue
+            h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if 0.03 < h < 0.16 and sat < 0.7 and v < 0.9:      # 털(주황 계열)은 달리기 그림만큼 진하게
+                sat = min(0.8, sat * 1.8 + 0.05)
+                v = v * 0.93
+                r, g, b = (round(c * 255) for c in colorsys.hsv_to_rgb(h, sat, v))
+            best = min(palette, key=lambda c: (c[0] - r) ** 2 * 0.9 + (c[1] - g) ** 2 * 1.2 + (c[2] - b) ** 2 * 0.9)
+            px[x, y] = best + (255,)
+    return img
 
 
 def _px(img):
@@ -216,58 +249,58 @@ def _eye_shape(eye):
     return cx, cy, max(2.0, (ex1 - ex0) / 2), max(2.5, (ey1 - ey0) / 2)
 
 
-def smirk(img, eye):
-    """얼굴을 비열하게: 반쯤 감은 눈(앞쪽으로 내려오는 눈꺼풀), 앞쪽으로 흘겨보는 작은 눈동자, 내려 찌푸린 눈썹, 한쪽만 올라간 이죽거리는 입과 송곳니."""
+def happy(img, eye):
+    """얼굴을 신나는 표정으로: 크고 동그란 눈(앞으로 반짝이는 눈동자), 활짝 치켜올린 눈썹, 크게 벌려 웃는 입(혀)."""
     px, put = _px(img)
     cx, cy, rx, ry = _eye_shape(eye)
     fur = (200, 120, 52, 255)
     # 원래 그림의 눈썹·속눈썹 자국을 털색으로 덮는다 (실루엣 가장자리는 그대로)
-    for y in range(int(cy - ry) - 7, int(cy - ry)):
+    for y in range(int(cy - ry) - 8, int(cy - ry)):
         for x in range(int(cx - rx) - 4, int(cx + rx) + 5):
             if 0 <= x < img.width and 0 <= y < img.height and px[x, y][3] > 0 and sum(px[x, y][:3]) < 330:
                 edge = any(not (0 <= x + dx < img.width and 0 <= y + dy < img.height) or px[x + dx, y + dy][3] == 0
                            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
                 if not edge:
                     px[x, y] = fur
-    # 흰자: 지금 그림의 눈 자리를 깨끗한 타원으로 다시 그린다
-    for y in range(int(cy - ry) - 2, int(cy + ry) + 3):
-        for x in range(int(cx - rx) - 2, int(cx + rx) + 3):
-            d = ((x + 0.5 - cx) / (rx + 0.3)) ** 2 + ((y + 0.5 - cy) / (ry + 0.3)) ** 2
+    # 흰자: 크고 동그란 눈
+    rx, ry = rx + 0.6, ry + 0.4
+    for y in range(int(cy - ry) - 3, int(cy + ry) + 4):
+        for x in range(int(cx - rx) - 3, int(cx + rx) + 4):
+            d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
             if d <= 1.0:
                 put(x, y, WHITE)
-            elif d <= 1.7:
+            elif d <= 1.45:
                 put(x, y, OUTLINE)
-    # 눈동자: 앞(오른쪽)으로 쏠린 작은 점 (노려봄)
-    px_x, px_y = int(cx + rx * 0.25), int(cy + ry * 0.2)
-    for dy in range(3):
-        for dx in range(2):
-            put(px_x + dx, px_y + dy, INK)
-    # 눈꺼풀: 뒤(왼쪽)는 높고 앞(오른쪽)은 낮게 내려와 눈 위쪽을 덮는다 → 흘겨보는 눈
-    top = cy - ry
-    for y in range(int(top) - 2, int(cy + ry) + 1):
-        for x in range(int(cx - rx) - 2, int(cx + rx) + 3):
-            t = (x + 0.5 - (cx - rx)) / (2 * rx)          # 0(뒤) ~ 1(앞)
-            lid = top + (0.1 + 0.75 * t) * ry              # 앞쪽일수록 눈꺼풀이 깊다
-            if y + 0.5 < lid and abs(y + 0.5 - top) < ry * 2.2:
-                put(x, y, fur)
-            elif y + 0.5 < lid + 1.0 and y + 0.5 >= lid:
-                put(x, y, OUTLINE)
-    # 눈썹: 앞으로 내려가는 굵은 선 (2도트 두께)
-    for i in range(int(2 * rx) + 5):
-        x = int(cx - rx) - 2 + i
-        t = i / max(1, 2 * rx + 4)
-        y = int(top - 2.2 + t * 2.4)
-        put(x, y, INK)
-        put(x, y + 1, INK)
+    # 눈동자: 앞(오른쪽) 위쪽으로 쏠린 큰 점 + 반짝
+    qx, qy = int(cx + rx * 0.15), int(cy - ry * 0.15)
+    for dy in range(4):
+        for dx in range(3):
+            put(qx + dx, qy + dy, INK)
+    put(qx, qy, WHITE)
+    # 눈썹: 눈 위로 높이 둥글게 치켜올림
+    n = int(2 * rx) + 3
+    for i in range(n):
+        t = i / max(1, n - 1)
+        y = int(cy - ry - 3.2 - 1.6 * (1 - (2 * t - 1) ** 2))
+        put(int(cx - rx) - 1 + i, y, INK)
 
-    # 이죽거리는 입: 눈 앞쪽 아래, 입꼬리가 한쪽으로 올라가고 송곳니가 삐져나온다
-    mx, my = int(cx + rx + 1), int(cy + ry + 3)
-    for i, dy in enumerate((0, 0, 0, 0, -1, -1)):
-        put(mx + i, my + dy, INK)
-    put(mx + 6, my - 2, INK)
-    put(mx + 1, my + 1, WHITE)
-    put(mx + 2, my + 1, WHITE)
-    put(mx + 1, my + 2, (235, 225, 210, 255))
+    # 크게 벌려 웃는 입: 눈 앞쪽 아래에서 입꼬리가 올라간 D자 모양, 안은 어두운 빨강, 아래에 혀
+    mx, my = int(cx + rx * 0.3), int(cy + ry + 3)
+    width = 9
+    dark = (120, 36, 40, 255)
+    tongue = (236, 120, 128, 255)
+    for i in range(width):
+        depth = int(round(1 + 3.6 * math.sin(math.pi * (i + 0.5) / width)))
+        for j in range(depth):
+            put(mx + i, my + j, dark)
+        put(mx + i, my + depth, OUTLINE)
+        if depth >= 3 and 2 <= i <= width - 3:
+            put(mx + i, my + depth - 1, tongue)
+    put(mx - 1, my - 1, OUTLINE)
+    put(mx + width, my - 1, OUTLINE)
+    # 위 앞니 하나
+    put(mx + width // 2, my, WHITE)
+    put(mx + width // 2 + 1, my, WHITE)
     return img
 
 

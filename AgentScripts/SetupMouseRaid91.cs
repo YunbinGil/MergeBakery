@@ -3,7 +3,7 @@
 // 실행: unity command script eval --project-path . --file AgentScripts/SetupMouseRaid91.cs --result-only
 // - ClassicRuleSet·ShopRuleSet의 mouseRaid 켜기 (간격 45~75초·끌기 3초·달려오기 1초는 RuleSet 기본값)
 // - 생쥐 그림 8장(mouse_run_0~5, mouse_flee, mouse_squash) 가져오기 설정 (PPU 22.5, Point, 가운데 피벗)
-// - HUD/MouseCarried(끌려가는 조각)·HUD/Mouse(생쥐, 클릭 받음)·HUD/MouseStompPaw(내리치는 발): Image, 주문 카드 등 UI보다 위, 일시정지·게임오버 창보다 아래, 평소 꺼 둠 + MouseRaid (월드 빈 오브젝트): game·알림·카메라·입력·그림 연결
+// - HUD/MouseCarried(끌려가는 조각)·HUD/Mouse(생쥐, 클릭 받음)·HUD/MouseStompPaw(화면 밖에서 뻗어 와 치는 발): Image, 주문 카드 등 UI보다 위, 일시정지·게임오버 창보다 아래, 평소 꺼 둠 + MouseRaid (월드 빈 오브젝트): game·알림·카메라·입력·그림 연결
 // - Dropper.mouseRaid, PieceDrag.mouseRaid, SoundPlayer.mouseRaid(쿵 소리) 연결 (생쥐를 누른 클릭은 드롭·집기로 쓰지 않음)
 using UnityEditor;
 using UnityEditor.SceneManagement;
