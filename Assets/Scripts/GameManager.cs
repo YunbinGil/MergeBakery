@@ -171,12 +171,12 @@ public class GameManager : MonoBehaviour
     public event Action<int> HeartGained;
     /// <summary>웨딩케이크를 배달함 (받은 점수, 하트를 회복했는지).</summary>
     public event Action<int, bool> Delivered;
-    /// <summary>두 조각이 머지됨 (결과 단계, 반죽끼리 머지였는지). 소리용.</summary>
-    public event Action<int, bool> Merged;
+    /// <summary>두 조각이 머지됨 (결과 단계, 반죽끼리 머지였는지, 결과 조각이 생긴 자리). 소리·파티클용.</summary>
+    public event Action<int, bool, Vector2> Merged;
     /// <summary>휘핑크림이 처음 닿은 조각의 단계로 바뀜 (바뀐 단계). 소리용.</summary>
     public event Action<int> WhipCreamChanged;
-    /// <summary>반죽이 구워져 일반 조각이 됨 (발현 단계). 소리용.</summary>
-    public event Action<int> DoughBaked;
+    /// <summary>반죽이 구워져 일반 조각이 됨 (발현 단계, 구워진 조각의 자리). 소리·파티클용.</summary>
+    public event Action<int, Vector2> DoughBaked;
     /// <summary>조각이 다른 조각·벽·바닥에 부딪힘 (조각, 부딪힌 상대 속도). 머지된 충돌은 빠진다. 소리용.</summary>
     public event Action<Piece, float> PieceImpact;
 
@@ -314,7 +314,7 @@ public class GameManager : MonoBehaviour
         merged.Body.linearVelocity = velocity;
 
         Scores.AddMergeScore(newTier);
-        Merged?.Invoke(newTier, fromDough);
+        Merged?.Invoke(newTier, fromDough, position);
     }
 
     /// <summary>
@@ -538,7 +538,7 @@ public class GameManager : MonoBehaviour
         {
             int tier = Oven.PickTier();
             piece.Bake(config, tier, Oven.InflateDuration);
-            DoughBaked?.Invoke(tier);
+            DoughBaked?.Invoke(tier, piece.Body.position);
         }
     }
 
