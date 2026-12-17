@@ -3,6 +3,7 @@
 // - 장·항목 문구와 그림 위 동그라미 자리 → Assets/Settings/Rulebook.asset (RulebookContent)
 // - HUD/ModeSelect 오른쪽 위 원형 물음표 버튼(RulebookButton)과 룰지 창(Rulebook: 어두운 막, 차양, 제목 리본, X, 항목 4칸,
 //   동그라미·화살표 층, 이전·다음 화살표, 장 번호)을 만들고 HUD 캔버스의 RulebookView에 연결한다.
+// #64: 영업 모드 4장에 매장 문 닫기(영업 종료) 항목 추가 (캡처는 AgentScripts/Shot64_CloseShop.cs).
 // 먼저: python Tools/make_ui_sprites.py → SetupUiSprites.cs, python Tools/make_rulebook_captures.py <캡처 폴더>.
 using System.Collections.Generic;
 using UnityEditor;
@@ -32,6 +33,7 @@ var crops = new Dictionary<string, RectInt>
     ["rule_shop_delivery"] = new RectInt(1600, 116, 300, 276),
     ["rule_selling_card"] = new RectInt(160, 284, 420, 220),
     ["rule_selling_board"] = new RectInt(648, 600, 624, 396),
+    ["rule_shop_close"] = new RectInt(1320, 900, 440, 152),
 };
 var pics = new Dictionary<string, Sprite>();
 foreach (var name in crops.Keys)
@@ -156,6 +158,10 @@ var pages = new[]
                 "<link>하트</link>가 비어 있으면 하트도 하나 채워 준다.\n케이크를 남겨 두었다가 하트를 잃은 뒤에 배달해도 된다.",
                 "rule_shop_delivery", 0.75f, true, true,
                 M("rule_shop_delivery", 1748, 318, 1866, 354)),
+            Item("영업은 언제든 끝낼 수 있다.",
+                "일시정지하면 오른쪽 아래에 <link>매장 문 닫기</link>\n버튼이 보인다. 마감하면 지금 매출 그대로 최고 매출에 남는다.",
+                "rule_shop_close", 0.75f, false, true,
+                M("rule_shop_close", 1336, 916, 1744, 1036)),
         },
     },
 };
