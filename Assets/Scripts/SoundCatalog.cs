@@ -66,6 +66,18 @@ public class SoundCatalog : ScriptableObject
     [Tooltip("배달 연출에서 앞발이 케이크를 탁 잡을 때 강아지 \"멍멍\" (#46)")]
     public Sfx dogBark = new Sfx { priority = Priority.Merge };
 
+    [Header("특수 이벤트 알림 (#89)")]
+    [Tooltip("휘핑 소나기 시작: 밝은 효과음")]
+    public Sfx alertWhipShower = new Sfx { priority = Priority.Reward };
+    [Tooltip("오븐 고장: 펑")]
+    public Sfx alertOvenBroken = new Sfx { priority = Priority.Warning };
+    [Tooltip("반죽 소나기: 우르르")]
+    public Sfx alertDoughShower = new Sfx { priority = Priority.Warning };
+    [Tooltip("생쥐 등장: 찍찍")]
+    public Sfx alertMouse = new Sfx { priority = Priority.Warning };
+    [Tooltip("오븐 수리 완료: 띵")]
+    public Sfx alertOvenRepaired = new Sfx { priority = Priority.Reward };
+
     [Header("게임 종료")]
     public Sfx gameOver = new Sfx { priority = Priority.Warning };
     [Tooltip("영업 종료: 영업 시작과 같은 문 종 + 문 닫힘 (#24)")]
@@ -146,6 +158,17 @@ public class SoundCatalog : ScriptableObject
         int semitones = MajorScale[step % MajorScale.Length] + 12 * (step / MajorScale.Length);
         return Mathf.Pow(2f, semitones / 12f);
     }
+
+    /// <summary>이벤트 알림의 효과음. 없으면 null.</summary>
+    public Sfx AlertOf(EventAlert alert) => alert switch
+    {
+        EventAlert.WhipShower => alertWhipShower,
+        EventAlert.OvenBroken => alertOvenBroken,
+        EventAlert.DoughShower => alertDoughShower,
+        EventAlert.MouseAppears => alertMouse,
+        EventAlert.OvenRepaired => alertOvenRepaired,
+        _ => null,
+    };
 
     public float VolumeOf(Priority priority) => priority switch
     {

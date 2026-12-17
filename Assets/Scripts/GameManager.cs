@@ -15,8 +15,9 @@ public class GameManager : MonoBehaviour
     /// Title: 타이틀 화면. Ready: 모드 선택을 기다리는 중. 둘 다 판이 비어 있고 드롭·머지·판정·굽기·주문 시간이 쉰다.
     /// Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.
     /// Paused: 일시정지. 시간이 멈추고 드롭·머지·판정·굽기·주문 시간이 쉰다. Playing에서만 들어간다.
+    /// Dragging: 강아지 앞발로 판의 조각을 끌고 있는 중 (#89). 시간이 멈추고 드롭·머지·판정·굽기·주문·이벤트 시간이 쉰다. Playing에서만 들어간다.
     /// </summary>
-    public enum GameState { Title, Ready, Playing, Selling, Paused, GameOver }
+    public enum GameState { Title, Ready, Playing, Selling, Paused, GameOver, Dragging }
 
     [SerializeField] private PieceTierConfig config;
     [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙. 모드를 고르면 그 모드의 규칙 세트로 바뀐다")]
@@ -48,6 +49,14 @@ public class GameManager : MonoBehaviour
     private readonly List<Piece> selected = new List<Piece>();
     private float timeScaleBeforeSelling = 1f;
     private float timeScaleBeforePause = 1f;
+    private float timeScaleBeforeDrag = 1f;
+    private readonly EventTimers eventTimers = new EventTimers();
+    private Func<Piece, bool> dragFilter;
+    private bool dragGlowShown;
+    private Piece dragging;
+    private Vector2 dragHomePosition;
+    private float dragHomeAngle;
+    private int dragHomeIndex;
 
     // 다른 컴포넌트(Hud 등)의 OnEnable이 이 오브젝트의 Awake보다 먼저 Score를 읽을 수 있어 처음 쓸 때 만든다.
     private ScoreKeeper Scores
@@ -145,6 +154,17 @@ public class GameManager : MonoBehaviour
     /// <summary>모드(규칙 세트)별로 기기에 저장된 최고 점수. 모드 선택 화면용.</summary>
     public int BestScoreOf(RuleSet rules) => BestScores.Get(rules);
     public bool IsSelling => State == GameState.Selling;
+    /// <summary>강아지 앞발로 조각을 끌고 있는 중인지 (#89).</summary>
+    public bool IsDragging => State == GameState.Dragging;
+    /// <summary>끌려가는 중인 조각 (BeginPieceDrag ~ EndPieceDrag). 없으면 null.</summary>
+    public Piece DraggingPiece => dragging;
+    /// <summary>끌고 있는 조각을 집었던 자리 (월드). 놓은 곳이 오븐이 아니면 조각이 돌아가는 곳.</summary>
+    public Vector2 DraggedHome => dragHomePosition;
+    /// <summary>
+    /// 특수 이벤트의 시간 기준 타이머. 플레이 중에만 흐르므로 판매·일시정지·조각 드래그 중에는 멈추고,
+    /// 판이 끝나면(다시 시작·모드 선택·타이틀) 모두 지워진다 (#89).
+    /// </summary>
+    public EventTimers Timers => eventTimers;
     /// <summary>판매 중인 주문 슬롯. 판매 중이 아니면 -1.</summary>
     public int SellingSlot { get; private set; } = -1;
     /// <summary>판매할 조각으로 고른 조각들 (판매 중일 때만).</summary>
@@ -173,6 +193,13 @@ public class GameManager : MonoBehaviour
     public event Action<int> HeartGained;
     /// <summary>웨딩케이크를 배달함 (받은 점수, 하트를 회복했는지).</summary>
     public event Action<int, bool> Delivered;
+    /// <summary>앞발로 조각을 집음 (집은 조각). 이 순간 시간이 멈추고 조각은 판 물리에서 빠진다.</summary>
+    public event Action<Piece> PieceDragStarted;
+    /// <summary>
+    /// 앞발 드래그가 끝남 (조각, 오븐에 넣었는지). 넣었으면 이 이벤트가 끝난 직후 조각이 사라지므로 종류·단계는 이때 읽는다.
+    /// 넣지 않았으면 조각은 집었던 자리로 돌아가 있다. 이 이벤트 시점에는 이미 시간이 다시 흐른다 (State == Playing).
+    /// </summary>
+    public event Action<Piece, bool> PieceDragEnded;
     /// <summary>두 조각이 머지됨 (결과 단계, 반죽끼리 머지였는지, 결과 조각이 생긴 자리). 소리·파티클용.</summary>
     public event Action<int, bool, Vector2> Merged;
     /// <summary>휘핑크림이 처음 닿은 조각의 단계로 바뀜 (바뀐 단계). 소리용.</summary>
@@ -189,6 +216,7 @@ public class GameManager : MonoBehaviour
     {
         if (IsSelling) Time.timeScale = timeScaleBeforeSelling;
         if (IsPaused) Time.timeScale = timeScaleBeforePause;
+        if (IsDragging) Time.timeScale = timeScaleBeforeDrag;
     }
 
     private void Start()
@@ -272,11 +300,15 @@ public class GameManager : MonoBehaviour
     {
         if (IsSelling) EndSelling();
         if (IsPaused) Time.timeScale = timeScaleBeforePause;
+        if (IsDragging) Time.timeScale = timeScaleBeforeDrag; // 끌던 조각은 ClearBoard가 버린다
     }
 
     private void ClearBoard()
     {
         DiscardDelivery();
+        DiscardDrag();
+        dragFilter = null;
+        eventTimers.Clear();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
         deadLineJudge.Reset();
@@ -504,6 +536,107 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    // ---- 앞발 드래그 (#89) ----
+
+    /// <summary>
+    /// 앞발로 집을 수 있는 조각을 정한다. 호출하는 쪽(오븐 고장·예열 같은 이벤트)이 "지금 무엇을 오븐에 넣을 수 있는지"를 정해 넘기고,
+    /// 넣을 수 없게 되면 null로 거둔다. 넘기는 동안 집을 수 있는 조각은 외곽선이 은은하게 빛난다 (판매 발광과 같은 방식).
+    /// 조건은 매 프레임 다시 읽는다. 판이 끝나면(다시 시작·모드 선택·타이틀) 지워진다.
+    /// </summary>
+    public void SetDragFilter(Func<Piece, bool> filter) => dragFilter = filter;
+
+    /// <summary>지금 이 조각을 앞발로 집을 수 있는지: 플레이 중이고, 판 위의 머지 중이 아닌 조각이며, 필터가 허락한다.</summary>
+    public bool CanGrab(Piece piece) =>
+        IsPlaying && dragFilter != null && piece != null && !piece.IsMerging && pieces.Contains(piece) && dragFilter(piece);
+
+    /// <summary>
+    /// 조각을 집는다: 시간이 멈추고(드롭·머지·판정·굽기·주문·이벤트 시간), 조각은 판 물리와 경계선 판정에서 빠진다.
+    /// 집은 자리는 기억해 둔다. 집을 수 없는 조각이면 false.
+    /// </summary>
+    public bool BeginPieceDrag(Piece piece)
+    {
+        if (!CanGrab(piece)) return false;
+
+        dragHomeIndex = pieces.IndexOf(piece);
+        dragHomePosition = piece.Body.position;
+        dragHomeAngle = piece.Body.rotation;
+        pieces.RemoveAt(dragHomeIndex);
+        piece.Body.linearVelocity = Vector2.zero;
+        piece.Body.angularVelocity = 0f;
+        piece.Body.simulated = false;
+        piece.SetSellGlow(Piece.SellGlow.Off);
+        dragging = piece;
+
+        timeScaleBeforeDrag = Time.timeScale;
+        Time.timeScale = 0f;
+        State = GameState.Dragging;
+        StateChanged?.Invoke(State);
+        PieceDragStarted?.Invoke(piece);
+        return true;
+    }
+
+    /// <summary>끌고 있는 조각을 월드 좌표로 옮긴다 (앞발이 포인터를 따라갈 때).</summary>
+    public void MoveDraggedPiece(Vector2 world)
+    {
+        if (dragging != null) dragging.transform.position = new Vector3(world.x, world.y, dragging.transform.position.z);
+    }
+
+    /// <summary>
+    /// 드래그를 끝낸다. inOven이면 조각은 오븐에 들어가 판에서 사라지고(점수 없음), 아니면 집었던 자리·원래 순서로 돌아가
+    /// 다시 판 물리를 받는다. 어느 쪽이든 시간이 다시 흐른다. 끌고 있지 않으면 false.
+    /// </summary>
+    public bool EndPieceDrag(bool inOven)
+    {
+        if (!IsDragging || dragging == null) return false;
+
+        var piece = dragging;
+        dragging = null;
+        Time.timeScale = timeScaleBeforeDrag;
+        State = GameState.Playing;
+
+        if (!inOven)
+        {
+            piece.transform.SetPositionAndRotation(
+                new Vector3(dragHomePosition.x, dragHomePosition.y, piece.transform.position.z),
+                Quaternion.Euler(0f, 0f, dragHomeAngle));
+            piece.Body.position = dragHomePosition;
+            piece.Body.rotation = dragHomeAngle;
+            piece.Body.simulated = true;
+            pieces.Insert(Mathf.Min(dragHomeIndex, pieces.Count), piece);
+        }
+
+        StateChanged?.Invoke(State);
+        PieceDragEnded?.Invoke(piece, inOven);
+        if (inOven) Destroy(piece.gameObject);
+        return true;
+    }
+
+    // 끌던 조각을 버린다 (끌던 중 판이 끝날 때).
+    private void DiscardDrag()
+    {
+        if (dragging == null) return;
+        Destroy(dragging.gameObject);
+        dragging = null;
+    }
+
+    // 앞발로 집을 수 있는 조각은 외곽선이 깜빡인다. 판매 중에는 판매 발광이 우선이라 건드리지 않는다.
+    // 필터도 없고 켜 둔 발광도 없으면 아무것도 하지 않는다 (이벤트가 없는 판은 지금과 똑같다).
+    private void LateUpdate()
+    {
+        if (IsSelling) return;
+        if (dragFilter == null && !dragGlowShown) return;
+
+        bool any = false;
+        foreach (var piece in pieces)
+        {
+            bool glow = CanGrab(piece);
+            any |= glow;
+            var want = glow ? Piece.SellGlow.Selectable : Piece.SellGlow.Off;
+            if (piece.CurrentGlow != want) piece.SetSellGlow(want);
+        }
+        dragGlowShown = any;
+    }
+
     // 끌려가던 케이크를 보상 없이 버린다 (판이 끝날 때).
     private void DiscardDelivery()
     {
@@ -531,6 +664,8 @@ public class GameManager : MonoBehaviour
     {
         if (!IsPlaying) return;
 
+        eventTimers.Tick(Time.deltaTime);
+        if (!IsPlaying) return; // 타이머 콜백이 상태를 바꿨을 수 있다
         Board?.Tick(Time.deltaTime);
         if (!IsPlaying) return; // 주문 실패로 하트가 0이 되어 폐점
         BakeDough();

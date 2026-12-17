@@ -291,6 +291,33 @@ SFX = {
         )
     ]),
 
+    # 특수 이벤트 알림 (#89): 화면 중앙 큰 글씨와 함께 나는 소리. docs/sound-style-guide.md "특수 이벤트".
+    # 휘핑 소나기 시작: 밝게 올라가는 아르페지오.
+    "sfx_event-whip-shower": dict(reverb=0.15, tones=
+        arp_tones(["C6", "E6", "G6", "C7"], 0.06, duty=0.25, sustain=0.03, decay=0.12, volume=0.9) + [
+        dict(wave="triangle", freq="C7", at=0.24, sustain=0.05, decay=0.3, volume=0.6),
+    ]),
+    # 오븐 고장 "펑": 낮게 떨어지는 사각파 위에 터지는 노이즈.
+    "sfx_event-oven-broken": dict(reverb=0.1, tones=[
+        dict(wave="square", freq=180, slide=-1.6, duty=0.5, sustain=0.05, decay=0.28, lowpass=1500, punch=0.8),
+        dict(wave="noise", freq=900, sustain=0.03, decay=0.22, lowpass=1800, volume=0.9),
+        dict(wave="triangle", freq=90, slide=-0.8, sustain=0.06, decay=0.3, volume=0.8),
+    ]),
+    # 반죽 소나기 "우르르": 낮게 굴러가는 노이즈에 떨림.
+    "sfx_event-dough-shower": dict(reverb=0.1, tones=[
+        dict(wave="noise", freq=500, attack=0.05, sustain=0.45, decay=0.4, lowpass=900, vib_depth=3, vib_speed=11, punch=0.3),
+        dict(wave="triangle", freq=75, slide=-0.4, attack=0.05, sustain=0.4, decay=0.35, vib_depth=1.5, vib_speed=13, volume=0.8),
+        dict(wave="square", freq=120, slide=-0.5, duty=0.4, at=0.15, sustain=0.15, decay=0.3, lowpass=700, volume=0.5),
+    ]),
+    # 생쥐 등장 "찍찍": 높고 짧은 두 번의 찍.
+    "sfx_event-mouse": dict(reverb=0.05, tones=[
+        dict(wave="square", freq=1500, slide=0.7, duty=0.3, sustain=0.025, decay=0.05, lowpass=4500, at=0.0),
+        dict(wave="square", freq=1750, slide=0.6, duty=0.3, sustain=0.03, decay=0.07, lowpass=4500, at=0.11),
+    ]),
+    # 오븐 수리 완료 "띵": 작은 종 두 번 (낮은 → 높은).
+    "sfx_event-oven-repaired": dict(reverb=0.15, tones=
+        bell_strike(note("C6"), 0.0) + bell_strike(note("G6"), 0.12, 0.9)),
+
     # 게임 종료
     "sfx_game-over": dict(reverb=0.15, tones=
         arp_tones(["G4", "E4", "C4"], 0.16, duty=0.5, sustain=0.08, decay=0.08, lowpass=3000) + [
@@ -382,6 +409,11 @@ LABELS = {
     "sfx_heart-lost": ("가게 평판·배달", "하트 감소"),
     "sfx_heart-gained": ("가게 평판·배달", "하트 회복"),
     "tmp_delivered": ("가게 평판·배달", "웨딩케이크 배달 (임시)"),
+    "sfx_event-whip-shower": ("특수 이벤트", "휘핑 소나기 시작"),
+    "sfx_event-oven-broken": ("특수 이벤트", "오븐 고장 (펑)"),
+    "sfx_event-dough-shower": ("특수 이벤트", "반죽 소나기 (우르르)"),
+    "sfx_event-mouse": ("특수 이벤트", "생쥐 등장 (찍찍)"),
+    "sfx_event-oven-repaired": ("특수 이벤트", "오븐 수리 완료 (띵)"),
     "sfx_game-over": ("게임 종료", "게임오버 (클래식)"),
     "sfx_shop-closed": ("게임 종료", "영업 종료 (문 종 + 문 닫힘)"),
     "sfx_shop-bell": ("게임 종료", "영업 시작 (문 종)"),

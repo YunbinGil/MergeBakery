@@ -369,6 +369,9 @@ public class Piece : MonoBehaviour
     }
 
     /// <summary>판매 중 외곽선 발광을 바꾼다. 외곽선 그림이 없는 조각(특수 조각)은 늘 꺼진다.</summary>
+    /// <summary>지금 외곽선 발광 상태.</summary>
+    public SellGlow CurrentGlow => glow;
+
     public void SetSellGlow(SellGlow state)
     {
         glow = sellGlow != null && sellGlow.sprite != null ? state : SellGlow.Off;
