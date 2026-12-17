@@ -24,6 +24,8 @@ public class PieceTierConfig : ScriptableObject
         [Min(0)] public int score;
         [Tooltip("판매 중 고를 수 있을 때 조각 뒤에 빛나는 외곽선. [n]은 두께 n+1도트 (sprite보다 사방 그만큼 큰 흰 고리, Tools/make_piece_outlines.py)")]
         public Sprite[] outlines;
+        [Tooltip("켜면 원 대신 스프라이트 Physics Shape를 따르는 PolygonCollider2D를 쓴다 (#48, #77). 모양은 AgentScripts/SetupShapeColliders77.cs가 만든다")]
+        public bool shapeCollider;
     }
 
     /// <summary>특수 조각의 이름·외형. 크기는 단계 하나의 radius를 빌려 쓴다.</summary>
@@ -36,6 +38,8 @@ public class PieceTierConfig : ScriptableObject
         public Sprite sprite;
         [Tooltip("스프라이트에 곱하는 색")]
         public Color tint;
+        [Tooltip("켜면 원 대신 스프라이트 Physics Shape를 따르는 PolygonCollider2D를 쓴다 (#77)")]
+        public bool shapeCollider;
     }
 
     [Tooltip("0번이 가장 작은 단계. 마지막이 최고 단계(더 합쳐지지 않음)")]
@@ -90,6 +94,14 @@ public class PieceTierConfig : ScriptableObject
     };
 
     public float RadiusOf(DropSpec spec) => tiers[SizeTierOf(spec)].radius;
+
+    /// <summary>원 대신 스프라이트 모양 콜라이더(PolygonCollider2D)를 쓰는지.</summary>
+    public bool UsesShapeCollider(DropSpec spec) => spec.Kind switch
+    {
+        PieceKind.WhipCream => whipCream.shapeCollider,
+        PieceKind.Dough => dough.shapeCollider,
+        _ => tiers[spec.Tier].shapeCollider,
+    };
 
     /// <summary>판매 발광 외곽선 (지금 두께). 특수 조각(팔 수 없음)이나 비어 있으면 null. 그 두께가 없으면 있는 것 중 가장 두꺼운 것.</summary>
     public Sprite OutlineOf(DropSpec spec)

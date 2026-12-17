@@ -103,9 +103,11 @@
 지금은 베이커리 9단계(스프링클 ~ 웨딩케이크, 품목과 순서는 [game-design.md](game-design.md))이고 드롭 가능 단계 수는 4(스프링클 ~ 쿠키)다.
 
 - `radius`가 원 충돌체와 스프라이트의 월드 크기를 정한다. 스프라이트는 지름이 `2 × radius`가 되도록 균일하게 스케일된다.
-- 충돌체는 원이다. 단, 웨딩케이크(최고 단계)만 층층이 좁아지는 모양이라 스프라이트 실루엣을 따르는 다각형 충돌체를 쓴다 (#48). 7단계 둘이 머지해 웨딩케이크가 되면 원 대신 이 모양이 된다. 크기는 다른 조각과 똑같이 `radius`로 정한 스케일을 따른다.
-  - 모양은 스프라이트 `8weddingCake`의 Physics Shape(꼭짓점 22개, 픽셀 테두리를 따라 직접 그림)에서 온다. 다시 넣으려면 `unity command script.eval --file AgentScripts/SetupWeddingCakePhysicsShape.cs` (Edit Mode).
-  - 경계선 판정의 "조각 윗면"은 원이면 중심 + 반지름, 웨딩케이크면 실루엣의 가장 높은 곳(회전 반영)이다.
+- 충돌체는 기본이 원이다. 단계·특수 조각의 `shapeCollider`를 켜면 스프라이트 실루엣을 따르는 다각형 충돌체를 쓴다. 지금 켜진 것은 머핀·파이·홀케이크·웨딩케이크·반죽이다 (#48, #77). 머지·굽기·휘핑크림 변신으로 단계가 바뀌면 충돌체도 새 단계의 모양(원 또는 다각형)으로 바뀐다. 크기는 원과 똑같이 `radius`로 정한 스케일을 따른다.
+  - 웨딩케이크는 층층이 좁아지는 모양이라 스프라이트 `8weddingCake`의 Physics Shape에 픽셀 테두리를 따라 직접 그린 윤곽(꼭짓점 22개)을 넣었다. 다시 넣으려면 `unity command script.eval --file AgentScripts/SetupWeddingCakePhysicsShape.cs` (Edit Mode).
+  - 머핀·파이·홀케이크·반죽은 불투명 픽셀의 볼록 껍질(꼭짓점 24개 이하)을 넣었다. 그림 밖으로 나가지 않고, 오목한 곳이 없어 쌓일 때 끼거나 떨리지 않는다. 다시 넣으려면(`shapeCollider` 값도 함께 맞춤) `unity command script.eval --file AgentScripts/SetupShapeColliders77.cs` (Edit Mode).
+  - 경계선 판정의 "조각 윗면"은 원이면 중심 + 반지름, 다각형이면 실루엣의 가장 높은 곳(회전 반영)이다. 판매 중 클릭도 이 충돌체로 고르므로 그림의 투명한 모서리를 누르면 고르지 않는다.
+  - 드롭 가이드 선의 착지점은 지금도 원(`radius`)으로 계산한다. 다각형 조각은 실제 착지점과 1~2도트 차이가 날 수 있다.
 - `sprite`는 원형 스프라이트여야 한다. 지금은 모든 단계가 2D Sprite 패키지의 기본 `Circle`이고, `tint`로 단계를 구분한다. 최종 아트를 넣으면 `tint`를 흰색으로 둔다.
 - `name`은 품목 이름이다. 인스펙터 배열 항목 이름으로 보이고, 화면에서는 NEXT 미리보기 아래에 표시된다.
 - 에셋을 베이커리 9단계로 다시 맞추려면 `unity command script eval --file AgentScripts/ApplyBakeryLadder.cs` (Edit Mode). 단계 0~8의 값은 두고 그 위 단계를 지운 뒤, 이름과 드롭 가능 단계 수 4를 넣는다.
