@@ -62,8 +62,8 @@ MonoBehaviour:
   preheatBakeDuration: 5
   preheatCooldown: 30
   mouseRaid: 1
-  mouseMinDelay: 45
-  mouseMaxDelay: 75
+  mouseMinDelay: 10
+  mouseMaxDelay: 20
   mouseDragSeconds: 3
   mouseApproachSeconds: 1
   whipShower: 0
