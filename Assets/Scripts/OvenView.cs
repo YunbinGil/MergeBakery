@@ -1,0 +1,197 @@
+using System;
+using TMPro;
+using UnityEngine;
+
+/// <summary>오븐 상태 (#79, #89): 평소 · 고장 · 예열 중 · 쿨다운.</summary>
+public enum OvenState { Normal, Broken, Preheating, Cooldown }
+
+/// <summary>
+/// 판 오른쪽 옆에 고정으로 놓인 오븐 (#89). 오븐 고장·오븐 예열이 함께 쓴다.
+/// 이 컴포넌트는 상태 표시만 맡는다 (<see cref="SetState"/>): 평소에는 굽는 연기, 고장 때는 검은 연기와 말풍선,
+/// 예열 중에는 달아오른 빛, 쿨다운에는 식은 빛. 각 상태가 언제 되는지(규칙)는 이벤트 쪽이 정한다.
+/// 강아지 앞발 드래그의 놓는 자리(<see cref="Contains"/>)이기도 하다.
+/// </summary>
+/// <remarks>
+/// 연기 파티클 시스템·말풍선은 씬에 미리 만들어 두고 실행 중에는 켜고 끄기만 한다 (#84).
+/// 판을 시작하기 전(타이틀·모드 선택)에는 통째로 숨기고, 새 판이 시작되면 평소 상태로 돌아온다.
+/// 말풍선 내용(그림·글자)은 <see cref="SetBubbleContent"/>로 이벤트가 바꾼다. 고장이 되면 말풍선은 저절로 켜진다.
+/// </remarks>
+public class OvenView : MonoBehaviour
+{
+    [SerializeField] private GameManager game;
+    [Tooltip("판을 시작하기 전에는 통째로 숨기는 그림 묶음 (연기·말풍선 포함)")]
+    [SerializeField] private GameObject visual;
+    [SerializeField] private SpriteRenderer body;
+
+    [Header("연기")]
+    [Tooltip("평소 굽는 연기 (옅은 크림색 김)")]
+    [SerializeField] private ParticleSystem normalSmoke;
+    [Tooltip("고장 때 검은 연기")]
+    [SerializeField] private ParticleSystem brokenSmoke;
+
+    [Header("말풍선")]
+    [SerializeField] private GameObject bubble;
+    [Tooltip("말풍선 안 그림 (없으면 꺼 둠)")]
+    [SerializeField] private SpriteRenderer bubbleIcon;
+    [SerializeField] private TMP_Text bubbleLabel;
+    [Tooltip("고장 때 말풍선에 처음 뜨는 글자. 이벤트가 SetBubbleContent로 바꾼다")]
+    [SerializeField] private string defaultBubbleText = "!";
+
+    [Header("상태 색 (오븐 그림에 곱한다)")]
+    [SerializeField] private Color normalTint = Color.white;
+    [SerializeField] private Color brokenTint = new Color(0.72f, 0.66f, 0.66f, 1f);
+    [SerializeField] private Color preheatingTint = new Color(1f, 0.78f, 0.62f, 1f);
+    [SerializeField] private Color cooldownTint = new Color(0.78f, 0.84f, 0.92f, 1f);
+
+    [Header("놓는 자리")]
+    [Tooltip("그림 둘레로 얼마나 넓게 놓는 자리로 칠지 (월드 단위)")]
+    [SerializeField, Min(0f)] private float dropMargin = 0.5f;
+    [Tooltip("앞발이 조각을 끌고 올 때 오븐 위에서 조각이 향하는 곳 (오븐 그림 가운데 기준, 월드 단위)")]
+    [SerializeField] private Vector2 insertOffset = new Vector2(0f, 0.2f);
+    [Tooltip("조각을 끌고 오븐 위에 있을 때 오븐 그림의 밝기 배율")]
+    [SerializeField, Min(1f)] private float hoverBrightness = 1.15f;
+
+    private OvenState state = OvenState.Normal;
+    private bool hovered;
+    private bool bubbleForced;
+
+    /// <summary>지금 오븐 상태.</summary>
+    public OvenState State => state;
+    /// <summary>말풍선이 보이는지.</summary>
+    public bool IsBubbleShown => bubble != null && bubble.activeSelf;
+    /// <summary>말풍선 글자.</summary>
+    public string BubbleText => bubbleLabel != null ? bubbleLabel.text : string.Empty;
+    /// <summary>앞발이 조각을 오븐에 넣을 때 조각이 향하는 월드 좌표.</summary>
+    public Vector2 InsertPoint => (Vector2)body.bounds.center + insertOffset;
+    /// <summary>오븐 그림이 차지하는 월드 영역.</summary>
+    public Bounds Bounds => body.bounds;
+    /// <summary>평소 연기가 나오는 중인지.</summary>
+    public bool IsNormalSmokeOn => normalSmoke != null && normalSmoke.emission.enabled && normalSmoke.isPlaying;
+    /// <summary>검은 연기가 나오는 중인지.</summary>
+    public bool IsBrokenSmokeOn => brokenSmoke != null && brokenSmoke.emission.enabled && brokenSmoke.isPlaying;
+
+    /// <summary>상태가 바뀜 (새 상태).</summary>
+    public event Action<OvenState> StateChanged;
+
+    private void OnEnable()
+    {
+        if (game == null) return;
+        game.Restarted += OnRestarted;
+        game.StateChanged += OnGameStateChanged;
+        Refresh();
+    }
+
+    private void OnDisable()
+    {
+        if (game == null) return;
+        game.Restarted -= OnRestarted;
+        game.StateChanged -= OnGameStateChanged;
+    }
+
+    /// <summary>
+    /// 오븐 상태를 바꾼다. 연기·말풍선·색이 그에 맞게 바뀐다.
+    /// 고장이 아니게 되면 이벤트가 바꿔 둔 말풍선 내용도 기본으로 돌아간다.
+    /// </summary>
+    public void SetState(OvenState next)
+    {
+        if (state == next) return;
+        state = next;
+        if (state != OvenState.Broken) ResetBubbleContent();
+        Refresh();
+        StateChanged?.Invoke(state);
+    }
+
+    /// <summary>고장 말풍선의 그림과 글자를 바꾼다 (icon이 null이면 그림 없이 글자만).</summary>
+    public void SetBubbleContent(Sprite icon, string text)
+    {
+        if (bubbleIcon != null)
+        {
+            bubbleIcon.sprite = icon;
+            bubbleIcon.enabled = icon != null;
+        }
+        if (bubbleLabel != null) bubbleLabel.text = text ?? string.Empty;
+        bubbleForced = true;
+    }
+
+    /// <summary>월드 좌표가 오븐에 놓는 자리 안인지.</summary>
+    public bool Contains(Vector2 world)
+    {
+        var b = body.bounds;
+        b.Expand(new Vector3(dropMargin * 2f, dropMargin * 2f, 0f));
+        return world.x >= b.min.x && world.x <= b.max.x && world.y >= b.min.y && world.y <= b.max.y;
+    }
+
+    /// <summary>조각을 끌고 오븐 위에 있는 동안 오븐을 살짝 밝게 해 놓을 수 있음을 알린다.</summary>
+    public void SetHover(bool on)
+    {
+        if (hovered == on) return;
+        hovered = on;
+        ApplyTint();
+    }
+
+    private void OnRestarted()
+    {
+        hovered = false;
+        state = OvenState.Normal;
+        ResetBubbleContent();
+        Refresh();
+    }
+
+    private void OnGameStateChanged(GameManager.GameState _) => Refresh();
+
+    private void ResetBubbleContent()
+    {
+        if (!bubbleForced) return;
+        bubbleForced = false;
+        if (bubbleIcon != null)
+        {
+            bubbleIcon.sprite = null;
+            bubbleIcon.enabled = false;
+        }
+        if (bubbleLabel != null) bubbleLabel.text = defaultBubbleText;
+    }
+
+    private void Refresh()
+    {
+        bool shown = game != null && game.HasStarted;
+        if (visual != null && visual.activeSelf != shown) visual.SetActive(shown);
+        if (!shown) return;
+
+        SetEmitting(normalSmoke, state == OvenState.Normal || state == OvenState.Preheating);
+        SetEmitting(brokenSmoke, state == OvenState.Broken);
+        if (bubble != null && bubble.activeSelf != (state == OvenState.Broken)) bubble.SetActive(state == OvenState.Broken);
+        if (bubbleLabel != null && string.IsNullOrEmpty(bubbleLabel.text)) bubbleLabel.text = defaultBubbleText;
+        ApplyTint();
+    }
+
+    private void ApplyTint()
+    {
+        if (body == null) return;
+        var c = state switch
+        {
+            OvenState.Broken => brokenTint,
+            OvenState.Preheating => preheatingTint,
+            OvenState.Cooldown => cooldownTint,
+            _ => normalTint,
+        };
+        if (hovered) c = new Color(Mathf.Min(1f, c.r * hoverBrightness), Mathf.Min(1f, c.g * hoverBrightness), Mathf.Min(1f, c.b * hoverBrightness), c.a);
+        body.color = c;
+    }
+
+    private static void SetEmitting(ParticleSystem system, bool on)
+    {
+        if (system == null) return;
+        if (on)
+        {
+            if (!system.isPlaying) system.Play();
+            var emission = system.emission;
+            emission.enabled = true;
+        }
+        else
+        {
+            var emission = system.emission;
+            emission.enabled = false;
+            if (system.isPlaying) system.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
+    }
+}

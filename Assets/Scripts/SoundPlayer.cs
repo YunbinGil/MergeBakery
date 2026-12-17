@@ -17,6 +17,10 @@ public class SoundPlayer : MonoBehaviour
     [SerializeField] private SoundCatalog catalog;
     [Tooltip("웨딩케이크 배달 연출 (앞발이 케이크를 잡을 때 멍멍)")]
     [SerializeField] private DeliveryButtonView delivery;
+    [Tooltip("특수 이벤트 알림 (#89). 글씨가 뜰 때 알림 효과음을 낸다")]
+    [SerializeField] private EventAnnouncer announcer;
+    [Tooltip("앞발 드래그 (#89). 앞발이 조각을 잡을 때 강아지 \"멍멍\"")]
+    [SerializeField] private PieceDragController pieceDrag;
     [Tooltip("주문 완료 연출 (#24). 있으면 판매음·새 주문음을 조각이 카드에 다 담길 때(손님이 받아 감)에 맞춘다")]
     [SerializeField] private OrderCardsView orderCards;
     [Tooltip("효과음 동시 재생 수")]
@@ -94,6 +98,8 @@ public class SoundPlayer : MonoBehaviour
         SoundVolume.Changed += OnVolumeChanged;
         if (dropper != null) dropper.Dropped += OnDropped;
         if (delivery != null) delivery.PawGrabbed += OnPawGrabbed;
+        if (announcer != null) announcer.Announced += OnEventAnnounced;
+        if (pieceDrag != null) pieceDrag.PawGrabbed += OnPawGrabbed;
         if (orderCards != null) orderCards.OrderHandedOver += OnOrderHandedOver;
         if (game == null) return;
         game.Merged += OnMerged;
@@ -114,6 +120,8 @@ public class SoundPlayer : MonoBehaviour
         SoundVolume.Changed -= OnVolumeChanged;
         if (dropper != null) dropper.Dropped -= OnDropped;
         if (delivery != null) delivery.PawGrabbed -= OnPawGrabbed;
+        if (announcer != null) announcer.Announced -= OnEventAnnounced;
+        if (pieceDrag != null) pieceDrag.PawGrabbed -= OnPawGrabbed;
         if (orderCards != null) orderCards.OrderHandedOver -= OnOrderHandedOver;
         foreach (var button in clickButtons) if (button != null) button.onClick.RemoveListener(OnButtonClicked);
         clickButtons.Clear();
@@ -414,6 +422,8 @@ public class SoundPlayer : MonoBehaviour
     private void OnHeartLost(GameManager.HeartLossCause cause, int hearts) => Play(catalog.heartLost);
 
     private void OnPawGrabbed() => Play(catalog.dogBark);
+
+    private void OnEventAnnounced(EventAlert alert) => Play(catalog.AlertOf(alert));
 
     private void OnDelivered(int score, bool heart)
     {

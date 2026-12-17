@@ -154,6 +154,36 @@ MonoBehaviour:
     layerVolume: 0.6
     priority: 2
     volume: 1
+  alertWhipShower:
+    clip: {fileID: 8300000, guid: 5e3eea785d87ef44a95e7a2955672fcf, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
+  alertOvenBroken:
+    clip: {fileID: 8300000, guid: fa5de1be4da540b46adb03b21089b9de, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  alertDoughShower:
+    clip: {fileID: 8300000, guid: c252c675e704dae4fbaa034c858a1415, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  alertMouse:
+    clip: {fileID: 8300000, guid: c4eef56398b49994caabf966a1d48d64, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 1
+    volume: 1
+  alertOvenRepaired:
+    clip: {fileID: 8300000, guid: 2c614e08fe3b832498f7b9259b0730b3, type: 3}
+    layer: {fileID: 0}
+    layerVolume: 0.6
+    priority: 0
+    volume: 1
   gameOver:
     clip: {fileID: 8300000, guid: 0503f8ecdc12f654e9ddd25186b8f7d4, type: 3}
     layer: {fileID: 0}

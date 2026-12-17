@@ -81,6 +81,16 @@ public class CameraShake : MonoBehaviour
         float t = config.MaxTier > minTier ? Mathf.InverseLerp(minTier, config.MaxTier, tier) : 1f;
         float newAmplitude = Mathf.Lerp(minAmplitudeDots, maxAmplitudeDots, t) * DotSize;
         float newDuration = Mathf.Lerp(minDuration, maxDuration, t);
+        Shake(newAmplitude, newDuration);
+    }
+
+    /// <summary>
+    /// 이벤트 알림용 흔들림 (#89). 세기는 조각 도트 수, 시간은 초. 이미 흔들리는 중이면 남은 흔들림보다 셀 때만 새로 시작한다.
+    /// </summary>
+    public void ShakeDots(float amplitudeDots, float seconds) => Shake(amplitudeDots * DotSize, seconds);
+
+    private void Shake(float newAmplitude, float newDuration)
+    {
         if (newAmplitude <= 0f || newDuration <= 0f) return;
 
         // 이미 흔들리는 중이면 남은 흔들림보다 셀 때만 새로 시작한다.

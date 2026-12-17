@@ -116,7 +116,9 @@ public class ScreenFlow : MonoBehaviour
 
     private void OnStateChanged(GameManager.GameState state)
     {
-        if (lastState == GameManager.GameState.Selling && state != GameManager.GameState.Selling)
+        // 판매·앞발 드래그 중 Esc는 각자 취소로 쓰므로, 그 프레임의 Esc로는 일시정지하지 않는다.
+        bool wasEscScoped = lastState == GameManager.GameState.Selling || lastState == GameManager.GameState.Dragging;
+        if (wasEscScoped && state != lastState)
             sellingEndedFrame = Time.frameCount;
         lastState = state;
     }
