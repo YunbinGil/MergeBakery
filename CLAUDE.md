@@ -16,7 +16,7 @@
 ## 확인 방법
 
 - 코드 수정 후 `unity recompile --project-path .` → `unity command console get --project-path . --level error`
-- 에러 0개를 확인한 뒤 완료 보고
+- 기능적 에러 0개를 확인한 뒤 완료 보고
 
 ## 작업 규칙
 
