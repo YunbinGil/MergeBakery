@@ -126,6 +126,15 @@ public class RuleSet : ScriptableObject
     [Tooltip("생쥐가 판 가장자리에서 조각까지 달려오는 시간(초). 이때도 클릭하면 도망간다")]
     [SerializeField, Min(0.1f)] private float mouseApproachSeconds = 1f;
 
+    [Header("휘핑 소나기 (#92, 보상 이벤트, 영업 전용)")]
+    [SerializeField] private bool whipShower;
+    [Tooltip("판매(주문 완료) 몇 건마다 휘핑 소나기가 일어나는지. 배달은 세지 않는다")]
+    [SerializeField, Min(1)] private int whipShowerSales = 6;
+    [Tooltip("한 번의 소나기로 떨어지는 휘핑크림 개수")]
+    [SerializeField, Min(1)] private int whipShowerCount = 4;
+    [Tooltip("소나기가 이어지는 시간(초). 이 동안 휘핑크림이 같은 간격으로 하나씩 떨어진다")]
+    [SerializeField, Min(0.1f)] private float whipShowerSeconds = 5f;
+
     /// <summary>시작 화면 버튼에 보이는 모드 이름. 비어 있으면 에셋 이름.</summary>
     public string ModeName => string.IsNullOrEmpty(modeName) ? name : modeName;
     /// <summary>화면에 점수 대신 쓰는 이름 (점수 패널, 게임오버 결과, 모드 버튼, 배달·주문 보상). 비어 있으면 "점수".</summary>
@@ -186,6 +195,11 @@ public class RuleSet : ScriptableObject
     public float MouseMaxDelay => Mathf.Max(mouseMinDelay, mouseMaxDelay);
     public float MouseDragSeconds => mouseDragSeconds;
     public float MouseApproachSeconds => mouseApproachSeconds;
+
+    public bool WhipShower => whipShower;
+    public int WhipShowerSales => whipShowerSales;
+    public int WhipShowerCount => whipShowerCount;
+    public float WhipShowerSeconds => whipShowerSeconds;
 
     /// <summary>이 단계의 디저트를 넣으면 예열하는 시간(초). 켤 수 없는 단계면 0 이하.</summary>
     public float PreheatTimeOf(int tier)
