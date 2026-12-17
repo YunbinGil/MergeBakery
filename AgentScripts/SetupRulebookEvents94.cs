@@ -65,7 +65,7 @@ var pages = new[]
         title = "영업 모드 · 휘핑 소나기",
         items = new[]
         {
-            Item("판매 6건마다 휘핑 게이지가 차오른다.",
+            Item("판매 5건마다 휘핑 게이지가 차오른다.",
                 "영업 모드에서만! 주문 목록 옆 <link>원형 게이지</link>",
                 "rule_whip_gauge", 1f, false, true,
                 M("rule_whip_gauge", 96, 180, 196, 280)),
@@ -128,7 +128,7 @@ var pages = new[]
         items = new[]
         {
             Item("생쥐가 가장 높은 단계 조각을 노린다.",
-                "조각을 물고 <link>끌고 간다</link>",
+                "조각을 물고 <link>끌고 간다</link>. 달려오는 동안 그 조각이 머지되면 놀라서 달아난다.",
                 "rule_mouse", 0.75f, false, true,
                 M("rule_mouse", 1290, 826, 1566, 988)),
             Item("3초 안에 생쥐를 클릭하면 쫓아낸다.",

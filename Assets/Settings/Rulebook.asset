@@ -271,7 +271,7 @@ MonoBehaviour:
       arrow: 1
   - title: "\uC601\uC5C5 \uBAA8\uB4DC \xB7 \uD718\uD551 \uC18C\uB098\uAE30"
     items:
-    - headline: "\uD310\uB9E4 6\uAC74\uB9C8\uB2E4 \uD718\uD551 \uAC8C\uC774\uC9C0\uAC00
+    - headline: "\uD310\uB9E4 5\uAC74\uB9C8\uB2E4 \uD718\uD551 \uAC8C\uC774\uC9C0\uAC00
         \uCC28\uC624\uB978\uB2E4."
       body: "\uC601\uC5C5 \uBAA8\uB4DC\uC5D0\uC11C\uB9CC! \uC8FC\uBB38 \uBAA9\uB85D
         \uC606 <link>\uC6D0\uD615 \uAC8C\uC774\uC9C0</link>"
@@ -430,7 +430,9 @@ MonoBehaviour:
     items:
     - headline: "\uC0DD\uC950\uAC00 \uAC00\uC7A5 \uB192\uC740 \uB2E8\uACC4 \uC870\uAC01\uC744
         \uB178\uB9B0\uB2E4."
-      body: "\uC870\uAC01\uC744 \uBB3C\uACE0 <link>\uB04C\uACE0 \uAC04\uB2E4</link>"
+      body: "\uC870\uAC01\uC744 \uBB3C\uACE0 <link>\uB04C\uACE0 \uAC04\uB2E4</link>.
+        \uB2EC\uB824\uC624\uB294 \uB3D9\uC548 \uADF8 \uC870\uAC01\uC774 \uBA38\uC9C0\uB418\uBA74
+        \uB180\uB77C\uC11C \uB2EC\uC544\uB09C\uB2E4."
       picture: {fileID: 21300000, guid: a21930c3b0752084d85417b9b2022d62, type: 3}
       pictureScale: 0.75
       pictureLeft: 0
