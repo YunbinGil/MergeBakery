@@ -306,6 +306,14 @@ MonoBehaviour:
         width: 0.13461539
         height: 0.12349398
       arrow: 0
+    - headline: "\uC601\uC5C5 \uBAA8\uB4DC\uC5D0\uC11C\uB294 \uAD7D\uAE30 \uC804
+        \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uD30C\uC774!"
+      body: "\uD074\uB798\uC2DD\uC740 \uBA38\uD540\uC774 \uB41C\uB2E4."
+      picture: {fileID: 0}
+      pictureScale: 0
+      pictureLeft: 0
+      pictureMarks: []
+      arrow: 1
   - title: "\uC624\uBE10 \uACE0\uC7A5"
     items:
     - headline: "\uC624\uBE10\uC774 \uACE0\uC7A5 \uB098\uBA74 \uBC18\uC8FD\uC774

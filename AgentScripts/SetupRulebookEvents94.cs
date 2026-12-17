@@ -73,6 +73,8 @@ var pages = new[]
                 "막힌 판을 풀 기회! 쏟아진 휘핑크림은\n평소 휘핑크림처럼 쓴다. <link>휘핑크림</link>",
                 "rule_whip_shower", 0.5f, true, false,
                 M("rule_whip_shower", 1196, 112, 1280, 194), M("rule_whip_shower", 708, 680, 792, 762)),
+            Item("영업 모드에서는 굽기 전 반죽끼리 닿으면 바로 파이!",
+                "클래식은 머핀이 된다."),
         },
     },
     // 6장: 오븐 탭
