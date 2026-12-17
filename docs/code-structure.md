@@ -25,6 +25,9 @@
 | 겹쳐 뜨는 화면 나타나기 | `FadeInPanel` | MonoBehaviour (패널) | 켜질 때마다 `CanvasGroup` 알파를 0 → 1 (0.3초). 게임오버(폐점) 패널과 일시정지 패널에 붙는다 |
 | 타이틀 화면 | `TitleView` | MonoBehaviour (HUD 캔버스) | 타이틀 일러스트(`Assets/Sources/titleBackground.jpeg`, 로고 포함)와 아래쪽 시작 버튼. 버튼이나 아무 키(입력 에셋 `Gameplay/Start`) → `ScreenFlow.ToModeSelect`. `Title`일 때만 보인다 |
 | 모드 선택 화면 | `ModeSelectView` | MonoBehaviour (HUD 캔버스) | 모드 버튼(클래식·영업)마다 규칙 세트를 연결. 버튼 글자는 모드 이름 + 켜진 변형 규칙 + 그 모드의 최고 점수 (화면이 켜질 때마다 다시 읽음). 화면 전체에 베이커리 내부 그림을 깔아 판을 가린다. 누르면 `ScreenFlow.StartMode`. `Ready`일 때만 보인다 |
+| 룰지 | `RulebookView` | MonoBehaviour (HUD 캔버스) | 모드 선택 화면 오른쪽 위 물음표 버튼으로 여는 게임 설명서 창. `RulebookContent`의 장을 보여 주고 이전·다음 버튼(첫 장·마지막 장에서는 꺼짐)과 장 번호("2 / 4"), X로 닫기. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 캡처 그림으로 배치하고(그림은 왼쪽·오른쪽, 항목 사이 간격은 남는 높이에 맞춤), 설명의 `<link>` 말과 그림 위 자리에 동그라미, 둘 사이에 화살표를 `PixelMarks`로 그린다. `Ready`일 때만 열리고 다른 상태가 되면 닫힌다. 열 때마다 1장부터 |
+| 룰지 내용 | `RulebookContent` | ScriptableObject (`Assets/Settings/Rulebook.asset`) | 장(제목, 항목들)과 항목(요약, 설명, 캡처 그림과 크기 배율, 그림 위 동그라미 자리(그림에 대한 비율), 그림 왼쪽 여부, 화살표 여부) |
+| 강조 표시 | `PixelMarks` | MaskableGraphic (룰지 창) | 손으로 두른 듯한 동그라미(`AddEllipse`, 끝이 시작점을 조금 지나침)와 휘어진 화살표(`AddArrow`)를 UI 도트(4단위) 격자의 한 도트 굵기 픽셀 선으로 그린다. 대각선 계단에서 겹치는 꺾임 도트는 뺀다 |
 | 일시정지 | `PauseView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 일시정지 버튼(판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있음)과 일시정지 패널 메뉴(하던 게임 계속하기 → `ScreenFlow.Resume`, 다시 시작 → `PlayAgain`, 모드 선택 → `ToModeSelect`, 타이틀로 돌아가기 → `ToTitle`), 효과음·배경음악 슬라이더 → `SoundVolume.Set` (패널을 열 때 저장값으로 맞춤) |
 | 음량 | `SoundVolume` | static 클래스 | 효과음·BGM 음량(0~1)을 기기(`PlayerPrefs`, 키 `volume.sfx`·`volume.bgm`, 기본 1)에 저장하고 읽는다(`Sfx`, `Bgm`, `Get`, `Set`), 바뀌면 `Changed`. 값만 들고 있고, `SoundPlayer`가 읽어 적용한다 |
 | 사운드 데이터 | `SoundCatalog` | ScriptableObject (`Assets/Settings/SoundCatalog.asset`) | 순간별 효과음(칩 클립 + 드롭·머지에 겹치는 실제 소리 레이어)과 BGM 세 곡(메뉴·클래식·영업), 음량 순서(보상 > 경고 > 머지 > 드롭·UI > BGM), 드롭 피치·음량 흔들기, 같은 클립 동시 재생 제한, 경계선 경고 간격, 주문 임박 기준, 팡파레 덕킹. 머지 피치는 결과 단계마다 장음계 한 칸(`MergePitch`). 규칙은 [sound-style-guide.md](sound-style-guide.md) |
@@ -52,6 +55,7 @@
 
 ```
 타이틀 시작 버튼·아무 키 ──▶ TitleView ──▶ ScreenFlow.ToModeSelect ──(ScreenTransition)──▶ GameManager.ShowModeSelect (Title → Ready)
+물음표 버튼 ──▶ RulebookView.Open (Ready일 때만, 1장) ──이전·다음──▶ ShowPage ──▶ 항목 배치 + PixelMarks 동그라미·화살표 / X ──▶ Close. StateChanged(Ready가 아님) ──▶ Close
 모드 선택 버튼 ──▶ ModeSelectView ──▶ ScreenFlow.StartMode ──(ScreenTransition)──▶ GameManager.StartGame(모드의 RuleSet) ──▶ Restart (Ready → Playing, 모드 선택 화면 숨김)
 일시정지 버튼·Esc ──▶ PauseView·ScreenFlow ──▶ GameManager.Pause (Playing → Paused, 시간 정지) / 계속하기 버튼·Esc ──▶ GameManager.Resume
 일시정지 메뉴 ──"다시 시작"──▶ ScreenFlow.PlayAgain ──(ScreenTransition)──▶ GameManager.Restart (같은 모드, 최고 점수 제출 없음)

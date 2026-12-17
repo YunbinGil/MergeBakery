@@ -6,6 +6,7 @@
 
 타이틀 → 모드 선택 → 조각 드롭 → 같은 단계끼리 머지 → 점수 → 게임오버(영업 모드는 폐점) → 같은 모드로 다시 하기(R 키·버튼) 또는 모드 선택으로
 
+- 모드 선택 화면 오른쪽 위 물음표(?) 버튼으로 **룰지**(게임 설명서)를 연다. 1장은 클래식, 2장부터 영업 모드의 목표·조작·규칙을 게임 화면 캡처와 함께 번호 항목으로 설명한다. 창 아래 화살표로 장을 넘기고(첫 장은 이전, 마지막 장은 다음 버튼이 꺼짐) 장 번호(예: 2 / 4)가 보인다. 오른쪽 위 X로 어느 장에서든 닫고, 다시 열면 1장부터다. 열려 있는 동안 뒤의 모드 버튼은 눌리지 않는다. 룰지 문구는 이 문서와 [game-design.md](game-design.md)의 규칙에 맞추고, 규칙이 바뀌면 함께 고친다.
 - 화면이 통째로 바뀔 때(타이틀 → 모드 선택, 모드 선택 → 플레이, 게임오버 → 다시 하기·모드 선택, 일시정지 메뉴 → 다시 시작·모드 선택·타이틀)는 화면이 어두워졌다 밝아진다. 전환 중에는 클릭·키 입력을 받지 않는다.
 - 판 위에 겹쳐 뜨는 게임오버(폐점) 패널과 일시정지 패널은 서서히 나타난다.
 - 플레이 중 일시정지할 수 있다 (오른쪽 위 버튼 또는 Esc). 일시정지 중에는 물리·굽기·경계선 판정·주문 시간·하트 유예가 모두 멈추고 드롭할 수 없다. "하던 게임 계속하기" 버튼 또는 Esc로 이어 간다.
@@ -72,6 +73,9 @@
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
 | 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·가게 평판, 하트 수·유예 시간 포함). 모드 선택 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
 | 모드 선택 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
+| 룰지 장·항목 문구, 캡처 그림, 그림 위 동그라미 자리, 그림 크기 배율 | `Assets/Settings/Rulebook.asset` (`RulebookContent`). 다시 만들기는 `AgentScripts/SetupRulebook55.cs` (문구·동그라미 자리가 이 스크립트에 있다) |
+| 룰지 물음표 버튼·창(차양·제목 리본·X·이전/다음·장 번호), 항목 배치 간격, 동그라미 여백, 화살표 휨 | 씬 `HUD/ModeSelect/RulebookButton`, `HUD/ModeSelect/Rulebook`, 배치 값은 `HUD` 캔버스의 `RulebookView`. 동그라미·화살표 색·도트 크기는 `Rulebook/Window/Marks`의 `PixelMarks` |
+| 룰지 캡처 그림 다시 찍기 | Play Mode에서 `AgentScripts/Shot55_Classic.cs`·`Shot55_Shop.cs`·`Shot55_Selling.cs`를 차례로 실행하며 각각 game_view(1920×1080)를 찍고 `python Tools/make_rulebook_captures.py <캡처 폴더>` |
 | 타이틀 화면 배경·게임 이름·시작 버튼 | 씬 `HUD/Title` 오브젝트 |
 | 일시정지 버튼·패널 | 씬 `HUD/PauseButton`, `HUD/PausePanel` 오브젝트 (메뉴 버튼 `ResumeButton`·`RestartButton`·`ModeSelectButton`·`TitleButton`, 음량 줄 `SfxRow`·`BgmRow`). 다시 만들기는 `AgentScripts/SetupPauseMenu43.cs` |
 | 게임오버(폐점) 패널의 "다시 하기"·"모드 선택" 버튼 | 씬 `HUD/GameOverPanel` 아래 `PlayAgainButton`, `ModeSelectButton` |

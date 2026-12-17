@@ -26,6 +26,15 @@ var borders = new System.Collections.Generic.Dictionary<string, Vector4>
     ["ui_paw"] = new Vector4(0, 0, 0, 92),
     // 주문 목록 리본(#24): 늘리지 않고 그대로 쓴다.
     ["ui_ribbon"] = Vector4.zero,
+    // 룰지(#55): 제목 리본은 가운데 띠만 가로로 늘린다. 차양은 가로로 반복(Tiled). 원형 버튼·아이콘은 늘리지 않는다.
+    ["ui_ribbon_title"] = new Vector4(18, 0, 18, 0),
+    ["ui_awning"] = Vector4.zero,
+    ["ui_button_round"] = Vector4.zero,
+    ["ui_button_round_highlighted"] = Vector4.zero,
+    ["ui_button_round_pressed"] = Vector4.zero,
+    ["ui_icon_close"] = Vector4.zero,
+    ["ui_icon_arrow_left"] = Vector4.zero,
+    ["ui_icon_arrow_right"] = Vector4.zero,
 };
 var log = new System.Text.StringBuilder();
 foreach (var kv in borders)
