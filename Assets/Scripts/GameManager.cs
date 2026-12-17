@@ -580,6 +580,7 @@ public class GameManager : MonoBehaviour
         piece.Body.angularVelocity = 0f;
         piece.Body.simulated = false;
         piece.SetSellGlow(Piece.SellGlow.Off);
+        piece.SetLifted(true);
         dragging = piece;
 
         timeScaleBeforeDrag = Time.timeScale;
@@ -611,6 +612,7 @@ public class GameManager : MonoBehaviour
 
         if (!inOven)
         {
+            piece.SetLifted(false);
             piece.transform.SetPositionAndRotation(
                 new Vector3(dragHomePosition.x, dragHomePosition.y, piece.transform.position.z),
                 Quaternion.Euler(0f, 0f, dragHomeAngle));

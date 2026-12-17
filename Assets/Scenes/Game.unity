@@ -44205,7 +44205,7 @@ Transform:
   m_GameObject: {fileID: 1031138204}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.44444445, y: 2.8, z: 0}
+  m_LocalPosition: {x: 0.1, y: 2.2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -52978,9 +52978,11 @@ MonoBehaviour:
   bubbleIcon: {fileID: 668258135}
   bubbleLabel: {fileID: 1932071684}
   defaultBubbleText: '!'
-  iconPosWithText: {x: -0.733, y: 0.2}
-  labelPosWithIcon: {x: 0.578, y: 0.2}
+  iconPosWithText: {x: -0.8, y: 0.2}
+  labelPosWithIcon: {x: 0.4, y: 0.2}
   labelPosAlone: {x: 0, y: 0.2}
+  iconScaleWithText: 0.6
+  labelSizeWithIcon: 4
   normalTint: {r: 1, g: 1, b: 1, a: 1}
   brokenTint: {r: 0.72, g: 0.66, b: 0.66, a: 1}
   preheatingTint: {r: 1, g: 0.78, b: 0.62, a: 1}
@@ -60987,7 +60989,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0.2}
-  m_SizeDelta: {x: 1.3, y: 1}
+  m_SizeDelta: {x: 1.6, y: 1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1941605896
 GameObject:
@@ -62607,7 +62609,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4281348155
   m_fontColor: {r: 0.23137255, g: 0.1882353, b: 0.1882353, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -62620,7 +62622,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

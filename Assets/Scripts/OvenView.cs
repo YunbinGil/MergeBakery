@@ -43,6 +43,10 @@ public class OvenView : MonoBehaviour
     [SerializeField] private Vector2 labelPosWithIcon = new Vector2(0.578f, 0.2f);
     [Tooltip("그림 없이 글자만 보일 때 글자의 자리")]
     [SerializeField] private Vector2 labelPosAlone = new Vector2(0f, 0.2f);
+    [Tooltip("그림과 글자를 함께 보일 때 그림 크기 배율")]
+    [SerializeField] private float iconScaleWithText = 0.6f;
+    [Tooltip("그림과 함께 보일 때 글자 크기. 글자만 보일 땐 원래 크기")]
+    [SerializeField] private float labelSizeWithIcon = 4f;
 
     [Header("상태 색 (오븐 그림에 곱한다)")]
     [SerializeField] private Color normalTint = Color.white;
@@ -61,6 +65,7 @@ public class OvenView : MonoBehaviour
     private OvenState state = OvenState.Normal;
     private bool hovered;
     private bool bubbleForced;
+    private float labelDefaultSize = -1f;
 
     /// <summary>지금 오븐 상태.</summary>
     public OvenState State => state;
@@ -129,12 +134,16 @@ public class OvenView : MonoBehaviour
             var p = bubbleIcon.transform.localPosition;
             var pos = both ? iconPosWithText : new Vector2(0f, iconPosWithText.y);
             bubbleIcon.transform.localPosition = new Vector3(pos.x, pos.y, p.z);
+            bubbleIcon.transform.localScale = Vector3.one * (both ? iconScaleWithText : 1f);
         }
         if (bubbleLabel != null)
         {
             var p = bubbleLabel.transform.localPosition;
             var pos = both ? labelPosWithIcon : labelPosAlone;
             bubbleLabel.transform.localPosition = new Vector3(pos.x, pos.y, p.z);
+            if (labelDefaultSize < 0f) labelDefaultSize = bubbleLabel.fontSize;
+            bubbleLabel.fontSize = both ? labelSizeWithIcon : labelDefaultSize;
+            bubbleLabel.textWrappingMode = both ? TextWrappingModes.NoWrap : bubbleLabel.textWrappingMode;
         }
     }
 

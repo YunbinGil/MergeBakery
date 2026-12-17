@@ -103,6 +103,15 @@ public class Piece : MonoBehaviour
     /// <summary>그림을 담은 자식 (SpriteRenderer가 있는 Transform).</summary>
     public Transform Visual => spriteRenderer.transform;
 
+    private int restingSortingOrder = int.MinValue;
+
+    /// <summary>앞발에 끌려가는 동안 오븐(그림 순서 2) 위로 보이게 올린다 (false면 원래대로).</summary>
+    public void SetLifted(bool lifted)
+    {
+        if (restingSortingOrder == int.MinValue) restingSortingOrder = spriteRenderer.sortingOrder;
+        spriteRenderer.sortingOrder = lifted ? 6 : restingSortingOrder;
+    }
+
     /// <summary>머지로 막 생긴 조각의 그림이 살짝 튀어나왔다 돌아온다. 충돌체·물리 크기는 바뀌지 않는다.</summary>
     public void PlayMergePop()
     {
