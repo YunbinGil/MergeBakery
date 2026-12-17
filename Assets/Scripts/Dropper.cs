@@ -25,6 +25,8 @@ public class Dropper : MonoBehaviour
     private DropSpec next;
     private float readyTime;
     private float aimX;
+    // 플레이 중 스크립트가 다시 컴파일되면 picker(직렬화되지 않음)는 null이 되고 Awake는 다시 불리지 않는다.
+    // pickerRules는 살아남으므로 규칙 비교만으로는 모른다. EnsurePicker가 둘 다 본다.
     private DropPicker picker;
     private RuleSet pickerRules;
 
@@ -50,17 +52,20 @@ public class Dropper : MonoBehaviour
 
     private void Awake()
     {
-        CreatePicker();
+        EnsurePicker();
     }
 
-    private void CreatePicker()
+    // 지금 규칙 세트로 뽑는 DropPicker가 없으면(처음, 모드를 바꿈, 플레이 중 재컴파일) 새로 만든다.
+    private void EnsurePicker()
     {
+        if (picker != null && pickerRules == game.Rules) return;
         pickerRules = game.Rules;
         picker = new DropPicker(game.Config, pickerRules);
     }
 
     private void OnEnable()
     {
+        EnsurePicker();
         aimAction.action.Enable();
         dropAction.action.Enable();
         dropAction.action.performed += OnDropPerformed;
@@ -142,7 +147,7 @@ public class Dropper : MonoBehaviour
     // 재시작마다 부른다. 모드를 골라 규칙 세트가 바뀌었으면 그 규칙으로 뽑는 DropPicker를 새로 만든다.
     private void ResetQueue()
     {
-        if (pickerRules != game.Rules) CreatePicker();
+        EnsurePicker();
         picker.Reset();
         current = picker.Pick();
         next = picker.Pick();

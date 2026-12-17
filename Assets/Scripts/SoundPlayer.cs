@@ -24,6 +24,9 @@ public class SoundPlayer : MonoBehaviour
     [Tooltip("공통 클릭음을 붙이지 않는 버튼 (자기 소리가 따로 있는 버튼: 주문 카드·판매·배달·일시정지·계속하기)")]
     [SerializeField] private Button[] silentButtons = new Button[0];
 
+    // 플레이 중 스크립트가 다시 컴파일되면 직렬화되지 않는 필드(소스 목록·클릭음 버튼 목록 등)는 비고
+    // Awake·Start는 다시 불리지 않는다. OnEnable에서 EnsureSources·RegisterButtonClicks로 다시 채운다.
+    // 붙여 둔 AudioSource 컴포넌트는 남아 있으므로 새로 붙이지 않고 다시 모은다.
     private readonly List<AudioSource> sfxSources = new List<AudioSource>();
     private AudioSource bgmSource;
     private int nextVoice;
@@ -50,21 +53,44 @@ public class SoundPlayer : MonoBehaviour
 
     private void Awake()
     {
-        for (int i = 0; i < voices; i++)
+        EnsureSources();
+    }
+
+    // 효과음 소스 voices개와 BGM 소스 하나를 둔다. 이미 붙어 있는 소스(플레이 중 재컴파일 전)가 있으면 다시 모으고,
+    // 모자란 만큼만 새로 붙인다. BGM 소스는 loop가 켜진 소스다.
+    private void EnsureSources()
+    {
+        if (bgmSource != null && sfxSources.Count >= voices) return;
+
+        var existing = GetComponents<AudioSource>();
+        if (bgmSource == null) bgmSource = System.Array.Find(existing, s => s.loop);
+        if (bgmSource == null)
+        {
+            bgmSource = gameObject.AddComponent<AudioSource>();
+            bgmSource.playOnAwake = false;
+            bgmSource.loop = true;
+            bgmSource.ignoreListenerPause = true;
+        }
+
+        sfxSources.Clear();
+        foreach (var source in existing)
+        {
+            if (source != bgmSource) sfxSources.Add(source);
+        }
+        while (sfxSources.Count < voices)
         {
             var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.ignoreListenerPause = true;
             sfxSources.Add(source);
         }
-        bgmSource = gameObject.AddComponent<AudioSource>();
-        bgmSource.playOnAwake = false;
-        bgmSource.loop = true;
-        bgmSource.ignoreListenerPause = true;
+        nextVoice = 0;
     }
 
     private void OnEnable()
     {
+        EnsureSources();
+        RegisterButtonClicks();
         SoundVolume.Changed += OnVolumeChanged;
         if (dropper != null) dropper.Dropped += OnDropped;
         if (delivery != null) delivery.PawGrabbed += OnPawGrabbed;
@@ -107,16 +133,22 @@ public class SoundPlayer : MonoBehaviour
 
     private void Start()
     {
-        // 씬의 모든 버튼(꺼진 것 포함)에 공통 클릭음. 자기 소리가 있는 버튼은 뺀다.
+        if (game != null) lastState = game.State;
+        RefreshBgm();
+    }
+
+    // 씬의 모든 버튼(꺼진 것 포함)에 공통 클릭음. 자기 소리가 있는 버튼은 뺀다.
+    // OnEnable마다 붙이고 OnDisable에서 뗀다 (플레이 중 재컴파일은 OnDisable → OnEnable만 다시 부른다).
+    private void RegisterButtonClicks()
+    {
         var silent = new HashSet<Button>(silentButtons);
         foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (silent.Contains(button)) continue;
+            button.onClick.RemoveListener(OnButtonClicked);
             button.onClick.AddListener(OnButtonClicked);
             clickButtons.Add(button);
         }
-        if (game != null) lastState = game.State;
-        RefreshBgm();
     }
 
     private void Update()
