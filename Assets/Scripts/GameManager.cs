@@ -140,6 +140,8 @@ public class GameManager : MonoBehaviour
     public int BestScore { get; private set; }
     /// <summary>방금 끝난 판이 이 모드의 신기록인지 (GameOver일 때만 의미 있음).</summary>
     public bool IsNewRecord { get; private set; }
+    /// <summary>방금 끝난 판이 하트 소진이 아니라 플레이어가 매장 문 닫기로 마감한 판인지 (GameOver일 때만 의미 있음).</summary>
+    public bool ClosedByPlayer { get; private set; }
     /// <summary>모드(규칙 세트)별로 기기에 저장된 최고 점수. 모드 선택 화면용.</summary>
     public int BestScoreOf(RuleSet rules) => BestScores.Get(rules);
     public bool IsSelling => State == GameState.Selling;
@@ -225,6 +227,7 @@ public class GameManager : MonoBehaviour
         LeaveTimeStop();
         ClearBoard();
         IsNewRecord = false;
+        ClosedByPlayer = false;
         Scores.Reset();
         State = next;
         StateChanged?.Invoke(State);
@@ -248,6 +251,19 @@ public class GameManager : MonoBehaviour
         Time.timeScale = timeScaleBeforePause;
         State = GameState.Playing;
         StateChanged?.Invoke(State);
+        return true;
+    }
+
+    /// <summary>
+    /// 영업 모드에서 플레이어가 매장 문을 닫는다: 지금 매출 그대로 폐점(GameOver)하고 최고 점수에 제출한다.
+    /// 일시정지 메뉴에서만 부르므로 일시정지 중이고 가게 평판이 켜져 있을 때만.
+    /// </summary>
+    public bool CloseShop()
+    {
+        if (!IsPaused || !ReputationEnabled) return false;
+        LeaveTimeStop();
+        ClosedByPlayer = true;
+        EndGame();
         return true;
     }
 
@@ -548,7 +564,7 @@ public class GameManager : MonoBehaviour
         State = GameState.GameOver;
         DiscardDelivery();
         foreach (var piece in pieces) piece.Body.simulated = false;
-        // 게임오버·폐점 모두 여기서 이 모드의 최고 점수를 제출한다. 같은 점수는 신기록이 아니다.
+        // 게임오버·폐점·매장 문 닫기 모두 여기서 이 모드의 최고 점수를 제출한다. 같은 점수는 신기록이 아니다.
         IsNewRecord = BestScores.Submit(ruleSet, Score);
         if (IsNewRecord) BestScore = Score;
         StateChanged?.Invoke(State);
@@ -561,6 +577,7 @@ public class GameManager : MonoBehaviour
         ClearBoard();
         BestScore = BestScores.Get(ruleSet);
         IsNewRecord = false;
+        ClosedByPlayer = false;
         State = GameState.Playing;
         Scores.Reset();
         Reputation?.Reset();

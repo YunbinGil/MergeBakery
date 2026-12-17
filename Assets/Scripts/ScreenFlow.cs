@@ -5,10 +5,11 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 화면 사이 이동: 타이틀 → 모드 선택 → 플레이 ⇄ 일시정지 → 게임오버(폐점) → 다시 하기 / 모드 선택.
 /// 일시정지 중에는 다시 시작·모드 선택·타이틀로 나갈 수도 있다 (하던 판은 버리고 최고 점수에 반영하지 않음).
+/// 영업 모드는 일시정지 중 매장 문 닫기로 지금 매출 그대로 폐점할 수 있다 (최고 점수에 반영).
 /// 화면이 통째로 바뀌는 이동은 ScreenTransition의 전환 효과를 거친다. 키 입력(R: 다시 하기, Esc: 일시정지·재개)도 여기서 받는다.
 /// </summary>
 /// <remarks>
-/// 판 상태를 바꾸는 일은 GameManager(ShowTitle, ShowModeSelect, StartGame, Restart, Pause, Resume)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
+/// 판 상태를 바꾸는 일은 GameManager(ShowTitle, ShowModeSelect, StartGame, Restart, Pause, Resume, CloseShop)가 한다. 화면(View)들은 버튼을 이 클래스에 연결한다.
 /// 판매 중 Esc는 판매 취소(OrderCardsView)라서, 판매가 끝난 그 프레임의 Esc로는 일시정지하지 않는다.
 /// </remarks>
 public class ScreenFlow : MonoBehaviour
@@ -80,6 +81,12 @@ public class ScreenFlow : MonoBehaviour
 
     /// <summary>일시정지를 풀고 이어서 플레이한다.</summary>
     public bool Resume() => !IsTransitioning && game.Resume();
+
+    /// <summary>
+    /// 영업 모드 일시정지 중에 매장 문을 닫는다: 지금 매출 그대로 폐점하고 최고 점수에 반영한다.
+    /// 하트 소진 폐점과 같이 화면 전환 없이 폐점 패널이 뜬다.
+    /// </summary>
+    public bool CloseShop() => !IsTransitioning && game.CloseShop();
 
     private bool Go(Action change)
     {
