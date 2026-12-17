@@ -3,6 +3,7 @@
 // - 장·항목 문구와 그림 위 동그라미 자리 → Assets/Settings/Rulebook.asset (RulebookContent)
 // - HUD/ModeSelect 오른쪽 위 원형 물음표 버튼(RulebookButton)과 룰지 창(Rulebook: 어두운 막, 차양, 제목 리본, X, 항목 4칸,
 //   동그라미·화살표 층, 이전·다음 화살표, 장 번호)을 만들고 HUD 캔버스의 RulebookView에 연결한다.
+// #72: 창은 SetupHelp72.cs가 HUD 바로 아래로 옮긴다. 이 스크립트를 다시 실행했다면 SetupHelp72.cs도 다시 실행한다.
 // #64: 영업 모드 4장에 매장 문 닫기(영업 종료) 항목 추가 (캡처는 AgentScripts/Shot64_CloseShop.cs).
 // 먼저: python Tools/make_ui_sprites.py → SetupUiSprites.cs, python Tools/make_rulebook_captures.py <캡처 폴더>.
 using System.Collections.Generic;
@@ -88,7 +89,7 @@ var pages = new[]
                 "rule_classic_merge", 0.75f, true, true,
                 M("rule_classic_merge", 656, 900, 848, 996)),
             Item("반죽은 구워져야 무엇이 될지 정해진다.",
-                "쿠키·도넛·머핀·파이 중 무엇이 될지는 구워 봐야 안다.\n굽기 전 반죽끼리 닿으면 바로 파이! 남은 시간은 <link>동그라미</link>로.",
+                "쿠키·도넛·머핀·파이 중 무엇이 될지는 구워 봐야 안다.\n굽기 전 반죽끼리 닿으면 바로 파이! 남은 시간은 <link>동그라미</link>로.\n타이머는 드랍시점부터 흘러간다.",
                 "rule_classic_dough", 1f, false, true,
                 M("rule_classic_dough", 1124, 896, 1228, 996)),
             Item("조각이 빨간 선 위에 오래 있으면 게임 끝!",
@@ -213,7 +214,7 @@ if (modeSelect == null || game == null) return "HUD/ModeSelect 또는 GameManage
 
 foreach (var name in new[] { "RulebookButton", "Rulebook" })
 {
-    var old = modeSelect.Find(name);
+    var old = modeSelect.Find(name) ?? canvas.Find(name);
     if (old != null) Object.DestroyImmediate(old.gameObject);
 }
 var oldView = canvas.GetComponent<RulebookView>();

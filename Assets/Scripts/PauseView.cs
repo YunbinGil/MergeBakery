@@ -10,12 +10,15 @@ using UnityEngine.UI;
 /// 버튼은 판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있다 (판매 중에는 꺼짐). 패널은 Paused일 때만 보인다.
 /// 다시 시작·모드 선택·타이틀은 확인 창 없이 하던 판을 버린다 (최고 점수에 반영하지 않음).
 /// 매장 문 닫기 확인 창은 패널이 닫히면(재개·다른 화면) 함께 닫힌다.
+/// 룰지(도움말)가 열려 있는 동안은 일시정지 중이어도 패널을 숨긴다 (룰지를 닫으면 다시 보인다).
 /// </remarks>
 public class PauseView : MonoBehaviour
 {
     [SerializeField] private GameManager game;
     [SerializeField] private ScreenFlow flow;
     [SerializeField] private Button pauseButton;
+    [Tooltip("열려 있는 동안 일시정지 패널을 숨긴다")]
+    [SerializeField] private RulebookView rulebook;
     [Tooltip("일시정지 패널 전체. Paused일 때만 켠다")]
     [SerializeField] private GameObject panel;
     [Tooltip("하던 게임 계속하기")]
@@ -69,10 +72,17 @@ public class PauseView : MonoBehaviour
     private void OnEnable()
     {
         game.StateChanged += OnStateChanged;
+        rulebook.OpenChanged += OnRulebookChanged;
         OnStateChanged(game.State);
     }
 
-    private void OnDisable() => game.StateChanged -= OnStateChanged;
+    private void OnDisable()
+    {
+        game.StateChanged -= OnStateChanged;
+        rulebook.OpenChanged -= OnRulebookChanged;
+    }
+
+    private void OnRulebookChanged(bool _) => OnStateChanged(game.State);
 
     private void OnPauseClicked() => flow.Pause();
 
@@ -103,15 +113,16 @@ public class PauseView : MonoBehaviour
         bool showButton = game.HasStarted && state != GameManager.GameState.GameOver && !paused;
         if (pauseButton.gameObject.activeSelf != showButton) pauseButton.gameObject.SetActive(showButton);
         pauseButton.interactable = state == GameManager.GameState.Playing;
-        if (panel.activeSelf != paused)
+        bool showPanel = paused && !rulebook.IsOpen;
+        if (panel.activeSelf != showPanel)
         {
             // 패널을 열 때 저장된 음량으로 맞춘다 (이벤트 없이 값만).
-            if (paused)
+            if (showPanel)
             {
                 sfxSlider.SetValueWithoutNotify(SoundVolume.Sfx);
                 bgmSlider.SetValueWithoutNotify(SoundVolume.Bgm);
             }
-            panel.SetActive(paused);
+            panel.SetActive(showPanel);
         }
         // 확인 창은 패널을 열 때마다 닫힌 채로 시작한다.
         if (!paused && closeShopConfirm.activeSelf) closeShopConfirm.SetActive(false);

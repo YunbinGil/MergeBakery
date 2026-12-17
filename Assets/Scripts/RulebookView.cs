@@ -2,16 +2,20 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 룰지(게임 설명서) 창. 모드 선택 화면 오른쪽 위 물음표 버튼으로 열고, X 버튼으로 어느 장에서든 닫는다.
+/// 룰지(게임 설명서) 창. 모드 선택 화면 오른쪽 위 물음표 버튼, 플레이 중 일시정지 버튼 왼쪽 도움말 버튼, 도움말 키(Gameplay/Help)로 열고,
+/// X 버튼·도움말 키·Esc(ScreenFlow)로 어느 장에서든 닫는다.
 /// 아래 화살표 버튼으로 장을 넘기고, 지금 몇 번째 장인지(예: 2 / 4) 보여 준다.
 /// </summary>
 /// <remarks>
 /// 장과 항목의 문구·그림은 RulebookContent 에셋에 있다. 항목은 "번호. 요약" + 들여 쓴 설명 + 옆 그림으로 놓고,
 /// 설명의 &lt;link&gt; 말과 그림 위 자리에 빨간 동그라미, 둘 사이에 화살표를 PixelMarks로 덧그린다.
-/// 창은 모드 선택 화면(Ready) 위에서만 열리고, 다른 화면으로 가면 닫힌다. 열려 있는 동안 뒤의 모드 버튼은 눌리지 않는다(어두운 막).
+/// 모드 선택 화면(Ready)에서는 1장부터 연다. 플레이 중에 열면 일시정지하고 그 모드의 첫 장(클래식 1장, 영업 2장)부터 열며,
+/// 닫으면 이어서 플레이한다. 일시정지 중에 열면 일시정지 패널 대신 보이고, 닫으면 일시정지 패널로 돌아간다.
+/// 그 밖의 화면으로 가면 닫힌다. 열려 있는 동안 뒤의 버튼은 눌리지 않는다(어두운 막).
 /// </remarks>
 public class RulebookView : MonoBehaviour
 {
@@ -27,9 +31,16 @@ public class RulebookView : MonoBehaviour
     }
 
     [SerializeField] private GameManager game;
+    [SerializeField] private ScreenFlow flow;
     [SerializeField] private RulebookContent content;
     [Tooltip("모드 선택 화면 오른쪽 위 물음표 버튼")]
     [SerializeField] private Button openButton;
+    [Tooltip("플레이 중 일시정지 버튼 왼쪽 도움말 버튼. 일시정지 버튼과 같이 판 시작 뒤 보이고 플레이 중에만 눌린다")]
+    [SerializeField] private Button playButton;
+    [Tooltip("룰지 열기·닫기 키 (Gameplay/Help)")]
+    [SerializeField] private InputActionReference helpAction;
+    [Tooltip("영업 모드 설명이 시작하는 장 (0부터). 영업 모드 플레이 중에 열면 이 장부터")]
+    [SerializeField] private int shopFirstPage = 1;
     [Tooltip("룰지 창 전체 (어두운 막 포함). 열려 있을 때만 켠다")]
     [SerializeField] private GameObject window;
     [SerializeField] private Button closeButton;
@@ -70,6 +81,8 @@ public class RulebookView : MonoBehaviour
     [SerializeField] private Color disabledIconColor = Color.white;
 
     private int page;
+    // 플레이 중에 열면서 일시정지했는지. 그렇다면 닫을 때 이어서 플레이한다.
+    private bool pausedByRulebook;
     private readonly List<Rect> textMarks = new List<Rect>();
     private readonly List<Rect> pictureMarks = new List<Rect>();
 
@@ -77,9 +90,13 @@ public class RulebookView : MonoBehaviour
     public int Page => page;
     public int PageCount => content != null ? content.PageCount : 0;
 
+    /// <summary>룰지가 열리거나 닫힐 때 (열렸으면 true).</summary>
+    public event Action<bool> OpenChanged;
+
     private void Awake()
     {
         openButton.onClick.AddListener(Open);
+        playButton.onClick.AddListener(Open);
         closeButton.onClick.AddListener(Close);
         prevButton.onClick.AddListener(Prev);
         nextButton.onClick.AddListener(Next);
@@ -89,32 +106,92 @@ public class RulebookView : MonoBehaviour
     private void OnDestroy()
     {
         openButton.onClick.RemoveListener(Open);
+        playButton.onClick.RemoveListener(Open);
         closeButton.onClick.RemoveListener(Close);
         prevButton.onClick.RemoveListener(Prev);
         nextButton.onClick.RemoveListener(Next);
     }
 
-    private void OnEnable() => game.StateChanged += OnStateChanged;
+    private void OnEnable()
+    {
+        game.StateChanged += OnStateChanged;
+        helpAction.action.performed += OnHelpPerformed;
+        helpAction.action.Enable();
+        OnStateChanged(game.State);
+    }
 
-    private void OnDisable() => game.StateChanged -= OnStateChanged;
+    private void OnDisable()
+    {
+        game.StateChanged -= OnStateChanged;
+        helpAction.action.performed -= OnHelpPerformed;
+        helpAction.action.Disable();
+    }
 
-    // 모드 선택 화면을 떠나면(모드 시작·타이틀) 룰지도 닫는다. 다시 열면 첫 장부터.
+    private void OnHelpPerformed(InputAction.CallbackContext _)
+    {
+        if (IsOpen) Close();
+        else Open();
+    }
+
     private void OnStateChanged(GameManager.GameState state)
     {
-        if (state != GameManager.GameState.Ready) Close();
+        // 도움말 버튼: 일시정지 버튼과 같은 규칙 (판 시작 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있다).
+        bool showButton = game.HasStarted && state != GameManager.GameState.GameOver && state != GameManager.GameState.Paused;
+        if (playButton.gameObject.activeSelf != showButton) playButton.gameObject.SetActive(showButton);
+        playButton.interactable = state == GameManager.GameState.Playing;
+
+        // 모드 선택 화면이나 일시정지 중이 아니게 되면(모드 시작·타이틀·다시 시작 등) 닫는다. 다시 열면 첫 장부터.
+        bool keep = state == GameManager.GameState.Paused || (state == GameManager.GameState.Ready && !pausedByRulebook);
+        if (!keep)
+        {
+            pausedByRulebook = false;
+            Close();
+        }
     }
 
-    /// <summary>첫 장부터 연다. 모드 선택 화면(Ready)에서만.</summary>
+    /// <summary>
+    /// 연다. 모드 선택 화면이면 1장부터, 플레이 중이면 일시정지하고 그 모드의 첫 장부터, 일시정지 중이면 패널 위에 그 모드의 첫 장부터.
+    /// 판매 중·게임오버·타이틀·화면 전환 중에는 열지 않는다.
+    /// </summary>
     public void Open()
     {
-        if (game.State != GameManager.GameState.Ready || PageCount == 0) return;
-        window.SetActive(true);
-        ShowPage(0);
+        if (IsOpen || PageCount == 0 || flow.IsTransitioning) return;
+        var state = game.State;
+        int first = game.OrdersEnabled ? Mathf.Clamp(shopFirstPage, 0, PageCount - 1) : 0;
+        if (state == GameManager.GameState.Ready) Show(0);
+        else if (state == GameManager.GameState.Paused) Show(first);
+        else if (state == GameManager.GameState.Playing)
+        {
+            // 창을 먼저 켜야 일시정지 패널(PauseView)이 뜨지 않고 룰지만 보인다.
+            pausedByRulebook = true;
+            Show(first);
+            if (!flow.Pause())
+            {
+                pausedByRulebook = false;
+                Close();
+            }
+        }
     }
 
+    /// <summary>닫는다. 플레이 중에 열었던 거라면 이어서 플레이한다.</summary>
     public void Close()
     {
-        if (window.activeSelf) window.SetActive(false);
+        if (!window.activeSelf) return;
+        window.SetActive(false);
+        // 이어서 플레이할 때는 먼저 재개해야 일시정지 패널이 잠깐 켜지지 않는다.
+        if (pausedByRulebook)
+        {
+            pausedByRulebook = false;
+            flow.Resume();
+        }
+        OpenChanged?.Invoke(false);
+    }
+
+    private void Show(int firstPage)
+    {
+        window.SetActive(true);
+        ShowPage(firstPage);
+        OpenChanged?.Invoke(true);
     }
 
     public void Prev()

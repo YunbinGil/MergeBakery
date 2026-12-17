@@ -56,7 +56,8 @@ MonoBehaviour:
       body: "\uCFE0\uD0A4\xB7\uB3C4\uB11B\xB7\uBA38\uD540\xB7\uD30C\uC774 \uC911
         \uBB34\uC5C7\uC774 \uB420\uC9C0\uB294 \uAD6C\uC6CC \uBD10\uC57C \uC548\uB2E4.\n\uAD7D\uAE30
         \uC804 \uBC18\uC8FD\uB07C\uB9AC \uB2FF\uC73C\uBA74 \uBC14\uB85C \uD30C\uC774!
-        \uB0A8\uC740 \uC2DC\uAC04\uC740 <link>\uB3D9\uADF8\uB77C\uBBF8</link>\uB85C."
+        \uB0A8\uC740 \uC2DC\uAC04\uC740 <link>\uB3D9\uADF8\uB77C\uBBF8</link>\uB85C.\n\uD0C0\uC774\uBA38\uB294
+        \uB4DC\uB78D\uC2DC\uC810\uBD80\uD130 \uD758\uB7EC\uAC04\uB2E4."
       picture: {fileID: 21300000, guid: 319e7a51dc7f9a24da04b49f4fb963b9, type: 3}
       pictureScale: 1
       pictureLeft: 0
