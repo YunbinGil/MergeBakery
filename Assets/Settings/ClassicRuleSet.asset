@@ -34,7 +34,7 @@ MonoBehaviour:
   ovenBaking: 1
   doughChance: 0.15
   doughMaxStreak: 2
-  bakeTime: 4
+  bakeTime: 20
   bakeMinTier: 3
   bakeTierWeights: 230000001e000000160000000d000000
   doughMergeTier: 6
@@ -48,4 +48,16 @@ MonoBehaviour:
   showerDelay: 20
   showerInterval: 20
   showerCount: 10
+  brokenDoughChanceScale: 0.5
   showerTint: {r: 0.38, g: 0.3, b: 0.28, a: 1}
+  ovenPreheat: 1
+  preheatMinTier: 4
+  preheatTimes:
+  - 12
+  - 9
+  - 6
+  - 3
+  bellowsCut: 0.3
+  bellowsMaxCutRatio: 0.5
+  preheatBakeDuration: 5
+  preheatCooldown: 30

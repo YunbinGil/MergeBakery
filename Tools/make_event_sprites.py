@@ -3,13 +3,14 @@
     python Tools/make_event_sprites.py   # Assets/Sprites/Events/ 에 PNG 쓰기
 
 - oven.png        (56×64) 판 오른쪽 옆에 놓는 오븐. 앞에서 본 모습. 굴뚝에서 연기가 난다 (연기는 파티클).
+- bellows.png     (28×20) 오븐 예열 때 오븐 옆에 나타나는 풀무 (#93). 왼쪽이 노즐(오븐 쪽), 오른쪽이 손잡이.
 - oven_bubble.png (64×34) 오븐 고장 말풍선 바탕. 흰 바탕, #3B3030 외곽선, 아래 그림자, 왼쪽 아래로 꼬리. 안은 비워 둔다 (그림·글자는 씬에서 얹는다).
 
 색은 docs/art-style-guide.md의 UI 팔레트와 구운 색 계열. 외곽선은 검정이 아니라 그 면의 어두운 톤.
 """
 import os
 
-from pixel_kit import Canvas, alpha, fill, mix, polygon, rect, rgb
+from pixel_kit import Canvas, alpha, fill, mix, outline_only, polygon, rect, rgb
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "Assets", "Sprites", "Events")
@@ -135,10 +136,53 @@ def make_bubble():
     return cv
 
 
+def make_bellows():
+    leather_dark = rgb("#864123")
+    leather = rgb("#AE683B")
+    leather_light = rgb("#D8934E")
+    wood = rgb("#7E3E25")
+    wood_light = rgb("#9F6145")
+    line = rgb("#5C2D1B")
+    cv = Canvas(28, 20)
+
+    # 노즐 (왼쪽): 판 벽색 쇠 대롱
+    nozzle = rect(0, 8, 7, 11)
+    fill(cv, nozzle, WALL)
+    fill(cv, rect(0, 8, 7, 8), mix(WALL, BODY_LIGHT, 0.45))
+    fill(cv, rect(0, 11, 7, 11), mix(WALL, INK, 0.3))
+    outline_only(cv, nozzle, line)
+
+    # 주름 몸통: 노즐 쪽이 좁고 손잡이 쪽이 넓은 사다리꼴
+    body = polygon([(7, 6), (21, 1), (21, 18), (7, 13)], 28, 20)
+    fill(cv, body, leather)
+    for (x, y) in body:
+        if y <= 6 + (x - 7) * -5 / 14 + 1.5:
+            cv.put(x, y, leather_light)          # 윗줄 빛
+        elif y >= 13 + (x - 7) * 5 / 14 - 1.5:
+            cv.put(x, y, leather_dark)           # 아랫줄 그늘
+    for x in (10, 13, 16, 19):                   # 주름 홈
+        for (px, py) in body:
+            if px == x:
+                cv.put(px, py, leather_dark)
+    outline_only(cv, body, line)
+
+    # 손잡이 (오른쪽): 나무 판 + 손잡이 막대
+    plate = rect(21, 0, 23, 19)
+    fill(cv, plate, wood)
+    fill(cv, rect(21, 1, 21, 18), wood_light)
+    outline_only(cv, plate, line)
+    grip = rect(24, 7, 27, 12)
+    fill(cv, grip, wood)
+    fill(cv, rect(24, 8, 27, 8), wood_light)
+    outline_only(cv, grip, line)
+    return cv
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     make_oven().save(os.path.join(OUT, "oven.png"))
     make_bubble().save(os.path.join(OUT, "oven_bubble.png"))
+    make_bellows().save(os.path.join(OUT, "bellows.png"))
     print("→", OUT)
 
 

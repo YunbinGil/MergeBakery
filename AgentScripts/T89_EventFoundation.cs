@@ -73,7 +73,7 @@ Check(!game.CanGrab(cookie) && !game.BeginPieceDrag(cookie), "필터가 없으�
 // ── 4. 앞발 드래그 ──
 game.SetDragFilter(p => p.Kind == PieceKind.Normal && p.Tier == 3);
 await Real(0.2f);
-Check(cookie.CurrentGlow == Piece.SellGlow.Selectable && muffin.CurrentGlow == Piece.SellGlow.Off, "넣을 수 있는 조각(쿠키)만 빛남");
+Check(cookie.CurrentGlow == Piece.SellGlow.Oven && muffin.CurrentGlow == Piece.SellGlow.Off, "넣을 수 있는 조각(쿠키)만 빛남");
 Check(game.CanGrab(cookie) && !game.CanGrab(muffin) && !game.BeginPieceDrag(muffin), "넣을 수 없는 조각은 못 집음");
 var cookieScreen = Camera.main.WorldToScreenPoint(cookie.transform.position);
 Check(ctrl.GrabbableAt(cookieScreen) == cookie, "화면 좌표로 쿠키를 찾음 (Dropper가 이 클릭을 드롭으로 쓰지 않음)");
