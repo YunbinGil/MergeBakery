@@ -41,6 +41,29 @@
 - 최고 점수는 모드별로 저장됨
 - 모드 선택 화면 오른쪽 위 물음표 버튼, 플레이 중 일시정지 버튼 왼쪽 도움말 버튼이나 H 키로 룰지(게임 설명서, 8장)를 볼 수 있음
 
+## 룰지
+
+게임 안 룰지(도움말) 8장: 클래식(1), 영업 모드(2~5), 오븐(6~7), 쥐(8)
+
+<table>
+  <tr>
+    <td><img src="docs/images/rulebook-1.png" width="440" alt="룰지 1장"></td>
+    <td><img src="docs/images/rulebook-2.png" width="440" alt="룰지 2장"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/rulebook-3.png" width="440" alt="룰지 3장"></td>
+    <td><img src="docs/images/rulebook-4.png" width="440" alt="룰지 4장"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/rulebook-5.png" width="440" alt="룰지 5장"></td>
+    <td><img src="docs/images/rulebook-6.png" width="440" alt="룰지 6장"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/rulebook-7.png" width="440" alt="룰지 7장"></td>
+    <td><img src="docs/images/rulebook-8.png" width="440" alt="룰지 8장"></td>
+  </tr>
+</table>
+
 ## 실행 방법
 
 - Windows: [내려받기](https://drive.google.com/file/d/1AFP0yPjqMtnwczsX4flKJBVd3q22YEJi/view?usp=drive_link)에서 zip을 내려받아 압축을 풀고 `DropMerge.exe` 실행
