@@ -21,10 +21,10 @@ MonoBehaviour:
   customerOrders: 1
   orderSlotCount: 3
   orderMinTier: 4
-  orderTierWeights: 0d000000160000001e00000023000000
+  orderTierWeights: 0d000000160000001e0000001e000000
   orderItemCountWeights: 010000000100000001000000
-  orderBaseTime: 40
-  orderTimePerTier: 10
+  orderBaseTime: 15
+  orderTimePerTier: 7
   orderBonusMultiplier: 2
   shopReputation: 1
   startHearts: 3
@@ -32,9 +32,9 @@ MonoBehaviour:
   heartLossGrace: 2
   deliveryScoreMultiplier: 7
   ovenBaking: 1
-  doughChance: 0.3
+  doughChance: 0.15
   doughMaxStreak: 2
-  bakeTime: 20
+  bakeTime: 15
   bakeMinTier: 3
   bakeTierWeights: 230000001e000000160000000d000000
   doughMergeTier: 6
@@ -44,7 +44,7 @@ MonoBehaviour:
   breakdownMaxDelay: 90
   repairTier: 3
   needlePeriod: 1
-  needleGreenRatio: 0.2
+  needleGreenRatio: 0.25
   showerDelay: 20
   showerInterval: 20
   showerCount: 10
@@ -67,6 +67,6 @@ MonoBehaviour:
   mouseDragSeconds: 3
   mouseApproachSeconds: 1
   whipShower: 1
-  whipShowerSales: 6
+  whipShowerSales: 5
   whipShowerCount: 4
   whipShowerSeconds: 5
