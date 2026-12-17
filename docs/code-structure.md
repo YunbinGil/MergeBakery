@@ -46,6 +46,8 @@
 | 배달 버튼 | `DeliveryButtonView` | MonoBehaviour (HUD 캔버스) | 오른쪽 위 "웨딩케이크 배달" 버튼. 글자 위에 배달원 그림(`ui_courier`, 누를 수 없으면 흐리게). 판에 웨딩케이크가 있을 때만(`CanDeliver`) 누를 수 있고, 받을 보상(`DeliveryScore`, `DeliveryGivesHeart`, `ScoreName`: "매출 +315 + 하트 1" / "매출 +315")을 보여 준다. 누르면 `GameManager.Deliver`. 가게 평판이 꺼져 있으면 숨김 |
 | 굽기 게이지 | `BakeGaugeView` | MonoBehaviour (HUD 캔버스) | 굽기 전 반죽마다 위에 남은 굽기 시간 원형 게이지 (링이 줄어들며 연한 황금색 → 짙은 캐러멜색). 링 스프라이트는 코드에서 만든다 |
 | 주문 카드·판매 입력 | `OrderCardsView` | MonoBehaviour (HUD 캔버스) | Container 왼편에 주문 카드(남은 시간, 품목 조각 그림 가로 3칸과 고른 품목의 체크 배지, 별 아이콘 + 보상 `GameManager.OrderBonusOf`, 판매 버튼). 카드 클릭 → 판매 시작·취소, 판 클릭 → 조각 고르기, Esc → 취소. 손님 주문이 꺼져 있으면 숨김 |
+| 디저트 단계 사다리 | `DessertLadderView` | MonoBehaviour (`HUD/DessertLadder`) | 화면 오른쪽 아래 판(`Panel`)에 `PieceTierConfig`의 단계마다 조각 그림(`sprite`·`tint`, 긴 변 `iconMinSize`→`iconMaxSize`로 비슷한 크기)과 이름을 한 줄 3칸 ㄹ자로 놓고, 그 아래 그림자 길(가로 띠 + 줄 끝 반원, 뒤집힌 S자)을 깐다. 칸 사이 화살표(`ui_icon_arrow_right`를 돌려 씀)는 `showArrows`로 켜며 기본은 꺼짐. 판·칸·길은 씬에 미리 만들어 두고 실행 중에는 그리지 않는다: 인스펙터 메뉴 "사다리 다시 만들기"(`Rebuild`, 에디터 전용)가 지우고 다시 만들어 판 크기를 맞추고 씬을 저장한다. 길은 `ui_ladder_band`(가로로 늘림)·`ui_ladder_turn`·`ui_ladder_cap`(좌우로 뒤집어 씀)을 겹치지 않게 맞대 놓는다. 입력 에셋 `Gameplay/Ladder`(F1) → `LadderVisibility.Toggle` (판이 시작되기 전·화면 전환 중·룰지가 열린 동안은 무시). `HasStarted && LadderVisibility.IsShown`일 때만 `Panel`을 켠다. 이 오브젝트는 키를 받으려고 늘 켜 둔다 (#75) |
+| 사다리 보임 저장 | `LadderVisibility` | static 클래스 | 디저트 단계 사다리 보임 여부를 PlayerPrefs(`ui.dessertLadder`, 기본 보임)에 저장하고 바뀌면 `Changed` |
 | UI 클릭 판정 | `UiPointer` | static 클래스 | 화면 위치에 UI가 있는지. 판 클릭(드롭, 조각 고르기)이 UI 클릭과 겹치지 않게 |
 
 - 일반 클래스로 둔 역할은 씬·프리팹에 컴포넌트를 추가하지 않는다. 인스펙터에서 고치는 값(`spawnGraceTime`, `gameOverDelay`, 드롭 범위·쿨다운)은 지금처럼 `GameManager`·`Dropper`에 있고, 판정 때 넘겨준다.
