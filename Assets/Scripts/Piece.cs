@@ -33,6 +33,8 @@ public class Piece : MonoBehaviour
     public float Radius { get; private set; }
     public float SpawnTime { get; private set; }
     public bool IsMerging { get; set; }
+    /// <summary>오븐 고장 소나기로 쏟아진 그을린 반죽 (#90). 굽기·머지가 없고 경계선 판정만 받는다.</summary>
+    public bool IsDebris { get; private set; }
     public Rigidbody2D Body { get; private set; }
 
     /// <summary>반죽의 전체 굽기 시간(초). 반죽이 아니면 0.</summary>
@@ -142,11 +144,25 @@ public class Piece : MonoBehaviour
         game = owner;
         SpawnTime = Time.time;
         IsMerging = false;
+        IsDebris = false;
         BakeDuration = 0f;
         BakeRemaining = 0f;
         inflateDuration = 0f;
         popElapsed = -1f;
         ApplySpec(config, spec);
+    }
+
+    /// <summary>
+    /// 이 반죽을 소나기 반죽으로 만든다: 그림에 tint를 곱해 그을린 색으로 칠하고, 굽기 타이머가 없으며 머지하지 않는다.
+    /// Setup 직후에 부른다.
+    /// </summary>
+    public void MakeDebris(Color tint)
+    {
+        IsDebris = true;
+        BakeDuration = 0f;
+        BakeRemaining = 0f;
+        baseColor = new Color(baseColor.r * tint.r, baseColor.g * tint.g, baseColor.b * tint.b, baseColor.a);
+        spriteRenderer.color = baseColor;
     }
 
     /// <summary>반죽의 굽기 타이머를 시작한다. GameManager가 반죽을 만들 때 부른다.</summary>
@@ -159,7 +175,7 @@ public class Piece : MonoBehaviour
     /// <summary>굽기 시간을 deltaTime만큼 진행한다. 다 구워졌으면 true (반죽일 때만).</summary>
     public bool TickBake(float deltaTime)
     {
-        if (Kind != PieceKind.Dough) return false;
+        if (Kind != PieceKind.Dough || IsDebris) return false;
         BakeRemaining = Mathf.Max(0f, BakeRemaining - deltaTime);
         return BakeRemaining <= 0f;
     }

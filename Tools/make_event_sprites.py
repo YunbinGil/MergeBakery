@@ -3,7 +3,7 @@
     python Tools/make_event_sprites.py   # Assets/Sprites/Events/ 에 PNG 쓰기
 
 - oven.png        (56×64) 판 오른쪽 옆에 놓는 오븐. 앞에서 본 모습. 굴뚝에서 연기가 난다 (연기는 파티클).
-- oven_bubble.png (44×34) 오븐 고장 말풍선 바탕. 흰 바탕, #3B3030 외곽선, 아래 그림자, 왼쪽 아래로 꼬리. 안은 비워 둔다 (그림·글자는 씬에서 얹는다).
+- oven_bubble.png (64×34) 오븐 고장 말풍선 바탕. 흰 바탕, #3B3030 외곽선, 아래 그림자, 왼쪽 아래로 꼬리. 안은 비워 둔다 (그림·글자는 씬에서 얹는다).
 
 색은 docs/art-style-guide.md의 UI 팔레트와 구운 색 계열. 외곽선은 검정이 아니라 그 면의 어두운 톤.
 """
@@ -112,7 +112,7 @@ def make_oven():
 
 
 def make_bubble():
-    w, h = 44, 34
+    w, h = 64, 34   # 쿠키 그림(23도트)과 글자를 나란히 담을 수 있게 넓다 (#90)
     cv = Canvas(w, h)
     box = rect(0, 0, w - 1, 25, cut=3)
     # 아래 그림자 한 줄

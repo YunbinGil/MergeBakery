@@ -16,8 +16,9 @@ public class GameManager : MonoBehaviour
     /// Selling: 주문 카드를 골라 판매할 조각을 고르는 중. 시간이 멈추고 드롭·머지·판정이 쉰다.
     /// Paused: 일시정지. 시간이 멈추고 드롭·머지·판정·굽기·주문 시간이 쉰다. Playing에서만 들어간다.
     /// Dragging: 강아지 앞발로 판의 조각을 끌고 있는 중 (#89). 시간이 멈추고 드롭·머지·판정·굽기·주문·이벤트 시간이 쉰다. Playing에서만 들어간다.
+    /// Minigame: 오븐 수리 온도 맞추기 중 (#90). 시간이 멈추고 드롭·머지·판정·굽기·주문·이벤트 시간이 쉰다. Playing에서만 들어간다.
     /// </summary>
-    public enum GameState { Title, Ready, Playing, Selling, Paused, GameOver, Dragging }
+    public enum GameState { Title, Ready, Playing, Selling, Paused, GameOver, Dragging, Minigame }
 
     [SerializeField] private PieceTierConfig config;
     [Tooltip("이 판에 켤 변형 규칙. 비어 있으면 모든 규칙이 꺼진 기본 규칙. 모드를 고르면 그 모드의 규칙 세트로 바뀐다")]
@@ -50,6 +51,7 @@ public class GameManager : MonoBehaviour
     private float timeScaleBeforeSelling = 1f;
     private float timeScaleBeforePause = 1f;
     private float timeScaleBeforeDrag = 1f;
+    private float timeScaleBeforeMinigame = 1f;
     private readonly EventTimers eventTimers = new EventTimers();
     private Func<Piece, bool> dragFilter;
     private bool dragGlowShown;
@@ -156,6 +158,12 @@ public class GameManager : MonoBehaviour
     public bool IsSelling => State == GameState.Selling;
     /// <summary>강아지 앞발로 조각을 끌고 있는 중인지 (#89).</summary>
     public bool IsDragging => State == GameState.Dragging;
+    /// <summary>오븐 수리 온도 맞추기 중인지 (#90).</summary>
+    public bool IsMinigame => State == GameState.Minigame;
+    /// <summary>
+    /// 오븐이 고장 나 굽기가 멈춘 중인지 (#90): 반죽 굽기 타이머가 서고 반죽끼리 머지하지 않는다. 판이 끝나면 꺼진다.
+    /// </summary>
+    public bool BakingHalted { get; private set; }
     /// <summary>끌려가는 중인 조각 (BeginPieceDrag ~ EndPieceDrag). 없으면 null.</summary>
     public Piece DraggingPiece => dragging;
     /// <summary>끌고 있는 조각을 집었던 자리 (월드). 놓은 곳이 오븐이 아니면 조각이 돌아가는 곳.</summary>
@@ -217,6 +225,7 @@ public class GameManager : MonoBehaviour
         if (IsSelling) Time.timeScale = timeScaleBeforeSelling;
         if (IsPaused) Time.timeScale = timeScaleBeforePause;
         if (IsDragging) Time.timeScale = timeScaleBeforeDrag;
+        if (IsMinigame) Time.timeScale = timeScaleBeforeMinigame;
     }
 
     private void Start()
@@ -301,6 +310,7 @@ public class GameManager : MonoBehaviour
         if (IsSelling) EndSelling();
         if (IsPaused) Time.timeScale = timeScaleBeforePause;
         if (IsDragging) Time.timeScale = timeScaleBeforeDrag; // 끌던 조각은 ClearBoard가 버린다
+        if (IsMinigame) Time.timeScale = timeScaleBeforeMinigame;
     }
 
     private void ClearBoard()
@@ -308,6 +318,7 @@ public class GameManager : MonoBehaviour
         DiscardDelivery();
         DiscardDrag();
         dragFilter = null;
+        BakingHalted = false;
         eventTimers.Clear();
         foreach (var piece in pieces) Destroy(piece.gameObject);
         pieces.Clear();
@@ -337,6 +348,8 @@ public class GameManager : MonoBehaviour
     public void RequestMerge(Piece a, Piece b)
     {
         if (!IsPlaying) return;
+        // 소나기 반죽은 어떤 조각과도 머지하지 않고 휘핑크림도 바꾸지 않는다 (#90).
+        if (a.IsDebris || b.IsDebris) return;
 
         // 휘핑크림: 처음 닿은 조각과 같은 단계로만 바꾼다. 머지는 계속 닿아 있는 동안 오는
         // 다음 접촉 콜백이 일반 판정으로 처리한다. 바뀐 뒤에는 휘핑크림이 아니므로 다른 접촉은 무시된다.
@@ -348,6 +361,8 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        // 오븐이 고장 나면 반죽끼리도 머지하지 않는다 (#90).
+        if (BakingHalted && a.Kind == PieceKind.Dough && b.Kind == PieceKind.Dough) return;
         if (!MergeRule.TryGetResult(a, b, config, Oven.DoughMergeTier, out int newTier)) return;
 
         a.IsMerging = true;
@@ -611,6 +626,66 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    // ---- 오븐 고장 (#90) ----
+
+    /// <summary>오븐 고장으로 굽기를 멈추거나(true) 다시 돌린다(false). 멈추는 동안 반죽 굽기 타이머와 반죽끼리 머지가 선다.</summary>
+    public void SetBakingHalted(bool halted) => BakingHalted = halted;
+
+    /// <summary>
+    /// 온도 맞추기를 시작한다: 시간이 멈춘다 (드롭·머지·판정·굽기·주문·이벤트 시간). 플레이 중일 때만, 아니면 false.
+    /// </summary>
+    public bool BeginMinigame()
+    {
+        if (!IsPlaying) return false;
+        timeScaleBeforeMinigame = Time.timeScale;
+        Time.timeScale = 0f;
+        State = GameState.Minigame;
+        StateChanged?.Invoke(State);
+        return true;
+    }
+
+    /// <summary>온도 맞추기를 끝내고 시간이 다시 흐르게 한다. 온도 맞추기 중이 아니면 false.</summary>
+    public bool EndMinigame()
+    {
+        if (!IsMinigame) return false;
+        Time.timeScale = timeScaleBeforeMinigame;
+        State = GameState.Playing;
+        StateChanged?.Invoke(State);
+        return true;
+    }
+
+    /// <summary>
+    /// 소나기 반죽을 positions 자리마다 하나씩 만든다. 그을린 색이고 굽기·머지가 없으며 경계선 판정은 받는다.
+    /// 만든 조각들을 돌려준다.
+    /// </summary>
+    public List<Piece> SpawnDebris(IReadOnlyList<Vector2> positions, Color tint)
+    {
+        var made = new List<Piece>(positions.Count);
+        foreach (var position in positions)
+        {
+            var piece = Instantiate(piecePrefab, position, Quaternion.identity, pieceRoot);
+            piece.Setup(this, config, DropSpec.Dough);
+            piece.MakeDebris(tint);
+            pieces.Add(piece);
+            made.Add(piece);
+        }
+        RefreshSelectionLookIfSelling();
+        return made;
+    }
+
+    /// <summary>판 위의 소나기 반죽을 모두 지운다. 지운 자리(월드)를 돌려준다.</summary>
+    public List<Vector2> ClearDebris()
+    {
+        var gone = new List<Vector2>();
+        for (int i = pieces.Count - 1; i >= 0; i--)
+        {
+            if (!pieces[i].IsDebris) continue;
+            gone.Add(pieces[i].Body.position);
+            RemovePiece(pieces[i]);
+        }
+        return gone;
+    }
+
     // 끌던 조각을 버린다 (끌던 중 판이 끝날 때).
     private void DiscardDrag()
     {
@@ -697,6 +772,7 @@ public class GameManager : MonoBehaviour
     // 구워지는 순간 받는 spawnGraceTime 유예가 같은 프레임의 판정에 바로 적용되게 한다.
     private void BakeDough()
     {
+        if (BakingHalted) return;
         Oven.Tick(pieces, Time.deltaTime, bakedThisFrame);
         foreach (var piece in bakedThisFrame)
         {

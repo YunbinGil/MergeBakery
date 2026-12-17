@@ -37,6 +37,13 @@ public class OvenView : MonoBehaviour
     [Tooltip("고장 때 말풍선에 처음 뜨는 글자. 이벤트가 SetBubbleContent로 바꾼다")]
     [SerializeField] private string defaultBubbleText = "!";
 
+    [Tooltip("그림과 글자를 함께 보일 때 말풍선 안 그림의 자리 (말풍선 가운데 기준, 월드 단위). 그림만/글자만이면 가운데")]
+    [SerializeField] private Vector2 iconPosWithText = new Vector2(-0.733f, 0.2f);
+    [Tooltip("그림과 글자를 함께 보일 때 말풍선 안 글자의 자리")]
+    [SerializeField] private Vector2 labelPosWithIcon = new Vector2(0.578f, 0.2f);
+    [Tooltip("그림 없이 글자만 보일 때 글자의 자리")]
+    [SerializeField] private Vector2 labelPosAlone = new Vector2(0f, 0.2f);
+
     [Header("상태 색 (오븐 그림에 곱한다)")]
     [SerializeField] private Color normalTint = Color.white;
     [SerializeField] private Color brokenTint = new Color(0.72f, 0.66f, 0.66f, 1f);
@@ -111,6 +118,24 @@ public class OvenView : MonoBehaviour
         }
         if (bubbleLabel != null) bubbleLabel.text = text ?? string.Empty;
         bubbleForced = true;
+        ApplyBubbleLayout(icon != null && !string.IsNullOrEmpty(text));
+    }
+
+    // 그림과 글자가 함께면 그림은 왼쪽, 글자는 오른쪽으로 나눠 놓는다. 아니면 가운데 하나만.
+    private void ApplyBubbleLayout(bool both)
+    {
+        if (bubbleIcon != null)
+        {
+            var p = bubbleIcon.transform.localPosition;
+            var pos = both ? iconPosWithText : new Vector2(0f, iconPosWithText.y);
+            bubbleIcon.transform.localPosition = new Vector3(pos.x, pos.y, p.z);
+        }
+        if (bubbleLabel != null)
+        {
+            var p = bubbleLabel.transform.localPosition;
+            var pos = both ? labelPosWithIcon : labelPosAlone;
+            bubbleLabel.transform.localPosition = new Vector3(pos.x, pos.y, p.z);
+        }
     }
 
     /// <summary>월드 좌표가 오븐에 놓는 자리 안인지.</summary>
@@ -149,6 +174,7 @@ public class OvenView : MonoBehaviour
             bubbleIcon.enabled = false;
         }
         if (bubbleLabel != null) bubbleLabel.text = defaultBubbleText;
+        ApplyBubbleLayout(false);
     }
 
     private void Refresh()
