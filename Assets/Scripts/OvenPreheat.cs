@@ -31,8 +31,6 @@ public class OvenPreheat : MonoBehaviour
     [SerializeField] private Color preheatGaugeColor = new Color32(0xE8, 0x50, 0x3A, 0xFF);
     [Tooltip("예열 후 바로 굽기: 남은 시간이 줄어드는 게이지")]
     [SerializeField] private Color bakeGaugeColor = new Color32(0xD9, 0xA4, 0x41, 0xFF);
-    [Tooltip("쿨다운: 식으면서 차오르는 게이지")]
-    [SerializeField] private Color cooldownGaugeColor = new Color32(0x7F, 0xA8, 0xC9, 0xFF);
 
     [Header("풀무 (예열 중에만 보임)")]
     [SerializeField] private SpriteRenderer bellows;
@@ -202,7 +200,11 @@ public class OvenPreheat : MonoBehaviour
         PreheatTotal = CutSoFar = 0f;
         preheatTimer = cooldownTimer = bakeTimer = 0;
         RefreshBellows();
-        if (oven != null) oven.SetStatusText(string.Empty);
+        if (oven != null)
+        {
+            oven.SetStatusText(string.Empty);
+            oven.SetCooldownOverlay(0f);
+        }
         if (IsEnabledByRules) InstallFilter();
     }
 
@@ -295,13 +297,15 @@ public class OvenPreheat : MonoBehaviour
             float remaining = Mathf.Max(0f, CooldownRemaining);
             float total = Mathf.Max(0.01f, game.Rules.PreheatCooldown);
             oven.SetStatusText("COOL " + Mathf.CeilToInt(remaining) + "s");
-            oven.SetGauge(1f - remaining / total, cooldownGaugeColor);
+            oven.HideGauge();
+            oven.SetCooldownOverlay(remaining / total);   // 푸른 막이 12시부터 시계 방향으로 걷힌다
         }
         else
         {
             oven.SetStatusText(string.Empty);
             oven.HideGauge();
         }
+        if (!IsCoolingDown) oven.SetCooldownOverlay(0f);
 
         // 풀무 누름: 가로로 찌그러졌다 돌아온다 (실제 시간).
         if (bellows != null && pumpTime >= 0f)

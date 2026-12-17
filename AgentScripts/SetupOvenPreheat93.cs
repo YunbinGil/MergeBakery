@@ -2,6 +2,7 @@
 // 실행: unity command script eval --project-path . --file AgentScripts/SetupOvenPreheat93.cs --result-only
 // - ClassicRuleSet·ShopRuleSet의 ovenPreheat 켜기, 반죽 굽기 시간 20초 (나머지 수치는 RuleSet 기본값)
 // - 풀무 그림(bellows.png) 가져오기 설정(PPU 22.5, Point) → Oven/Bellows (예열 중에만 켜짐, 오븐 오른쪽)
+// - Oven/Visual/CooldownOverlay: 쿨다운 동안 오븐을 덮는 푸른 막 (12시부터 시계 방향으로 걷힘)
 // - Oven/Visual/StatusLabel(남은 예열·바로 굽기·쿨다운 글자)·StatusGauge(게이지 + 풀무 한계 눈금) (오븐 아래) → OvenView
 // - OvenPreheat (월드 빈 오브젝트): game·oven·카메라·입력·풀무 연결, Dropper.preheat 연결
 using TMPro;
@@ -119,6 +120,25 @@ ovenSo.FindProperty("gaugeMark").objectReferenceValue = markSr;
 ovenSo.FindProperty("gaugeInnerSize").vector2Value = new Vector2(2.3f, 0.26f);
 ovenSo.ApplyModifiedPropertiesWithoutUndo();
 log.Append("상태 글자 ");
+
+// ── 쿨다운 덮개 (메쉬는 OvenView가 매 프레임 만든다) ──
+var oldOverlay = visual.Find("CooldownOverlay");
+if (oldOverlay != null) Object.DestroyImmediate(oldOverlay.gameObject);
+var overlayGo = new GameObject("CooldownOverlay");
+overlayGo.layer = visual.gameObject.layer;
+overlayGo.transform.SetParent(visual, false);
+overlayGo.transform.localPosition = Vector3.zero;
+var overlayFilter = overlayGo.AddComponent<MeshFilter>();
+var overlayRenderer = overlayGo.AddComponent<MeshRenderer>();
+var bodyRenderer = (SpriteRenderer)ovenSo.FindProperty("body").objectReferenceValue;
+overlayRenderer.sharedMaterial = bodyRenderer.sharedMaterial;   // 스프라이트 Unlit: 정점 색을 그대로 그린다
+overlayRenderer.sortingOrder = 4;
+overlayRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+overlayRenderer.receiveShadows = false;
+overlayGo.SetActive(false);
+ovenSo.FindProperty("cooldownOverlay").objectReferenceValue = overlayFilter;
+ovenSo.ApplyModifiedPropertiesWithoutUndo();
+log.Append("쿨다운 덮개 ");
 
 // ── 오븐 예열 ──
 var oldEvent = GameObject.Find("OvenPreheat");
