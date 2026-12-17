@@ -32,7 +32,7 @@ MonoBehaviour:
   heartLossGrace: 2
   deliveryScoreMultiplier: 2
   ovenBaking: 1
-  doughChance: 0.3
+  doughChance: 0.15
   doughMaxStreak: 2
   bakeTime: 4
   bakeMinTier: 3
