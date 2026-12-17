@@ -5,11 +5,20 @@ using UnityEngine;
 /// 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
 /// 반죽이면 남은 굽기 시간을 갖고, 구워지면(Bake) 일반 조각이 되며 짧게 부푼다.
 /// 콜라이더는 원(CircleCollider2D)이고, 웨딩케이크(최고 단계 일반 조각)만 스프라이트 실루엣을 따르는
-/// PolygonCollider2D를 쓴다 (#48). 둘 다 로컬 단위 모양이고 실제 크기는 스케일이 정한다.
+/// PolygonCollider2D를 쓴다 (#48). 둘 다 로컬 단위 모양이고 실제 크기는 루트 스케일이 정한다.
+/// 그림(SpriteRenderer)은 자식 Visual에 있어, 머지 순간 그림만 살짝 튀어나왔다 돌아온다 (#27, 물리·판정은 그대로).
 /// </summary>
-[RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(SpriteRenderer))]
+[RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
 public class Piece : MonoBehaviour
 {
+    [Header("머지 반응 (#27)")]
+    [Tooltip("머지로 생긴 조각의 그림이 가장 크게 튀어나올 때의 배율 (1 = 반응 없음). 그림만 커지고 충돌체는 그대로")]
+    [SerializeField, Min(1f)] private float mergePopScale = 1.15f;
+    [Tooltip("튀어나왔다 원래 크기로 돌아오기까지의 시간 (초)")]
+    [SerializeField, Min(0f)] private float mergePopDuration = 0.18f;
+    [Tooltip("가장 크게 튀어나오는 시점 (전체 시간에 대한 비율). 작을수록 빨리 튀어나온다")]
+    [SerializeField, Range(0.05f, 0.95f)] private float mergePopPeak = 0.35f;
+
     public PieceKind Kind { get; private set; }
     /// <summary>일반 조각의 단계. 특수 조각이면 -1.</summary>
     public int Tier { get; private set; }
@@ -34,6 +43,9 @@ public class Piece : MonoBehaviour
     private float inflateToScale;
     private float inflateElapsed;
     private float inflateDuration;
+
+    // 머지 반응: 진행 시간. popElapsed < 0이면 반응 중이 아님.
+    private float popElapsed = -1f;
 
     // 실루엣 콜라이더: 웨딩케이크일 때만 켠다. 처음 필요할 때 붙인다.
     private CircleCollider2D circle;
@@ -71,7 +83,43 @@ public class Piece : MonoBehaviour
     private void Awake()
     {
         Body = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponent<SpriteRenderer>();
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+    }
+
+    /// <summary>그림을 담은 자식 (SpriteRenderer가 있는 Transform).</summary>
+    public Transform Visual => spriteRenderer.transform;
+
+    /// <summary>머지로 막 생긴 조각의 그림이 살짝 튀어나왔다 돌아온다. 충돌체·물리 크기는 바뀌지 않는다.</summary>
+    public void PlayMergePop()
+    {
+        if (mergePopDuration <= 0f || mergePopScale <= 1f) return;
+        popElapsed = 0f;
+        TickPop(0f);
+    }
+
+    // 빠르게 mergePopScale까지 커졌다가(끝에서 느려짐) 천천히 1로 돌아온다.
+    private void TickPop(float deltaTime)
+    {
+        if (popElapsed < 0f) return;
+        popElapsed += deltaTime;
+        float t = Mathf.Clamp01(popElapsed / mergePopDuration);
+        float k;
+        if (t < mergePopPeak)
+        {
+            float u = t / mergePopPeak;
+            k = 1f - (1f - u) * (1f - u);
+        }
+        else
+        {
+            float u = (t - mergePopPeak) / (1f - mergePopPeak);
+            k = 1f - u * u * (3f - 2f * u);
+        }
+        Visual.localScale = Vector3.one * Mathf.Lerp(1f, mergePopScale, k);
+        if (t >= 1f)
+        {
+            popElapsed = -1f;
+            Visual.localScale = Vector3.one;
+        }
     }
 
     public void Setup(GameManager owner, PieceTierConfig config, int tier) =>
@@ -85,6 +133,7 @@ public class Piece : MonoBehaviour
         BakeDuration = 0f;
         BakeRemaining = 0f;
         inflateDuration = 0f;
+        popElapsed = -1f;
         ApplySpec(config, spec);
     }
 
@@ -135,6 +184,7 @@ public class Piece : MonoBehaviour
 
     private void Update()
     {
+        TickPop(Time.deltaTime);
         if (inflateDuration <= 0f) return;
         inflateElapsed += Time.deltaTime;
         float t = Mathf.Clamp01(inflateElapsed / inflateDuration);
@@ -159,6 +209,14 @@ public class Piece : MonoBehaviour
 
         var sr = spriteRenderer;
         config.ApplyLook(sr, spec);
+        // ApplyLook은 렌더러의 Transform에 크기 스케일을 준다. 충돌체가 같이 커지도록 그 스케일을 루트로 옮기고,
+        // 그림 자식은 1로 둔다 (머지 반응 중에만 1보다 커진다).
+        if (sr.transform != transform)
+        {
+            transform.localScale = sr.transform.localScale;
+            sr.transform.localScale = Vector3.one;
+            popElapsed = -1f;
+        }
         baseColor = sr.color;
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
         Circle.radius = sr.sprite.bounds.extents.x;

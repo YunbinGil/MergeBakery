@@ -36,6 +36,12 @@ public class Dropper : MonoBehaviour
     public int NextTier => next.Tier;
     /// <summary>현재·다음 조각이 한 번이라도 채워졌으면 true (Start 이후).</summary>
     public bool IsQueueReady { get; private set; }
+    /// <summary>현재 조각 미리보기가 보이는지 (플레이 중, 쿨다운이 끝났고, 드롭 자리가 비었을 때). 가이드선용.</summary>
+    public bool IsPreviewVisible => currentPreview.enabled;
+    /// <summary>현재 조각이 떨어질 자리 (미리보기 중심, 월드 좌표). 가이드선용.</summary>
+    public Vector2 PreviewPosition => currentPreview.transform.position;
+    /// <summary>현재 조각의 반지름 (월드 단위). 가이드선용.</summary>
+    public float CurrentRadius => game.Config.RadiusOf(current);
 
     /// <summary>다음 조각이 바뀌었을 때 (드롭, 재시작, 처음 채울 때). 인자는 새 다음 조각.</summary>
     public event Action<DropSpec> NextChanged;

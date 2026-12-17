@@ -83,6 +83,9 @@
 | 겹쳐 뜨는 패널이 나타나는 시간 | `HUD/GameOverPanel`, `HUD/PausePanel`의 `FadeInPanel` |
 | 하트 크기·간격·색, 감소 피드백 시간·번쩍임 색 | 씬 `HUD` 캔버스의 `HeartsView`. 하트 칸 위치는 `HUD/Hearts`, 폐점 문구는 `Game` 오브젝트의 `Hud` (`closedMessage`) |
 | 특수 조각 이름·스프라이트·색, 휘핑크림 크기 단계 | `Assets/Settings/PieceTierConfig.asset`의 `특수 조각` 항목 |
+| 머지 반응(그림이 튀어나오는 배율·시간·정점 시점) | `Assets/Prefabs/Piece.prefab`의 `Piece` (`머지 반응` 항목) |
+| 카메라 흔들림(시작 단계, 세기·시간 최소·최대, 빈도) | 씬 `Main Camera`의 `CameraShake` |
+| 드롭 가이드선 색·굵기·점 길이·간격·정렬 순서 | 씬 `Previews/DropGuide`의 `DropGuide` |
 
 단계 값은 코드와 이 문서에 복사해 두지 않는다. 인스펙터에서 `PieceTierConfig.asset`을 열어 확인·수정한다.
 배열 0번이 가장 작은 단계, 마지막이 최고 단계다.
