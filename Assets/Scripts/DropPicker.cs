@@ -17,6 +17,8 @@ public class DropPicker
     private int picksSinceWhipCream;
     // 지금까지 연속으로 뽑은 반죽 수.
     private int doughStreak;
+    // 직전 반죽 뒤 뽑은 조각 수 (이번 뽑기 포함). 처음에는 반죽이 바로 나올 수 있게 충분히 크게 둔다.
+    private int picksSinceDough;
 
     /// <summary>반죽이 나올 확률에 곱하는 배율. 오븐이 고장 난 동안 Dropper가 낮춘다 (#90). 기본 1.</summary>
     public float DoughChanceScale { get; set; } = 1f;
@@ -33,10 +35,12 @@ public class DropPicker
     {
         picksSinceWhipCream = int.MaxValue;
         doughStreak = 0;
+        picksSinceDough = int.MaxValue;
     }
 
     public DropSpec Pick()
     {
+        if (picksSinceDough < int.MaxValue) picksSinceDough++;
         if (rules != null)
         {
             if (rules.WhipCream && picksSinceWhipCream >= rules.WhipCreamMinGap
@@ -48,14 +52,36 @@ public class DropPicker
             }
             if (picksSinceWhipCream < int.MaxValue) picksSinceWhipCream++;
 
-            if (rules.OvenBaking && doughStreak < rules.DoughMaxStreak && Random.value < rules.DoughChance * DoughChanceScale)
+            if (rules.OvenBaking && doughStreak < rules.DoughMaxStreak && picksSinceDough > rules.DoughMinGap && Random.value < rules.DoughChance * DoughChanceScale)
             {
                 doughStreak++;
+                picksSinceDough = 0;
                 return DropSpec.Dough;
             }
             doughStreak = 0;
         }
 
-        return DropSpec.Normal(Random.Range(0, config.DroppableTierCount));
+        return DropSpec.Normal(PickTier());
+    }
+
+    // 규칙 세트에 단계 가중치가 있으면 낮은 단계가 더 자주 나오게 뽑고, 없으면 드롭 가능한 단계 중 균등하게 뽑는다.
+    private int PickTier()
+    {
+        int count = config.DroppableTierCount;
+        var weights = rules != null ? rules.DropTierWeights : null;
+        if (weights == null || weights.Count == 0) return Random.Range(0, count);
+
+        int n = Mathf.Min(count, weights.Count);
+        int total = 0;
+        for (int i = 0; i < n; i++) total += Mathf.Max(0, weights[i]);
+        if (total <= 0) return Random.Range(0, count);
+
+        int roll = Random.Range(0, total);
+        for (int i = 0; i < n; i++)
+        {
+            roll -= Mathf.Max(0, weights[i]);
+            if (roll < 0) return i;
+        }
+        return 0;
     }
 }
