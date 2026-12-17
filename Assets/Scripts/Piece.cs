@@ -4,8 +4,9 @@ using UnityEngine;
 /// <summary>
 /// 조각 하나. 다른 조각과 닿으면 GameManager에 머지를 요청한다 (머지 여부는 MergeRule이 판정).
 /// 반죽이면 남은 굽기 시간을 갖고, 구워지면(Bake) 일반 조각이 되며 짧게 부푼다.
-/// 콜라이더는 원(CircleCollider2D)이고, 웨딩케이크(최고 단계 일반 조각)만 스프라이트 실루엣을 따르는
-/// PolygonCollider2D를 쓴다 (#48). 둘 다 로컬 단위 모양이고 실제 크기는 루트 스케일이 정한다.
+/// 콜라이더는 기본이 원(CircleCollider2D)이고, PieceTierConfig에서 shapeCollider를 켠 조각(머핀·파이·케이크·
+/// 웨딩케이크·반죽)은 스프라이트 실루엣을 따르는 PolygonCollider2D를 쓴다 (#48, #77). 단계가 바뀔 때(머지·굽기·
+/// 휘핑크림 변신) 새 모양으로 바뀐다. 둘 다 로컬 단위 모양이고 실제 크기는 루트 스케일이 정한다.
 /// 그림(SpriteRenderer)은 자식 Visual에 있어, 머지 순간 그림만 살짝 튀어나왔다 돌아온다 (#27, 물리·판정은 그대로).
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
@@ -58,13 +59,13 @@ public class Piece : MonoBehaviour
     // 머지 반응: 진행 시간. popElapsed < 0이면 반응 중이 아님.
     private float popElapsed = -1f;
 
-    // 실루엣 콜라이더: 웨딩케이크일 때만 켠다. 처음 필요할 때 붙인다.
+    // 실루엣 콜라이더: shapeCollider를 켠 조각일 때만 켠다. 처음 필요할 때 붙인다.
     private CircleCollider2D circle;
     private PolygonCollider2D shape;
     // 실루엣 콜라이더의 모든 꼭짓점 (로컬 단위). 위쪽 끝(TopY) 계산용.
     private Vector2[] shapeVertices;
 
-    /// <summary>스프라이트 실루엣 콜라이더를 쓰는 중인지 (웨딩케이크).</summary>
+    /// <summary>스프라이트 실루엣 콜라이더를 쓰는 중인지 (PieceTierConfig shapeCollider).</summary>
     public bool UsesShapeCollider => Shape != null && Shape.enabled;
 
     /// <summary>
@@ -237,8 +238,7 @@ public class Piece : MonoBehaviour
         SetSellGlow(SellGlow.Off);
         // 콜라이더는 로컬 단위에서 스프라이트 지름에 맞추고, 실제 크기는 스케일이 정한다.
         Circle.radius = sr.sprite.bounds.extents.x;
-        bool weddingCake = spec.Kind == PieceKind.Normal && spec.Tier == config.MaxTier;
-        ApplyCollider(weddingCake ? ShapeOf(sr.sprite) : null);
+        ApplyCollider(config.UsesShapeCollider(spec) ? CachedShapeOf(sr.sprite) : null);
         Body.mass = Radius * Radius * 4f;
     }
 
@@ -264,6 +264,20 @@ public class Piece : MonoBehaviour
         Circle.enabled = false;
     }
 
+    // 스프라이트별 단순화한 모양. 머지·굽기마다 다시 계산하지 않도록 둔다.
+    // 플레이 시작마다 비워, 에디터에서 Physics Shape를 다시 만든 뒤에도 (도메인 리로드를 꺼 두어도) 새 모양을 쓴다.
+    private static readonly Dictionary<Sprite, Vector2[][]> shapeCache = new Dictionary<Sprite, Vector2[][]>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearShapeCache() => shapeCache.Clear();
+
+    private static Vector2[][] CachedShapeOf(Sprite sprite)
+    {
+        if (sprite == null) return null;
+        if (!shapeCache.TryGetValue(sprite, out var paths)) shapeCache[sprite] = paths = ShapeOf(sprite);
+        return paths;
+    }
+
     private static Vector2[] CollectVertices(PolygonCollider2D collider)
     {
         var all = new List<Vector2>();
@@ -272,10 +286,10 @@ public class Piece : MonoBehaviour
     }
 
     /// <summary>
-    /// 스프라이트 Physics Shape를 꼭짓점을 줄여 돌려준다 (로컬 단위). 웨딩케이크는 스프라이트에 직접 그린 윤곽이
-    /// 들어 있고(AgentScripts/SetupWeddingCakePhysicsShape.cs), 자동 생성 모양이어도 저해상도 픽셀의 계단 꼭짓점이
+    /// 스프라이트 Physics Shape를 꼭짓점을 줄여 돌려준다 (로컬 단위). 웨딩케이크는 직접 그린 층 윤곽
+    /// (AgentScripts/SetupWeddingCakePhysicsShape.cs), 머핀·파이·케이크·반죽은 알파의 볼록 껍질
+    /// (AgentScripts/SetupShapeColliders77.cs)이 들어 있다. 자동 생성 모양이어도 저해상도 픽셀의 계단 꼭짓점이
     /// 늘지 않게 1픽셀 오차 안에서 Douglas–Peucker로 단순화한다. 모양이 없으면 null (원 콜라이더를 쓴다).
-    /// 웨딩케이크가 생길 때만 부르므로 저장해 두지 않는다 (에디터에서 스프라이트를 다시 가져와도 바로 반영).
     /// </summary>
     public static Vector2[][] ShapeOf(Sprite sprite)
     {
