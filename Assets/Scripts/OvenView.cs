@@ -93,8 +93,24 @@ public class OvenView : MonoBehaviour
     [Tooltip("조각을 끌고 오븐 위에 있을 때 오븐 그림의 밝기 배율")]
     [SerializeField, Min(1f)] private float hoverBrightness = 1.15f;
 
+    [Header("드롭 안내 발광 (#103)")]
+    [Tooltip("조각을 집고 있는 동안 오븐 둘레에 깜빡이는 외곽선 (Body 자식, 흰색 그림, 평소 꺼 둠). 비어 있으면 발광 없음")]
+    [SerializeField] private SpriteRenderer dropGlow;
+    [Tooltip("색·깜빡임 값을 조각 발광과 같게 읽어 오는 설정 (OvenGlowColor, GlowPeriod, GlowMin/MaxAlpha)")]
+    [SerializeField] private PieceTierConfig glowConfig;
+
+    [Header("문 열림 (#103)")]
+    [Tooltip("조각을 끌고 오븐 위에 올리면 문이 열리는 그림, 닫힘 다음부터 활짝 열림까지 차례로 (보통 2장). 비어 있으면 문이 안 열린다")]
+    [SerializeField] private Sprite[] doorOpenFrames;
+    [Tooltip("문 그림 한 단계를 넘기는 데 걸리는 시간 (초)")]
+    [SerializeField, Min(0.01f)] private float doorStepSeconds = 0.06f;
+
     private OvenState state = OvenState.Normal;
     private bool hovered;
+    private bool dropGlowOn;
+    private Sprite closedSprite;
+    private int doorLevel;          // 0 = 닫힘, n = doorOpenFrames[n-1]
+    private float doorTimer;
     private bool bubbleForced;
     private float labelDefaultSize = -1f;
 
@@ -325,8 +341,53 @@ public class OvenView : MonoBehaviour
         ApplyTint();
     }
 
+    /// <summary>
+    /// 조각을 집고 있는 동안 오븐 둘레를 빨갛게 깜빡여 "여기에 놓는다"고 알린다 (#103).
+    /// 색과 깜빡임은 조각의 오븐 발광과 같다. 판이 다시 시작되면 저절로 꺼진다.
+    /// </summary>
+    public void SetDropGlow(bool on)
+    {
+        dropGlowOn = on && dropGlow != null && glowConfig != null;
+        if (dropGlow == null) return;
+        dropGlow.enabled = dropGlowOn;
+        TickDropGlow();
+    }
+
+    // 집는 동안은 Time.timeScale = 0이라 실제 시간으로 깜빡이고 문도 실제 시간으로 열린다. 값은 매번 설정에서 읽는다.
+    private void Update()
+    {
+        TickDropGlow();
+        TickDoor();
+    }
+
+    // 놓을 수 있는 조각을 끌고 오븐 위에 있을 때만(예열 가능·고장 수리) 문이 열리고, 벗어나면 닫힌다.
+    private void TickDoor()
+    {
+        if (body == null || doorOpenFrames == null || doorOpenFrames.Length == 0) return;
+        if (closedSprite == null) closedSprite = body.sprite;
+        int target = hovered && dropGlowOn ? doorOpenFrames.Length : 0;
+        if (doorLevel == target) { doorTimer = 0f; return; }
+        doorTimer += Time.unscaledDeltaTime;
+        if (doorTimer < doorStepSeconds) return;
+        doorTimer = 0f;
+        doorLevel += target > doorLevel ? 1 : -1;
+        body.sprite = doorLevel == 0 ? closedSprite : doorOpenFrames[doorLevel - 1];
+    }
+
+    private void TickDropGlow()
+    {
+        if (!dropGlowOn) return;
+        float wave = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / glowConfig.GlowPeriod);
+        var c = glowConfig.OvenGlowColor;
+        c.a = Mathf.Lerp(glowConfig.GlowMinAlpha, glowConfig.GlowMaxAlpha, wave);
+        dropGlow.color = c;
+    }
+
     private void OnRestarted()
     {
+        SetDropGlow(false);
+        doorLevel = 0;
+        if (body != null && closedSprite != null) body.sprite = closedSprite;
         hovered = false;
         state = OvenState.Normal;
         ResetBubbleContent();
