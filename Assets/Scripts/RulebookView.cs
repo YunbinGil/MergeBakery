@@ -30,6 +30,15 @@ public class RulebookView : MonoBehaviour
         public Image picture;
     }
 
+    [Serializable]
+    private struct TabSlot
+    {
+        public Button button;
+        [Tooltip("탭 그림. 앵커·피벗은 창 오른쪽 위 기준, 안 눌렸을 때 위치는 처음 한 번 기억한다")]
+        public RectTransform rect;
+        public TMP_Text label;
+    }
+
     [SerializeField] private GameManager game;
     [SerializeField] private ScreenFlow flow;
     [SerializeField] private RulebookContent content;
@@ -57,6 +66,10 @@ public class RulebookView : MonoBehaviour
     [Tooltip("동그라미·화살표를 그리는 겹침 층")]
     [SerializeField] private PixelMarks marks;
     [SerializeField] private ItemSlot[] slots = new ItemSlot[0];
+    [Tooltip("오른쪽 인덱스 탭 (#94). RulebookContent의 탭과 같은 순서")]
+    [SerializeField] private TabSlot[] tabSlots = new TabSlot[0];
+    [Tooltip("지금 장의 탭이 바깥으로 더 나오는 거리 (캔버스 단위, 도트 4의 배수)")]
+    [SerializeField] private float activeTabOffset = 16f;
 
     [Header("배치 (캔버스 단위, UI 도트 4의 배수)")]
     [Tooltip("캡처 그림 크기 배율. 1080p 캡처는 도트 하나가 4px이라 0.5면 도트 하나 = 2단위")]
@@ -83,6 +96,8 @@ public class RulebookView : MonoBehaviour
     private int page;
     // 플레이 중에 열면서 일시정지했는지. 그렇다면 닫을 때 이어서 플레이한다.
     private bool pausedByRulebook;
+    private float[] tabRestX;
+    private readonly List<UnityEngine.Events.UnityAction> tabActions = new List<UnityEngine.Events.UnityAction>();
     private readonly List<Rect> textMarks = new List<Rect>();
     private readonly List<Rect> pictureMarks = new List<Rect>();
 
@@ -100,6 +115,15 @@ public class RulebookView : MonoBehaviour
         closeButton.onClick.AddListener(Close);
         prevButton.onClick.AddListener(Prev);
         nextButton.onClick.AddListener(Next);
+        tabRestX = new float[tabSlots.Length];
+        for (int i = 0; i < tabSlots.Length; i++)
+        {
+            int tab = i;
+            tabRestX[i] = tabSlots[i].rect.anchoredPosition.x;
+            UnityEngine.Events.UnityAction action = () => GoToTab(tab);
+            tabActions.Add(action);
+            tabSlots[i].button.onClick.AddListener(action);
+        }
         if (window.activeSelf) window.SetActive(false);
     }
 
@@ -110,6 +134,7 @@ public class RulebookView : MonoBehaviour
         closeButton.onClick.RemoveListener(Close);
         prevButton.onClick.RemoveListener(Prev);
         nextButton.onClick.RemoveListener(Next);
+        for (int i = 0; i < tabActions.Count; i++) tabSlots[i].button.onClick.RemoveListener(tabActions[i]);
     }
 
     private void OnEnable()
@@ -194,6 +219,13 @@ public class RulebookView : MonoBehaviour
         OpenChanged?.Invoke(true);
     }
 
+    /// <summary>오른쪽 인덱스 탭을 눌러 그 탭의 첫 장으로 간다.</summary>
+    public void GoToTab(int tab)
+    {
+        if (content == null || tab < 0 || tab >= content.TabCount) return;
+        ShowPage(content.GetTab(tab).firstPage);
+    }
+
     public void Prev()
     {
         if (page > 0) ShowPage(page - 1);
@@ -212,7 +244,25 @@ public class RulebookView : MonoBehaviour
         pageText.text = $"{page + 1} / {PageCount}";
         SetArrow(prevButton, prevIcon, page > 0);
         SetArrow(nextButton, nextIcon, page < PageCount - 1);
+        UpdateTabs();
         Layout(data);
+    }
+
+    // 탭 이름을 쓰고, 지금 장이 속한 탭만 바깥으로 내민다. 탭이 모자라거나 남으면 남는 쪽은 숨긴다.
+    private void UpdateTabs()
+    {
+        int active = content.TabOfPage(page);
+        for (int i = 0; i < tabSlots.Length; i++)
+        {
+            bool exists = i < content.TabCount;
+            var slot = tabSlots[i];
+            if (slot.rect.gameObject.activeSelf != exists) slot.rect.gameObject.SetActive(exists);
+            if (!exists) continue;
+            slot.label.text = content.GetTab(i).label;
+            var pos = slot.rect.anchoredPosition;
+            pos.x = tabRestX[i] + (i == active ? activeTabOffset : 0f);
+            slot.rect.anchoredPosition = pos;
+        }
     }
 
     private void SetArrow(Button button, Image icon, bool on)

@@ -7,6 +7,9 @@
   2. AgentScripts/Shot55_Shop.cs     → shop.png
   3. AgentScripts/Shot55_Selling.cs  → selling.png
   4. AgentScripts/Shot64_CloseShop.cs → close.png (#64)
+  5. (#94) Shot94_Break1~4.cs → brk.png(Break2 뒤)·temp.png(Break3 뒤)·shower.png(Break4 뒤 Break2를 한 번 더 돌려 알림이 사라진 때),
+     Shot94_Mouse.cs → mouse.png, Shot94_Whip1.cs → whip1.png, Shot94_Whip2.cs → whip2.png,
+     Shot94_Preheat1~3.cs → pre1.png·pre2.png·pre3.png (모두 Play Mode, 위에서 아래로 이어서)
   각 스크립트가 판을 차려 두고 에디터를 일시정지하면
   `unity command capture game_view --width 1920 --height 1080 --output-path <캡처 폴더>/<이름>.png`로 찍는다.
 
@@ -37,6 +40,17 @@ CROPS = {
     "rule_selling_card": ("selling", 160, 284, 580, 504),
     "rule_selling_board": ("selling", 648, 600, 1272, 996),
     "rule_shop_close": ("close", 1320, 900, 1760, 1052),
+    # #94 특수 이벤트·스킬 장
+    "rule_break_oven": ("brk", 1340, 368, 1620, 764),
+    "rule_break_cookie": ("brk", 700, 860, 1060, 1000),
+    "rule_break_needle": ("temp", 480, 548, 1440, 808),
+    "rule_break_shower": ("shower", 648, 740, 1272, 1000),
+    "rule_mouse": ("mouse", 1100, 760, 1600, 1000),
+    "rule_whip_gauge": ("whip1", 92, 176, 200, 284),
+    "rule_whip_shower": ("whip2", 648, 96, 1272, 760),
+    "rule_preheat_pieces": ("pre1", 660, 768, 1280, 1000),
+    "rule_preheat_heat": ("pre2", 1340, 368, 1740, 812),
+    "rule_preheat_bake": ("pre3", 1340, 368, 1620, 540),
 }
 
 

@@ -6,9 +6,9 @@
 
 타이틀 ⇄ 모드 선택 → 조각 드롭 → 같은 단계끼리 머지 → 점수 → 게임오버(영업 모드는 폐점) → 같은 모드로 다시 하기(R 키·버튼) 또는 모드 선택으로
 
-- 모드 선택 화면 오른쪽 위 물음표(?) 버튼으로 **룰지**(게임 설명서)를 연다. 1장은 클래식, 2장부터 영업 모드의 목표·조작·규칙을 게임 화면 캡처와 함께 번호 항목으로 설명한다. 창 아래 화살표로 장을 넘기고(첫 장은 이전, 마지막 장은 다음 버튼이 꺼짐) 장 번호(예: 2 / 4)가 보인다. 4장 마지막 항목은 일시정지 메뉴의 매장 문 닫기(영업 종료)다. 오른쪽 위 X·Esc·도움말 키(H)로 어느 장에서든 닫고, 다시 열면 1장부터다. 열려 있는 동안 뒤의 버튼은 눌리지 않는다. 룰지 문구는 이 문서와 [game-design.md](game-design.md)의 규칙에 맞추고, 규칙이 바뀌면 함께 고친다.
+- 모드 선택 화면 오른쪽 위 물음표(?) 버튼으로 **룰지**(게임 설명서)를 연다. 8장이고 게임 화면 캡처와 번호 항목으로 설명한다: 1장 클래식, 2~5장 영업 모드(가게 운영·주문 판매·휘핑크림과 배달·휘핑 소나기), 6~7장 오븐(오븐 고장·오븐 예열), 8장 생쥐 출몰 (#94). 창 오른쪽에 **인덱스 탭** 4개(클래식·영업모드·오븐·쥐)가 붙어 있어 누르면 그 묶음의 첫 장으로 바로 가고, 지금 장이 속한 탭은 바깥으로 더 나와 있다. 창 아래 화살표로 장을 넘기고(첫 장은 이전, 마지막 장은 다음 버튼이 꺼짐) 장 번호(예: 2 / 8)가 보인다. 영업 모드 3장 마지막 항목은 일시정지 메뉴의 매장 문 닫기(영업 종료)다. 오른쪽 위 X·Esc·도움말 키(H)로 어느 장에서든 닫고, 다시 열면 1장부터다. 열려 있는 동안 뒤의 버튼은 눌리지 않는다. 룰지 문구는 이 문서와 [game-design.md](game-design.md)의 규칙에 맞추고, 규칙이 바뀌면 함께 고친다.
 - 모드 선택 화면 왼쪽 위 뒤로 가기(◀) 버튼 또는 Esc로 타이틀 화면으로 돌아간다. 룰지가 열려 있으면 Esc는 룰지만 닫는다 (#72).
-- 플레이 중에도 룰지를 볼 수 있다 (#72): 일시정지 버튼 왼쪽 도움말(?) 버튼 또는 도움말 키(H). 열면 일시정지되고 그 모드의 첫 장(클래식 1장, 영업 2장)부터 보인다. 닫으면(X·Esc·도움말 키) 바로 이어서 플레이한다. 일시정지 중에 도움말 키를 누르면 일시정지 패널 대신 룰지가 보이고, 닫으면 일시정지 패널로 돌아간다. 도움말 버튼은 일시정지 버튼처럼 판이 시작된 뒤 게임오버 전까지 보이고, 판매 중에는 눌리지 않는다 (판매 중 도움말 키도 무시). 도움말 버튼과 모드 선택 물음표 버튼에 마우스를 올리면 커서 근처에 "H키를 눌러 도움말 확인하기" 힌트창이 뜨고, 벗어나거나 누르면 사라진다.
+- 플레이 중에도 룰지를 볼 수 있다 (#72): 일시정지 버튼 왼쪽 도움말(?) 버튼 또는 도움말 키(H). 열면 일시정지되고 그 모드의 첫 장(클래식 1장, 영업 2장)부터 보인다 (장 수와 상관없이 탭이 그 모드 묶음이다). 닫으면(X·Esc·도움말 키) 바로 이어서 플레이한다. 일시정지 중에 도움말 키를 누르면 일시정지 패널 대신 룰지가 보이고, 닫으면 일시정지 패널로 돌아간다. 도움말 버튼은 일시정지 버튼처럼 판이 시작된 뒤 게임오버 전까지 보이고, 판매 중에는 눌리지 않는다 (판매 중 도움말 키도 무시). 도움말 버튼과 모드 선택 물음표 버튼에 마우스를 올리면 커서 근처에 "H키를 눌러 도움말 확인하기" 힌트창이 뜨고, 벗어나거나 누르면 사라진다.
 - 화면이 통째로 바뀔 때(타이틀 ⇄ 모드 선택, 모드 선택 → 플레이, 게임오버 → 다시 하기·모드 선택, 일시정지 메뉴 → 다시 시작·모드 선택·타이틀)는 화면이 어두워졌다 밝아진다. 전환 중에는 클릭·키 입력을 받지 않는다.
 - 판 위에 겹쳐 뜨는 게임오버(폐점) 패널과 일시정지 패널은 서서히 나타난다.
 - 플레이 중 일시정지할 수 있다 (오른쪽 위 버튼 또는 Esc). 일시정지 중에는 물리·굽기·경계선 판정·주문 시간·하트 유예가 모두 멈추고 드롭할 수 없다. "하던 게임 계속하기" 버튼 또는 Esc로 이어 간다.
@@ -81,10 +81,10 @@
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
 | 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·오븐 굽기·가게 평판, 하트 수·유예 시간·배달 점수 배수 포함). 모드 선택 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
 | 모드 선택 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
-| 룰지 장·항목 문구, 캡처 그림, 그림 위 동그라미 자리, 그림 크기 배율 | `Assets/Settings/Rulebook.asset` (`RulebookContent`). 다시 만들기는 `AgentScripts/SetupRulebook55.cs` (문구·동그라미 자리가 이 스크립트에 있다) |
-| 룰지 물음표 버튼·창(차양·제목 리본·X·이전/다음·장 번호), 항목 배치 간격, 동그라미 여백, 화살표 휨 | 씬 `HUD/ModeSelect/RulebookButton`, `HUD/Rulebook`, 배치 값과 영업 모드 첫 장(`shopFirstPage`)은 `HUD` 캔버스의 `RulebookView`. 동그라미·화살표 색·도트 크기는 `Rulebook/Window/Marks`의 `PixelMarks` |
+| 룰지 장·항목 문구, 캡처 그림, 그림 위 동그라미 자리, 그림 크기 배율, 인덱스 탭 이름·첫 장 | `Assets/Settings/Rulebook.asset` (`RulebookContent`). 1~4장은 `AgentScripts/SetupRulebook55.cs`, 5~8장(영업 휘핑 소나기·오븐·쥐)과 탭은 `AgentScripts/SetupRulebookEvents94.cs`가 다시 쓴다 (문구·동그라미 자리가 스크립트에 있다). 장을 끼워 넣으면 탭의 `firstPage`도 같이 고친다 |
+| 룰지 물음표 버튼·창(차양·제목 리본·X·이전/다음·장 번호), 인덱스 탭 위치·내미는 거리(`activeTabOffset`), 항목 배치 간격, 동그라미 여백, 화살표 휨 | 씬 `HUD/ModeSelect/RulebookButton`, `HUD/Rulebook`, 배치 값과 영업 모드 첫 장(`shopFirstPage`)은 `HUD` 캔버스의 `RulebookView`. 탭 다시 만들기는 `AgentScripts/SetupRulebookTabs94.cs`. 동그라미·화살표 색·도트 크기는 `Rulebook/Window/Marks`의 `PixelMarks` |
 | 모드 선택 뒤로 가기 버튼, 플레이 중 도움말 버튼, 마우스를 올리면 뜨는 힌트창 | 씬 `HUD/ModeSelect/BackButton`, `HUD/HelpButton`, `HUD/HoverHint` (문구·커서와의 거리·여백은 각 버튼의 `HoverHint`). 다시 만들기는 `AgentScripts/SetupHelp72.cs` (`SetupRulebook55.cs`를 다시 실행했다면 그 뒤에 실행) |
-| 룰지 캡처 그림 다시 찍기 | Play Mode에서 `AgentScripts/Shot55_Classic.cs`·`Shot55_Shop.cs`·`Shot55_Selling.cs`를 차례로 실행하며 각각 game_view(1920×1080)를 찍고 `python Tools/make_rulebook_captures.py <캡처 폴더>` |
+| 룰지 캡처 그림 다시 찍기 | Play Mode에서 `AgentScripts/Shot55_Classic.cs`·`Shot55_Shop.cs`·`Shot55_Selling.cs`를 차례로 실행하며 각각 game_view(1920×1080)를 찍고 `python Tools/make_rulebook_captures.py <캡처 폴더>`. 5~8장 그림(#94)은 `AgentScripts/Shot94_*.cs`로 같은 방식으로 찍는다 (이름은 `Tools/make_rulebook_captures.py` 머리말) |
 | 타이틀 화면 배경·게임 이름·시작 버튼 | 씬 `HUD/Title` 오브젝트 |
 | 일시정지 버튼·패널 | 씬 `HUD/PauseButton`, `HUD/PausePanel` 오브젝트 (메뉴 버튼 `ResumeButton`·`RestartButton`·`ModeSelectButton`·`TitleButton`, 음량 줄 `SfxRow`·`BgmRow`). 다시 만들기는 `AgentScripts/SetupPauseMenu43.cs` |
 | 게임오버(폐점) 패널의 "다시 하기"·"모드 선택" 버튼 | 씬 `HUD/GameOverPanel` 아래 `PlayAgainButton`, `ModeSelectButton` |

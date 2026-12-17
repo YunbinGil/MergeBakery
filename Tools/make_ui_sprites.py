@@ -582,6 +582,41 @@ def ladder_path():
     save(cap, "ui_ladder_cap")
 
 
+def index_tab(name, fill):
+    """룰지 오른쪽 인덱스 탭 (#94). 44×14 도트: 왼쪽은 종이 위에 얹히는 네모, 오른쪽 끝은 제비꼬리처럼 V로 파인다.
+    윗줄은 밝게, 아랫줄은 어둡게, 외곽선은 #3B3030. 색은 UI 팔레트에서 골랐다 (게이지 금색·주 버튼 민트·위험 빨강·판 벽색)."""
+    w, h, notch = 44, 14, 5
+    img = Image.new("RGBA", (w, h), CLEAR)
+    px = img.load()
+    light = mix(fill, WHITE, 0.35)
+    lip = mix(fill, TEXT, 0.3)
+    for y in range(h):
+        # V 홈 깊이: 가운데 두 줄이 가장 깊다
+        depth = max(0, notch - (abs(y - (h - 1) / 2) - 0.5))
+        depth = int(depth)
+        x_end = w - 1 - depth
+        for x in range(0, x_end + 1):
+            if (x in (0, w - 1)) and y in (0, h - 1):
+                continue  # 둥근 모서리
+            edge = x == 0 or y in (0, h - 1) or x == x_end
+            if edge:
+                px[x, y] = OUTLINE
+            elif y == 1:
+                px[x, y] = light
+            elif y == h - 2:
+                px[x, y] = lip
+            else:
+                px[x, y] = fill
+    save(img, name)
+
+
+def index_tabs():
+    index_tab("ui_tab_classic", GAUGE)
+    index_tab("ui_tab_shop", PRIMARY)
+    index_tab("ui_tab_oven", DANGER)
+    index_tab("ui_tab_mouse", WALL)
+
+
 def main():
     # 패널 (주문 카드·창): 흰 바탕, 아래 그림자 1줄. 12×12 도트, 테두리 L/R/T 3, B 4.
     save(box(12, 12, PANEL, lip=1, lip_color=BOARD, shadow=1), "ui_panel")
@@ -612,6 +647,8 @@ def main():
     icons()
     # 디저트 단계 사다리 (#75)
     ladder_path()
+    # 룰지 인덱스 탭 (#94)
+    index_tabs()
 
 
 if __name__ == "__main__":
