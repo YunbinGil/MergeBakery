@@ -59,6 +59,7 @@ public class GameManager : MonoBehaviour
     private Vector2 dragHomePosition;
     private float dragHomeAngle;
     private int dragHomeIndex;
+    private Piece snatched;
 
     // 다른 컴포넌트(Hud 등)의 OnEnable이 이 오브젝트의 Awake보다 먼저 Score를 읽을 수 있어 처음 쓸 때 만든다.
     private ScoreKeeper Scores
@@ -319,6 +320,7 @@ public class GameManager : MonoBehaviour
     {
         DiscardDelivery();
         DiscardDrag();
+        EndSnatch(false);
         dragFilter = null;
         BakingHalted = false;
         InstantBaking = false;
@@ -713,6 +715,61 @@ public class GameManager : MonoBehaviour
             RemovePiece(pieces[i]);
         }
         return gone;
+    }
+
+    // ---- 생쥐 출몰 (#91) ----
+
+    /// <summary>생쥐가 지금 물고 있는 조각. 없으면 null. 판 조각 목록·물리에서 빠져 있다.</summary>
+    public Piece SnatchedPiece => snatched;
+
+    /// <summary>
+    /// 생쥐가 조각을 문다: 조각은 판 조각 목록·물리·경계선 판정에서 빠지고 생쥐가 옮긴다. 시간은 멈추지 않는다.
+    /// 플레이 중이 아니거나, 이미 물고 있거나, 판 위의 머지 중이 아닌 조각이 아니면 false.
+    /// </summary>
+    public bool BeginSnatch(Piece piece)
+    {
+        if (!IsPlaying || snatched != null || piece == null || piece.IsMerging || !pieces.Contains(piece)) return false;
+
+        pieces.Remove(piece);
+        selected.Remove(piece);
+        piece.Body.linearVelocity = Vector2.zero;
+        piece.Body.angularVelocity = 0f;
+        piece.Body.simulated = false;
+        piece.SetSellGlow(Piece.SellGlow.Off);
+        piece.SetLifted(true);
+        snatched = piece;
+        return true;
+    }
+
+    /// <summary>물고 있는 조각을 월드 좌표로 옮긴다 (생쥐가 끌 때).</summary>
+    public void MoveSnatched(Vector2 world)
+    {
+        if (snatched != null) snatched.transform.position = new Vector3(world.x, world.y, snatched.transform.position.z);
+    }
+
+    /// <summary>
+    /// 생쥐가 조각을 놓는다. restoreAt이 있으면(쫓아냄) 그 자리에서 다시 판 물리를 받고, 없으면(놓침) 점수 없이 사라진다 (하트는 그대로).
+    /// 물고 있지 않으면 false.
+    /// </summary>
+    public bool EndSnatch(bool restore, Vector2 restoreAt = default)
+    {
+        if (snatched == null) return false;
+
+        var piece = snatched;
+        snatched = null;
+        if (!restore)
+        {
+            Destroy(piece.gameObject);
+            return true;
+        }
+
+        piece.SetLifted(false);
+        piece.transform.position = new Vector3(restoreAt.x, restoreAt.y, piece.transform.position.z);
+        piece.Body.position = restoreAt;
+        piece.Body.simulated = true;
+        pieces.Add(piece);
+        RefreshSelectionLookIfSelling();
+        return true;
     }
 
     // 끌던 조각을 버린다 (끌던 중 판이 끝날 때).

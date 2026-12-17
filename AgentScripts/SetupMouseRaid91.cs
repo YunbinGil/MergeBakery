@@ -1,0 +1,106 @@
+// Edit Mode (#91): 생쥐 출몰(위기 이벤트)을 씬에 연결한다. 다시 실행하면 지우고 다시 만든다 (같은 결과). Assets/Scenes/Game.unity를 저장한다.
+// 먼저: python Tools/make_mouse_sprites.py
+// 실행: unity command script eval --project-path . --file AgentScripts/SetupMouseRaid91.cs --result-only
+// - ClassicRuleSet·ShopRuleSet의 mouseRaid 켜기 (간격 45~75초·끌기 3초·달려오기 1초는 RuleSet 기본값)
+// - 생쥐 그림 3장(mouse_run_0, mouse_run_1, mouse_flee) 가져오기 설정 (PPU 22.5, Point, 가운데 피벗)
+// - Mouse (월드 SpriteRenderer, 평소 꺼 둠) + MouseRaid (월드 빈 오브젝트): game·알림·카메라·입력·그림 연결
+// - Dropper.mouseRaid, PieceDrag.mouseRaid 연결 (생쥐를 누른 클릭은 드롭·집기로 쓰지 않음)
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+if (EditorApplication.isPlaying) return "Play Mode에서는 실행하지 않음";
+AssetDatabase.Refresh();
+
+const string scenePath = "Assets/Scenes/Game.unity";
+var scene = EditorSceneManager.GetActiveScene();
+if (scene.path != scenePath) scene = EditorSceneManager.OpenScene(scenePath);
+var log = new System.Text.StringBuilder();
+
+// ── 규칙 세트 ──
+foreach (var name in new[] { "ClassicRuleSet", "ShopRuleSet" })
+{
+    var rules = AssetDatabase.LoadAssetAtPath<RuleSet>($"Assets/Settings/{name}.asset");
+    if (rules == null) return $"{name} 없음";
+    var rso = new SerializedObject(rules);
+    rso.FindProperty("mouseRaid").boolValue = true;
+    rso.ApplyModifiedPropertiesWithoutUndo();
+    EditorUtility.SetDirty(rules);
+}
+log.Append("규칙 켬 ");
+
+// ── 그림 ──
+Sprite ImportSprite(string path)
+{
+    var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+    if (ti == null) return null;
+    ti.textureType = TextureImporterType.Sprite;
+    ti.spriteImportMode = SpriteImportMode.Single;
+    ti.spritePixelsPerUnit = 22.5f;
+    ti.filterMode = FilterMode.Point;
+    ti.textureCompression = TextureImporterCompression.Uncompressed;
+    ti.mipmapEnabled = false;
+    ti.alphaIsTransparency = true;
+    ti.wrapMode = TextureWrapMode.Clamp;
+    var s = new TextureImporterSettings();
+    ti.ReadTextureSettings(s);
+    s.spriteMeshType = SpriteMeshType.FullRect;
+    s.spriteAlignment = (int)SpriteAlignment.Center;
+    ti.SetTextureSettings(s);
+    ti.SaveAndReimport();
+    return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+}
+var run0 = ImportSprite("Assets/Sprites/Events/mouse_run_0.png");
+var run1 = ImportSprite("Assets/Sprites/Events/mouse_run_1.png");
+var flee = ImportSprite("Assets/Sprites/Events/mouse_flee.png");
+if (run0 == null || run1 == null || flee == null) return "Assets/Sprites/Events의 생쥐 그림 없음 (python Tools/make_mouse_sprites.py)";
+log.Append("그림 ");
+
+var game = Object.FindFirstObjectByType<GameManager>(FindObjectsInactive.Include);
+var dropper = Object.FindFirstObjectByType<Dropper>(FindObjectsInactive.Include);
+var drag = Object.FindFirstObjectByType<PieceDragController>(FindObjectsInactive.Include);
+var announcer = Object.FindFirstObjectByType<EventAnnouncer>(FindObjectsInactive.Include);
+var unlit = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
+if (game == null || dropper == null || drag == null || announcer == null || unlit == null) return "GameManager·Dropper·PieceDragController·EventAnnouncer·Sprite-Unlit-Default 없음";
+
+// ── 생쥐 + 이벤트 ──
+var old = GameObject.Find("MouseRaid");
+if (old != null) Object.DestroyImmediate(old);
+
+var root = new GameObject("MouseRaid");
+var mouseGo = new GameObject("Mouse", typeof(SpriteRenderer));
+mouseGo.transform.SetParent(root.transform, false);
+var sr = mouseGo.GetComponent<SpriteRenderer>();
+sr.sprite = run0;
+sr.sharedMaterial = unlit;
+sr.sortingOrder = 7;   // 앞발에 들린 조각(6) 위
+sr.enabled = false;
+
+var ev = root.AddComponent<MouseRaid>();
+var dragSo = new SerializedObject(drag);
+var eso = new SerializedObject(ev);
+eso.FindProperty("game").objectReferenceValue = game;
+eso.FindProperty("announcer").objectReferenceValue = announcer;
+eso.FindProperty("worldCamera").objectReferenceValue = dragSo.FindProperty("worldCamera").objectReferenceValue;
+eso.FindProperty("pointAction").objectReferenceValue = dragSo.FindProperty("pointAction").objectReferenceValue;
+eso.FindProperty("clickAction").objectReferenceValue = dragSo.FindProperty("clickAction").objectReferenceValue;
+eso.FindProperty("mouse").objectReferenceValue = sr;
+var frames = eso.FindProperty("runFrames");
+frames.arraySize = 2;
+frames.GetArrayElementAtIndex(0).objectReferenceValue = run0;
+frames.GetArrayElementAtIndex(1).objectReferenceValue = run1;
+eso.FindProperty("fleeSprite").objectReferenceValue = flee;
+eso.ApplyModifiedPropertiesWithoutUndo();
+
+var dso = new SerializedObject(dropper);
+dso.FindProperty("mouseRaid").objectReferenceValue = ev;
+dso.ApplyModifiedPropertiesWithoutUndo();
+dragSo.FindProperty("mouseRaid").objectReferenceValue = ev;
+dragSo.ApplyModifiedPropertiesWithoutUndo();
+log.Append("이벤트 연결");
+
+EditorUtility.SetDirty(dropper);
+EditorUtility.SetDirty(drag);
+EditorSceneManager.MarkSceneDirty(scene);
+EditorSceneManager.SaveScene(scene);
+AssetDatabase.SaveAssets();
+return log.ToString();

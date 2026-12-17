@@ -32725,6 +32725,71 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &632086024
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 632086026}
+  - component: {fileID: 632086025}
+  m_Layer: 0
+  m_Name: MouseRaid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &632086025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 632086024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61d88583ed7759b41baf16adb6763283, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseRaid
+  game: {fileID: 1644365903}
+  announcer: {fileID: 1809422824}
+  worldCamera: {fileID: 519420031}
+  pointAction: {fileID: -5257320029092888498, guid: fc936997ad0a3ad4db1193c3be66f491, type: 3}
+  clickAction: {fileID: 4361066821264556865, guid: fc936997ad0a3ad4db1193c3be66f491, type: 3}
+  mouse: {fileID: 1024982022}
+  runFrames:
+  - {fileID: 21300000, guid: 0a6fe8257d026134083336b911073a25, type: 3}
+  - {fileID: 21300000, guid: 8f187e39534dd93488412751571bb41a, type: 3}
+  fleeSprite: {fileID: 21300000, guid: d73c054a9d02792469200948a02f5d3e, type: 3}
+  runFps: 8
+  minX: -3.5
+  maxX: 3.5
+  spawnOutside: 1.8
+  holdGap: 1
+  standHeight: 0.85
+  clickMargin: 0.35
+  fleeSpeed: 12
+  fleeSeconds: 0.8
+  startleSeconds: 0.25
+--- !u!4 &632086026
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 632086024}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1024982023}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &633293739
 GameObject:
   m_ObjectHideFlags: 0
@@ -44373,6 +44438,97 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1023085561}
   m_CullTransparentMesh: 1
+--- !u!1 &1024982021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1024982023}
+  - component: {fileID: 1024982022}
+  m_Layer: 0
+  m_Name: Mouse
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!212 &1024982022
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1024982021}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 7
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: 0a6fe8257d026134083336b911073a25, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.9555556, y: 1.6888889}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!4 &1024982023
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1024982021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 632086026}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1026566482
 GameObject:
   m_ObjectHideFlags: 0
@@ -52060,6 +52216,7 @@ MonoBehaviour:
   worldCamera: {fileID: 519420031}
   pointAction: {fileID: -5257320029092888498, guid: fc936997ad0a3ad4db1193c3be66f491, type: 3}
   clickAction: {fileID: 4361066821264556865, guid: fc936997ad0a3ad4db1193c3be66f491, type: 3}
+  mouseRaid: {fileID: 632086025}
   paw: {fileID: 1343807712}
   pawAnchorViewport: {x: 1.12, y: -0.4}
   gripReach: -20
@@ -53339,6 +53496,7 @@ MonoBehaviour:
   nextPreview: {fileID: 55878094}
   pieceDrag: {fileID: 1552740045}
   preheat: {fileID: 86603931}
+  mouseRaid: {fileID: 632086025}
   minX: -3.5
   maxX: 3.5
   dropY: 4.3
@@ -63777,3 +63935,4 @@ SceneRoots:
   - {fileID: 1552740046}
   - {fileID: 1873375924}
   - {fileID: 86603932}
+  - {fileID: 632086026}
