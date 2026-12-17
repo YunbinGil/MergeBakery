@@ -46,7 +46,7 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     await Real(0.4f);
     Check(game.CanGrab(donut) && game.CanGrab(cake), tag + "도넛·홀케이크는 집을 수 있음");
     Check(!game.CanGrab(cookie) && !game.CanGrab(wedding), tag + "쿠키·웨딩케이크는 못 집음");
-    Check(donut.CurrentGlow == Piece.SellGlow.Selectable && cookie.CurrentGlow == Piece.SellGlow.Off, tag + "켤 수 있는 조각만 빛남");
+    Check(donut.CurrentGlow == Piece.SellGlow.Oven && cookie.CurrentGlow == Piece.SellGlow.Off, tag + "켤 수 있는 조각만 빛남");
 
     // ── 켜기: 도넛 (12초) ──
     var dough1 = game.SpawnPiece(DropSpec.Dough, new Vector2(-2f, -3.0f));

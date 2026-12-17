@@ -63,6 +63,8 @@ public class PieceTierConfig : ScriptableObject
     [SerializeField, Range(1, MaxGlowThickness)] private int glowThickness = 4;
     [Tooltip("외곽선 색 (알파는 아래 값으로 덮는다). 크림색 판 위에서 보이게 진한 금색")]
     [SerializeField] private Color glowColor = new Color32(0xFF, 0xB6, 0x27, 0xFF);
+    [Tooltip("오븐에 넣을 수 있는 조각(수리용 쿠키·예열용 디저트)의 외곽선 색. 판매 금색과 구분되게 불꽃 빨강 (#93)")]
+    [SerializeField] private Color ovenGlowColor = new Color32(0xFF, 0x4D, 0x3A, 0xFF);
     [Tooltip("고를 수 있는 조각: 깜빡일 때 가장 흐린 알파")]
     [SerializeField, Range(0f, 1f)] private float glowMinAlpha = 0.6f;
     [Tooltip("고를 수 있는 조각: 깜빡일 때 가장 진한 알파")]
@@ -74,6 +76,7 @@ public class PieceTierConfig : ScriptableObject
 
     public int GlowThickness => glowThickness;
     public Color GlowColor => glowColor;
+    public Color OvenGlowColor => ovenGlowColor;
     public float GlowMinAlpha => glowMinAlpha;
     public float GlowMaxAlpha => glowMaxAlpha;
     public float GlowPeriod => glowPeriod;

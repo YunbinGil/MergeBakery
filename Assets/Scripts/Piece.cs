@@ -21,7 +21,7 @@ public class Piece : MonoBehaviour
     [SerializeField, Range(0.05f, 0.95f)] private float mergePopPeak = 0.35f;
 
     /// <summary>판매 중 외곽선 발광: 꺼짐, 고를 수 있음(깜빡임), 고름(계속 켜짐).</summary>
-    public enum SellGlow { Off, Selectable, Selected }
+    public enum SellGlow { Off, Selectable, Selected, Oven }
 
     [Header("판매 발광 (#75) — 두께·색·깜빡임 값은 PieceTierConfig")]
     [Tooltip("조각 그림 자식의 외곽선 렌더러. 조각 그림보다 뒤(정렬 순서가 작게)에 그리고, 조명에 어두워지지 않게 Unlit 재질을 쓴다")]
@@ -413,12 +413,12 @@ public class Piece : MonoBehaviour
         var outline = config.OutlineOf(spec);
         if (sellGlow.sprite != outline) sellGlow.sprite = outline;
         float alpha = config.GlowSelectedAlpha;
-        if (glow == SellGlow.Selectable)
+        if (glow == SellGlow.Selectable || glow == SellGlow.Oven)
         {
             float wave = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / config.GlowPeriod);
             alpha = Mathf.Lerp(config.GlowMinAlpha, config.GlowMaxAlpha, wave);
         }
-        var c = config.GlowColor;
+        var c = glow == SellGlow.Oven ? config.OvenGlowColor : config.GlowColor;
         c.a = alpha;
         sellGlow.color = c;
     }

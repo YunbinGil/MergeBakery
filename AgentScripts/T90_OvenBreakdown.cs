@@ -49,7 +49,7 @@ foreach (var path in new[] { "Assets/Settings/ClassicRuleSet.asset", "Assets/Set
     Check(cookieOf() == null && !game.CanGrab(d0), tag + "쿠키 없으면 집을 것이 없음 (반죽은 못 집음)");
     var c1 = game.SpawnPiece(game.Rules.RepairTier, new Vector2(1.5f, -4.4f));
     await Real(0.3f);
-    Check(game.CanGrab(c1) && c1.CurrentGlow == Piece.SellGlow.Selectable, tag + "새 쿠키는 바로 집을 수 있고 빛남");
+    Check(game.CanGrab(c1) && c1.CurrentGlow == Piece.SellGlow.Oven, tag + "새 쿠키는 바로 집을 수 있고 빛남");
 
     // ── 온도 맞추기: 실패 ──
     Check(ctrl.Grab(c1, c1.Body.position), tag + "쿠키 집기");

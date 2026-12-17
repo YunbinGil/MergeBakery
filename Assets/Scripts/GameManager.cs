@@ -729,7 +729,7 @@ public class GameManager : MonoBehaviour
         {
             bool glow = CanGrab(piece);
             any |= glow;
-            var want = glow ? Piece.SellGlow.Selectable : Piece.SellGlow.Off;
+            var want = glow ? Piece.SellGlow.Oven : Piece.SellGlow.Off;
             if (piece.CurrentGlow != want) piece.SetSellGlow(want);
         }
         dragGlowShown = any;
