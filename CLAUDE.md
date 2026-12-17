@@ -27,6 +27,7 @@
 
 - `.meta` 파일, 씬·프리팹 파일을 텍스트로 직접 수정
 - `ProjectSettings/`, `Packages/packages-lock.json` 직접 수정
+- 스크린샷 찍어가며 확인 
 
 ## 아트·사운드
 
