@@ -1,7 +1,8 @@
 """본게임 배경 생성기 (#21). docs/art-style-guide.md 의 픽셀아트·색 규칙을 따른다.
 
 실행: python Tools/make_game_backgrounds.py
-  → Assets/Sprites/Backgrounds/bg_countertop.png   (480×270, 파티쉐 작업대 탑뷰. 플레이 배경)
+  → Assets/Sprites/Backgrounds/bg_countertop.png   (672×450, 파티쉐 작업대 탑뷰. 플레이 배경. 가운데 480×270이 16:9 화면)
+  → Assets/Sprites/Backgrounds/bg_countertop_tile_above.png, _below.png (672×90, 배경 위·아래에 이어 붙이는 나무)
   → Assets/Sprites/Backgrounds/tray.png            (180×236, 오븐에 넣기 전 쟁반 탑뷰. 판 크기)
   → Assets/Sprites/Backgrounds/bg_interior.png     (480×270, 베이커리 내부. 모드 선택 배경)
   → Screenshots/bg-*-1920x1080.png                 (4배로 키운 미리보기)
@@ -26,6 +27,12 @@ SHOTS = os.path.join(ROOT, "Screenshots")
 W, H = 480, 270
 TRAY_W, TRAY_H, RIM = 180, 236, 11
 TRAY_X, TRAY_Y = 150, 22  # 배경에서 쟁반 왼쪽 위
+# 실제 플레이 배경은 위 480×270을 가운데 두고 둘레를 넓힌 그림이다 (#26).
+# 3440×1440(21:9) 너비와 5:4 높이에 카메라 흔들림 여유를 더해 덮는다. 높이는 나무판 세 장(90도트)의 배수.
+# 그보다 넓게 보면(세로 화면 등) CameraFit이 나무만 있는 타일(TILE_H 높이)을 둘레에 이어 붙인다.
+WIDE_W, WIDE_H = 672, 450
+TILE_H = 90  # 나무판 세 장 = 색 순서 한 바퀴. 위·아래 타일은 배경 가장자리와 이어지게 같은 나무에서 잘라 낸다
+WIDE_X, WIDE_Y = (WIDE_W - W) // 2, (WIDE_H - H) // 2
 
 # UI 팔레트
 TEXT = rgb("#3B3030")
@@ -150,12 +157,15 @@ def make_tray():
 
 # ── 작업대 소품 ───────────────────────────────────────────────────
 
-def wood_counter(cv, rng):
+def wood_counter(cv, rng, oy=0):
+    """oy: 판 이음새를 맞출 기준 (넓힌 배경에서 가운데 원래 그림의 위쪽 y)."""
+    W, H = cv.w, cv.h
     plank_h = 30
-    for top in range(-8, H, plank_h):
-        k = (top // plank_h) % 3
+    first = (oy - 8) - plank_h * ((oy - 8 + plank_h - 1) // plank_h)
+    for top in range(first, H, plank_h):
+        k = ((top - oy) // plank_h) % 3
         base = WOOD[k]
-        joint = rng.randint(40, 440)
+        joint = rng.randint(40, W - 40)
         phase = rng.random() * 6
         for y in range(max(0, top), min(H, top + plank_h)):
             for x in range(W):
@@ -420,10 +430,27 @@ def pastry_brush(cv, x0, y0, x1, y1):
     fill_shaded(cv, bristle, rgb("#F1D9A6"), light=rgb("#FBEFD2"), shade=rgb("#D7B478"), outline=rgb("#9C7A45"))
 
 
-def make_countertop():
+def make_countertop(wide=False):
+    """wide=False: 480×270 (16:9 화면). wide=True: (배경 672×450, 위 타일, 아래 타일).
+    넓힌 배경의 가운데 480×270은 같은 그림이고 둘레는 판 이음새를 맞춘 나무로 넓힌다.
+    원래 가장자리에서 잘리던 소품은 이어서 그린다 (#26)."""
     rng = random.Random(7)
-    cv = Canvas(W, H, WOOD[0])
-    wood_counter(cv, rng)
+    center = Canvas(W, H, WOOD[0])
+    wood_counter(center, rng)
+    if not wide:
+        cv = center
+    else:
+        margin_rng = random.Random(26)
+        # 위·아래 타일까지 한 장에 그린 뒤 잘라 내서, 배경 가장자리에서 나뭇결이 이어지게 한다.
+        big = Canvas(WIDE_W, WIDE_H + 2 * TILE_H, WOOD[0])
+        oy = TILE_H + WIDE_Y
+        wood_counter(big, margin_rng, oy=oy)
+        dust(big, margin_rng, 40, TILE_H + 30, 30, 6, 80)
+        dust(big, margin_rng, 630, TILE_H + 420, 26, 8, 80)
+        dust(big, margin_rng, 640, TILE_H + 50, 10, 20, 60)
+        dust(big, margin_rng, 50, TILE_H + 400, 12, 18, 60)
+        big.img.alpha_composite(center.img, (WIDE_X, oy))
+        cv = Shifted(big, WIDE_X, oy)
 
     # 쟁반 그림자 (쟁반은 따로 그리는 스프라이트라 그림자만 배경에 둔다)
     tray_box = rect(TRAY_X, TRAY_Y, TRAY_X + TRAY_W - 1, TRAY_Y + TRAY_H - 1, cut=3)
@@ -454,7 +481,32 @@ def make_countertop():
     dust(cv, rng, 340, 140, 6, 50, 140)
     dust(cv, rng, 90, 210, 18, 8, 90)
     dust(cv, rng, 240, 12, 50, 4, 120)
+    if not wide:
+        return cv
+    img = cv.base.img
+    crop = lambda top, h: Canvas.from_image(img.crop((0, top, WIDE_W, top + h)))
+    return crop(TILE_H, WIDE_H), crop(0, TILE_H), crop(TILE_H + WIDE_H, TILE_H)
+
+
+def _canvas_from_image(img):
+    cv = Canvas(img.width, img.height)
+    cv.img = img
+    cv.px = img.load()
     return cv
+
+
+Canvas.from_image = staticmethod(_canvas_from_image)
+
+
+class Shifted:
+    """좌표를 (dx, dy)만큼 옮겨 그리는 캔버스. 소품 함수는 cv.put만 쓴다."""
+    def __init__(self, base, dx, dy):
+        self.base, self.dx, self.dy = base, dx, dy
+        self.w, self.h = W, H
+
+    def put(self, x, y, c):
+        self.base.put(int(x) + self.dx, int(y) + self.dy, c)
+
 
 
 # ── 베이커리 내부 (정면) ───────────────────────────────────────────
@@ -776,7 +828,10 @@ def main():
     tray = make_tray()
     tray.save(os.path.join(OUT, "tray.png"))
     counter = make_countertop()
-    counter.save(os.path.join(OUT, "bg_countertop.png"))
+    wide, tile_above, tile_below = make_countertop(wide=True)
+    wide.save(os.path.join(OUT, "bg_countertop.png"))
+    tile_above.save(os.path.join(OUT, "bg_countertop_tile_above.png"))
+    tile_below.save(os.path.join(OUT, "bg_countertop_tile_below.png"))
     interior = make_interior()
     interior.save(os.path.join(OUT, "bg_interior.png"))
 
