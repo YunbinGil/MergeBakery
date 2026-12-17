@@ -73,7 +73,7 @@
 | NEXT 품목 이름의 미리보기 아래 거리 | 씬 `Game` 오브젝트의 `Hud` (`다음 조각 품목 이름` 항목). 글자 크기·색은 `HUD/NextName` 오브젝트 |
 | 경계선 게이지의 높이 위치·배경색·유예 중 색 | 씬 `Game` 오브젝트의 `Hud` (`경계선 게이지` 항목). 채움 색·두께는 `HUD/DeadLineGauge` 오브젝트 |
 | 마찰·탄성 | `Assets/Settings/PiecePhysics.physicsMaterial2D` |
-| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·가게 평판, 하트 수·유예 시간 포함). 모드 선택 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
+| 모드별 변형 규칙, 특수 조각 확률·연속 방지, 모드 이름 | 모드마다 `RuleSet` 에셋 하나: 클래식 `Assets/Settings/ClassicRuleSet.asset`(오븐 굽기), 영업 `Assets/Settings/ShopRuleSet.asset`(휘핑크림·손님 주문·오븐 굽기·가게 평판, 하트 수·유예 시간·배달 점수 배수 포함). 모드 선택 화면 버튼과의 연결은 씬 `HUD` 캔버스의 `ModeSelectView` (`Modes` 항목) |
 | 모드 선택 화면 배경·제목·버튼 크기와 색 | 씬 `HUD/ModeSelect` 오브젝트 |
 | 룰지 장·항목 문구, 캡처 그림, 그림 위 동그라미 자리, 그림 크기 배율 | `Assets/Settings/Rulebook.asset` (`RulebookContent`). 다시 만들기는 `AgentScripts/SetupRulebook55.cs` (문구·동그라미 자리가 이 스크립트에 있다) |
 | 룰지 물음표 버튼·창(차양·제목 리본·X·이전/다음·장 번호), 항목 배치 간격, 동그라미 여백, 화살표 휨 | 씬 `HUD/ModeSelect/RulebookButton`, `HUD/ModeSelect/Rulebook`, 배치 값은 `HUD` 캔버스의 `RulebookView`. 동그라미·화살표 색·도트 크기는 `Rulebook/Window/Marks`의 `PixelMarks` |
