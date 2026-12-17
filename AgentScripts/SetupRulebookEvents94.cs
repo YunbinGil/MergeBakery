@@ -62,7 +62,7 @@ var pages = new[]
     // 5장: 영업 탭 (휘핑 소나기는 영업 모드 전용이라 영업 장들 뒤에 붙는다)
     new RulebookContent.Page
     {
-        title = "영업 모드 · 휘핑 소나기",
+        title = "영업 모드 · 휘핑 소나기와 반죽",
         items = new[]
         {
             Item("판매 5건마다 휘핑 게이지가 차오른다.",

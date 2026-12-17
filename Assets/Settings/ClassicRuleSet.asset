@@ -38,7 +38,7 @@ MonoBehaviour:
   doughMinGap: 5
   bakeTime: 20
   bakeMinTier: 3
-  bakeTierWeights: 230000001e0000001600000000000000
+  bakeTierWeights: 2d000000210000001600000001000000
   doughMergeTier: 5
   bakeInflateDuration: 0.3
   ovenBreakdown: 1
