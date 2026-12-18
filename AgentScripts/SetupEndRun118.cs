@@ -1,6 +1,6 @@
 // Edit Mode (#118): 일시정지 패널에 클래식 모드용 "기록 저장하고 끝내기" 버튼(EndRunButton)을 만들고 PauseView에 연결한 뒤 씬을 저장한다.
 // 영업 모드의 매장 문 닫기 버튼과 같은 자리(창 오른쪽 바깥, 아래 끝 맞춤)에 둔다. 두 버튼은 모드가 달라 동시에 보이지 않는다.
-// 글자는 PauseView가 상태에 맞춰 바꾼다 (신기록이면 "기록 저장하고 끝내기", 아니면 "저장 없이 끝내기"). 너비는 더 긴 쪽에 맞춘다.
+// 지금 점수가 최고 점수보다 높을 때만 PauseView가 보여 준다 (저장 없이 나가는 건 다른 메뉴 버튼이 이미 한다).
 // 다시 실행하면 이 스크립트가 만든 것을 지우고 새로 만든다.
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -80,19 +80,14 @@ Vector2 ButtonSize(params RectTransform[] bs)
 
 // ── 끝내기 버튼 (CloseShopButton 자리, 보조 버튼 + 기본 글자색)
 var endRun = Clone(titleBtn, panel, "EndRunButton", "기록 저장하고 끝내기", TEXT);
-var longLabel = Label(endRun);
-var sizeLong = Pref(longLabel);
-longLabel.text = "저장 없이 끝내기";
-var sizeShort = Pref(longLabel);
-longLabel.text = "기록 저장하고 끝내기";
-float w = Up4(Mathf.Max(sizeLong.x, sizeShort.x) + 64f * 2f), h = Up4(sizeLong.y + 16f * 2f + 16f);
+float w, h;
+{ var sz = Pref(Label(endRun)); w = Up4(sz.x + 64f * 2f); h = Up4(sz.y + 16f * 2f + 16f); }
 float windowRight = window.anchoredPosition.x + window.sizeDelta.x * (1f - window.pivot.x);
 float windowBottom = window.anchoredPosition.y - window.sizeDelta.y * window.pivot.y;
 Place(endRun, C, Vector2.zero, new Vector2(windowRight + 32f, windowBottom), new Vector2(w, h));
 
 var so = new SerializedObject(pauseView);
 so.FindProperty("endRunButton").objectReferenceValue = endRun.GetComponent<Button>();
-so.FindProperty("endRunLabel").objectReferenceValue = Label(endRun);
 so.ApplyModifiedPropertiesWithoutUndo();
 
 var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();

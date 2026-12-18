@@ -30,10 +30,8 @@ public class Hud : MonoBehaviour
     [SerializeField, TextArea] private string closedMessage = "영업 종료";
     [Tooltip("영업 모드에서 플레이어가 매장 문 닫기로 직접 마감했을 때의 문구")]
     [SerializeField, TextArea] private string selfClosedMessage = "오늘 영업 끝!";
-    [Tooltip("클래식 모드에서 플레이어가 기록 저장하고 끝내기로 마쳤고 신기록일 때의 문구")]
+    [Tooltip("클래식 모드에서 플레이어가 기록 저장하고 끝내기로 마쳤을 때의 문구")]
     [SerializeField, TextArea] private string endedRecordMessage = "기록 저장!";
-    [Tooltip("클래식 모드에서 플레이어가 끝내기로 마쳤지만 신기록이 아닐 때의 문구")]
-    [SerializeField, TextArea] private string endedMessage = "여기까지!";
     [SerializeField] private float nextLabelOffset = 1.1f;
 
     [Header("게임오버 버튼")]
@@ -74,6 +72,26 @@ public class Hud : MonoBehaviour
     [SerializeField] private Color gaugeBackgroundColor = new Color(0f, 0f, 0f, 0.45f);
     [SerializeField] private Color gaugeGraceColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
 
+    [Header("점수 차감 글자 (생쥐에게 조각을 뺏겼을 때)")]
+    [Tooltip("점수 패널 아래에서 \"혈당 -N\"이 아래로 떨어지며 사라진다. {0}=잃은 점수, {1}=점수 이름")]
+    [SerializeField] private string penaltyFormat = "{1} -{0}";
+    [SerializeField, Min(0.1f)] private float penaltyPopupDuration = 1.1f;
+    [Tooltip("글자가 아래로 떨어지는 거리 (캔버스 단위)")]
+    [SerializeField] private float penaltyPopupFall = 70f;
+    [Tooltip("점수 패널 아래쪽 가장자리와 글자 사이 간격")]
+    [SerializeField] private float penaltyPopupGap = 16f;
+    [SerializeField, Min(0.5f)] private float penaltyPopupScale = 1.2f;
+    [SerializeField] private Color penaltyPopupColor = new Color32(0xC8, 0x55, 0x3D, 0xFF);
+
+    private class PenaltyPopup
+    {
+        public RectTransform rect;
+        public TMP_Text text;
+        public Vector2 from;
+        public float time;
+    }
+
+    private readonly System.Collections.Generic.List<PenaltyPopup> penaltyPopups = new System.Collections.Generic.List<PenaltyPopup>();
     private Canvas canvas;
     private Renderer deadLineRenderer;
     private string gameOverMessage;
@@ -101,6 +119,7 @@ public class Hud : MonoBehaviour
     {
         game.ScoreChanged += OnScoreChanged;
         game.StateChanged += OnStateChanged;
+        game.StolenPenalty += OnStolenPenalty;
         dropper.NextChanged += OnNextChanged;
         OnScoreChanged(game.Score);
         OnStateChanged(game.State);
@@ -113,7 +132,9 @@ public class Hud : MonoBehaviour
     {
         game.ScoreChanged -= OnScoreChanged;
         game.StateChanged -= OnStateChanged;
+        game.StolenPenalty -= OnStolenPenalty;
         dropper.NextChanged -= OnNextChanged;
+        ClearPenaltyPopups();
     }
 
     private void LateUpdate()
@@ -125,6 +146,71 @@ public class Hud : MonoBehaviour
             worldCamera.WorldToScreenPoint(nextPreview.position + Vector3.down * nextNameOffset);
 
         UpdateDeadLineGauge();
+        UpdatePenaltyPopups();
+    }
+
+    // 생쥐에게 조각을 뺏겨 점수가 깎임: 점수 패널 아래에 "혈당 -N"을 띄워 아래로 떨어뜨리며 지운다 (주문 보상 글자의 반대 방향).
+    private void OnStolenPenalty(int lost)
+    {
+        var anchor = scorePanel != null ? scorePanel : scoreText.rectTransform;
+        var parent = (RectTransform)anchor.parent;
+        var go = new GameObject("차감 글자 (생쥐)", typeof(RectTransform), typeof(CanvasGroup));
+        go.layer = gameObject.layer;
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.SetAsLastSibling();
+        var group = go.GetComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        var text = Instantiate(scoreText, rect);
+        text.name = "Text";
+        text.raycastTarget = false;
+        text.text = string.Format(penaltyFormat, lost, game.ScoreName);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontSize = scoreText.fontSize * penaltyPopupScale;
+        text.fontStyle |= FontStyles.Bold;
+        text.color = penaltyPopupColor;
+        var tr = text.rectTransform;
+        tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(0.5f, 0.5f);
+        tr.anchoredPosition = Vector2.zero;
+        Vector2 size = text.GetPreferredValues(text.text);
+        tr.sizeDelta = size;
+
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        Vector2 center = parent.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
+        float below = anchor.rect.height * 0.5f * anchor.lossyScale.y / parent.lossyScale.y + penaltyPopupGap + size.y * 0.5f;
+        var from = center + Vector2.down * below;
+        rect.localPosition = from;
+        penaltyPopups.Add(new PenaltyPopup { rect = rect, text = text, from = from });
+    }
+
+    private void UpdatePenaltyPopups()
+    {
+        for (int i = penaltyPopups.Count - 1; i >= 0; i--)
+        {
+            var p = penaltyPopups[i];
+            p.time += Time.deltaTime;
+            float k = Mathf.Clamp01(p.time / penaltyPopupDuration);
+            float pop = Mathf.Clamp01(p.time / 0.15f);
+            float sc = Mathf.Lerp(1.3f, 1f, pop);
+            p.rect.localScale = new Vector3(sc, sc, 1f);
+            p.rect.localPosition = p.from + Vector2.down * penaltyPopupFall * (1f - (1f - k) * (1f - k));
+            var c = p.text.color; c.a = Mathf.Clamp01((1f - k) / 0.4f); p.text.color = c;
+            if (k >= 1f)
+            {
+                Destroy(p.rect.gameObject);
+                penaltyPopups.RemoveAt(i);
+            }
+        }
+    }
+
+    private void ClearPenaltyPopups()
+    {
+        foreach (var p in penaltyPopups) if (p.rect != null) Destroy(p.rect.gameObject);
+        penaltyPopups.Clear();
     }
 
     // 없음: 숨김. 유예 중인 조각만 선 위: 빈 회색 게이지(진행하지 않음). 시간 쌓는 중: 진행도만큼 채움.
@@ -200,7 +286,7 @@ public class Hud : MonoBehaviour
         if (!game.ReputationEnabled)
         {
             if (!game.ClosedByPlayer) return gameOverMessage;
-            return game.IsNewRecord ? endedRecordMessage : endedMessage;
+            return endedRecordMessage;
         }
         return game.ClosedByPlayer ? selfClosedMessage : closedMessage;
     }

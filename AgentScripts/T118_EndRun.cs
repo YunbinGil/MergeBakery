@@ -1,5 +1,5 @@
 // Play Mode (#118): 클래식 모드 "기록 저장하고 끝내기". 버튼은 onClick으로 누른다.
-// 신기록이면 저장되고 게임오버(신기록), 최고 점수 이하면 저장 없이 게임오버. 영업 모드에서는 안 보임.
+// 신기록일 때만 버튼이 보이고 누르면 저장 + 게임오버(신기록). 최고 점수 이하면 버튼 숨김. 영업 모드에서는 안 보임.
 // 테스트가 끝나면 최고 점수를 원래 값으로 되돌린다.
 using System.Reflection;
 using UnityEditor;
@@ -18,8 +18,7 @@ var flow = Object.FindFirstObjectByType<ScreenFlow>();
 var view = Object.FindFirstObjectByType<PauseView>();
 T Field<T>(string name) where T : class => typeof(PauseView).GetField(name, F).GetValue(view) as T;
 var endRun = Field<Button>("endRunButton");
-var label = Field<TMP_Text>("endRunLabel");
-Check(endRun && label, "PauseView 연결");
+Check(endRun, "PauseView 연결");
 var classic = AssetDatabase.LoadAssetAtPath<RuleSet>("Assets/Settings/ClassicRuleSet.asset");
 var shop = AssetDatabase.LoadAssetAtPath<RuleSet>("Assets/Settings/ShopRuleSet.asset");
 var scores = (ScoreKeeper)typeof(GameManager).GetProperty("Scores", F).GetValue(game);
@@ -27,6 +26,7 @@ int bestBefore = BestScores.Get(classic);
 
 async System.Threading.Tasks.Task Start(RuleSet rules, int score)
 {
+    if (game.IsPlaying) flow.Pause();
     if (game.State == GameManager.GameState.Title) { flow.ToModeSelect(); await Wait.Until(() => !flow.IsTransitioning, 10000); }
     else if (game.State != GameManager.GameState.Ready) { flow.ToModeSelect(); await Wait.Until(() => !flow.IsTransitioning, 10000); }
     flow.StartMode(rules);
@@ -42,7 +42,6 @@ try
     // 1. 신기록
     await Start(classic, 200);
     Check(endRun.gameObject.activeInHierarchy, "클래식 일시정지 → 끝내기 버튼 보임");
-    Check(label.text == "기록 저장하고 끝내기", "신기록이면 저장 문구: " + label.text);
     endRun.onClick.Invoke();
     await Real(0.1f);
     Check(game.State == GameManager.GameState.GameOver && game.IsNewRecord, "끝내기 → 게임오버 + 신기록");
@@ -53,11 +52,9 @@ try
     int best = BestScores.Get(classic);
     await Start(classic, 0);
     Check(game.Score < best, "새 판 점수 < 최고 점수");
-    Check(label.text == "저장 없이 끝내기", "신기록 아니면 저장 없음 문구: " + label.text);
-    endRun.onClick.Invoke();
-    await Real(0.1f);
-    Check(game.State == GameManager.GameState.GameOver && !game.IsNewRecord, "끝내기 → 게임오버, 신기록 아님");
-    Check(BestScores.Get(classic) == best, "최고 점수 그대로");
+    Check(!endRun.gameObject.activeSelf, "신기록이 아니면 끝내기 버튼 숨김");
+    Check(game.State == GameManager.GameState.Paused && BestScores.Get(classic) == best, "최고 점수 그대로");
+    flow.Resume();
 
     // 3. 영업 모드에서는 버튼 숨김
     await Start(shop, 0);

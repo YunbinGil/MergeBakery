@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 /// <summary>
 /// 일시정지 버튼(HUD 오른쪽 위)과 일시정지 패널. Esc로도 일시정지·재개한다 (ScreenFlow).
@@ -11,7 +10,7 @@ using TMPro;
 /// 버튼은 판이 시작된 뒤 게임오버 전까지 보이고, 플레이 중일 때만 누를 수 있다 (판매 중에는 꺼짐). 패널은 Paused일 때만 보인다.
 /// 다시 시작·모드 선택은 확인 창 없이 하던 판을 버린다 (최고 점수에 반영하지 않음). 타이틀로 돌아가기는 확인 창을 거친다 (#110).
 /// 매장 문 닫기·타이틀 확인 창은 패널이 닫히면(재개·다른 화면) 함께 닫힌다.
-/// 클래식 모드에서는 끝내기 버튼이 보인다: 지금 점수가 최고 점수보다 높으면 "기록 저장하고 끝내기"(저장 후 결과 화면), 아니면 "저장 없이 끝내기"(저장 없이 결과 화면) (#118).
+/// 클래식 모드에서는 끝내기 버튼이 보인다: 지금 점수가 최고 점수보다 높을 때만 "기록 저장하고 끝내기"(저장 후 결과 화면)가 보인다. 저장 없이 나가는 건 다른 메뉴 버튼이 이미 한다 (#118).
 /// 룰지(도움말)가 열려 있는 동안은 일시정지 중이어도 패널을 숨긴다 (룰지를 닫으면 다시 보인다).
 /// </remarks>
 public class PauseView : MonoBehaviour
@@ -39,10 +38,8 @@ public class PauseView : MonoBehaviour
     [Tooltip("확인 창: 계속 영업하기 (확인 창만 닫는다)")]
     [SerializeField] private Button cancelCloseButton;
     [Header("기록 저장하고 끝내기 (클래식 모드, #118)")]
-    [Tooltip("클래식 모드에서만 보이는 끝내기 버튼. 신기록이면 저장하고, 아니면 저장 없이 결과 화면으로 간다")]
+    [Tooltip("클래식 모드에서 지금 점수가 최고 점수보다 높을 때만 보이는 버튼. 누르면 기록을 저장하고 결과 화면으로 간다")]
     [SerializeField] private Button endRunButton;
-    [Tooltip("끝내기 버튼 글자. 신기록이 될 때와 아닐 때 문구가 다르다")]
-    [SerializeField] private TMP_Text endRunLabel;
     [Header("타이틀로 돌아가기 확인 (#110)")]
     [Tooltip("타이틀로 돌아가기 확인 창 (일시정지 패널 안)")]
     [SerializeField] private GameObject titleConfirm;
@@ -55,9 +52,6 @@ public class PauseView : MonoBehaviour
     [SerializeField] private Slider sfxSlider;
     [Tooltip("BGM 음량 (0~1)")]
     [SerializeField] private Slider bgmSlider;
-
-    private const string RecordLabel = "기록 저장하고 끝내기";
-    private const string NoRecordLabel = "저장 없이 끝내기";
 
     private void Awake()
     {
@@ -162,8 +156,8 @@ public class PauseView : MonoBehaviour
         if (!paused && titleConfirm.activeSelf) titleConfirm.SetActive(false);
         bool shop = game.ReputationEnabled;
         if (closeShopButton.gameObject.activeSelf != shop) closeShopButton.gameObject.SetActive(shop);
-        bool classic = game.HasStarted && !shop;
-        if (endRunButton.gameObject.activeSelf != classic) endRunButton.gameObject.SetActive(classic);
-        if (classic) endRunLabel.text = game.WouldSetRecord ? RecordLabel : NoRecordLabel;
+        // 저장 없이 나가는 건 다시 시작·모드 선택·타이틀로 이미 되므로, 이 버튼은 저장할 기록이 있을 때만 보인다.
+        bool record = game.HasStarted && !shop && game.WouldSetRecord;
+        if (endRunButton.gameObject.activeSelf != record) endRunButton.gameObject.SetActive(record);
     }
 }
