@@ -307,16 +307,16 @@ public class OrderCardsView : MonoBehaviour
         }
 
         var orders = game.Orders;
+        // 새로 보이는 카드는 바로 켜고, 빠지는 카드(주문이 줄어든 끝자리)는 사라지는 복제 카드를 만든 뒤에 끈다 (쿨타임 동안 주문 수가 줄어 있다).
         for (int i = 0; i < cards.Length; i++)
-        {
-            bool visible = i < orders.Count;
-            if (cards[i].root.activeSelf != visible) cards[i].root.SetActive(visible);
-        }
+            if (i < orders.Count && !cards[i].root.activeSelf) cards[i].root.SetActive(true);
 
         // 다시 그리기 전에 연출을 정한다 (사라지는 카드는 지금 그려진 모습을 복제한다).
         CaptureSlotPositions();
         PlanMotion(orders);
         pendingSlot = -1;
+        for (int i = orders.Count; i < cards.Length; i++)
+            if (cards[i].root.activeSelf) cards[i].root.SetActive(false);
 
         shownOrders.Clear();
         for (int i = 0; i < cards.Length; i++)
@@ -412,15 +412,17 @@ public class OrderCardsView : MonoBehaviour
 
         bool anyKept = false;
         foreach (var order in orders) if (shownOrders.Contains(order)) { anyKept = true; break; }
-        if (!anyKept)
+        // 모든 주문을 처리해 비어 있다가 쿨타임이 끝나 첫 주문이 뜨는 경우는 연출 없이 제자리가 아니라 새 주문 등장 연출을 한다.
+        bool arrivalToEmpty = shownOrders.Count == 0 && orders.Count > 0 && game.Rules != null && orders.Count < Mathf.Max(1, game.Rules.OrderSlotCount);
+        if (!anyKept && !arrivalToEmpty)
         {
             // 처음 그리거나 다시 시작: 연출 없이 제자리.
             StopMotion();
             return;
         }
 
-        bool changed = false;
-        for (int i = 0; i < orders.Count && i < cards.Length; i++)
+        bool changed = orders.Count != shownOrders.Count; // 끝자리 주문이 빠지거나 쿨타임 뒤 붙으면 앞쪽 카드는 그대로여도 연출이 필요하다
+        for (int i = 0; i < orders.Count && i < cards.Length && !changed; i++)
             if (i >= shownOrders.Count || shownOrders[i] != orders[i]) { changed = true; break; }
         if (!changed) return; // 판매 선택만 바뀜
 
