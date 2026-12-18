@@ -30,6 +30,10 @@ public class Hud : MonoBehaviour
     [SerializeField, TextArea] private string closedMessage = "영업 종료";
     [Tooltip("영업 모드에서 플레이어가 매장 문 닫기로 직접 마감했을 때의 문구")]
     [SerializeField, TextArea] private string selfClosedMessage = "오늘 영업 끝!";
+    [Tooltip("클래식 모드에서 플레이어가 기록 저장하고 끝내기로 마쳤고 신기록일 때의 문구")]
+    [SerializeField, TextArea] private string endedRecordMessage = "기록 저장!";
+    [Tooltip("클래식 모드에서 플레이어가 끝내기로 마쳤지만 신기록이 아닐 때의 문구")]
+    [SerializeField, TextArea] private string endedMessage = "여기까지!";
     [SerializeField] private float nextLabelOffset = 1.1f;
 
     [Header("게임오버 버튼")]
@@ -193,7 +197,11 @@ public class Hud : MonoBehaviour
 
     private string GameOverMessage()
     {
-        if (!game.ReputationEnabled) return gameOverMessage;
+        if (!game.ReputationEnabled)
+        {
+            if (!game.ClosedByPlayer) return gameOverMessage;
+            return game.IsNewRecord ? endedRecordMessage : endedMessage;
+        }
         return game.ClosedByPlayer ? selfClosedMessage : closedMessage;
     }
 

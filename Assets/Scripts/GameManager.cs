@@ -307,6 +307,22 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>지금 점수가 이 모드의 최고 점수보다 높아 끝내면 기록이 저장되는지 (일시정지 메뉴 버튼 글자용).</summary>
+    public bool WouldSetRecord => HasStarted && Score > BestScores.Get(ruleSet);
+
+    /// <summary>
+    /// 클래식 모드(가게 평판 없음)에서 플레이어가 죽기 전에 판을 끝낸다: 게임오버 화면으로 가고,
+    /// 최고 점수는 신기록일 때만 저장된다 (EndGame의 제출이 같거나 낮은 점수는 저장하지 않는다). 일시정지 중일 때만.
+    /// </summary>
+    public bool EndRun()
+    {
+        if (!IsPaused || ReputationEnabled) return false;
+        LeaveTimeStop();
+        ClosedByPlayer = true;
+        EndGame();
+        return true;
+    }
+
     // 판매·일시정지로 멈춘 시간을 되돌린다 (다른 화면으로 갈 때). 상태는 부르는 쪽이 바로 정한다.
     private void LeaveTimeStop()
     {
