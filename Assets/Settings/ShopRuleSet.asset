@@ -22,11 +22,14 @@ MonoBehaviour:
   customerOrders: 1
   orderSlotCount: 3
   orderMinTier: 4
-  orderTierWeights: 0d000000160000001e0000001e000000
+  orderTierWeights: 1a000000200000001400000014000000
   orderItemCountWeights: 010000000100000001000000
   orderBaseTime: 15
   orderTimePerTier: 7
   orderBonusMultiplier: 2
+  orderCooldownRatio: 0.15
+  orderCooldownMin: 5
+  orderCooldownMax: 20
   shopReputation: 1
   startHearts: 3
   maxHearts: 3

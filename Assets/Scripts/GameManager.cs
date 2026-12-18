@@ -84,6 +84,7 @@ public class GameManager : MonoBehaviour
             {
                 orderBoard = new OrderBoard(config, ruleSet);
                 orderBoard.Failed += OnOrderFailed;
+                orderBoard.Arrived += OnOrderArrived;
             }
             return orderBoard;
         }
@@ -215,6 +216,8 @@ public class GameManager : MonoBehaviour
     public event Action<int, bool, Vector2> Merged;
     /// <summary>휘핑크림이 처음 닿은 조각의 단계로 바뀜 (바뀐 단계). 소리용.</summary>
     public event Action<int> WhipCreamChanged;
+    /// <summary>생쥐에게 조각을 뺏겨 점수를 잃음 (잃은 점수, 1 이상일 때만).</summary>
+    public event Action<int> StolenPenalty;
     /// <summary>반죽이 구워져 일반 조각이 됨 (발현 단계, 구워진 조각의 자리). 소리·파티클용.</summary>
     public event Action<int, Vector2> DoughBaked;
     /// <summary>조각이 다른 조각·벽·바닥에 부딪힘 (조각, 부딪힌 상대 속도). 머지된 충돌은 빠진다. 소리용.</summary>
@@ -244,7 +247,7 @@ public class GameManager : MonoBehaviour
     {
         LeaveTimeStop();
         // 손님 주문·굽기는 처음 쓸 때 그때의 규칙 세트로 만들어 두므로, 규칙 세트가 바뀌면 버리고 새로 만든다.
-        if (orderBoard != null) orderBoard.Failed -= OnOrderFailed;
+        if (orderBoard != null) { orderBoard.Failed -= OnOrderFailed; orderBoard.Arrived -= OnOrderArrived; }
         orderBoard = null;
         ovenBaker = null;
         reputation = null;
@@ -301,6 +304,22 @@ public class GameManager : MonoBehaviour
     public bool CloseShop()
     {
         if (!IsPaused || !ReputationEnabled) return false;
+        LeaveTimeStop();
+        ClosedByPlayer = true;
+        EndGame();
+        return true;
+    }
+
+    /// <summary>지금 점수가 이 모드의 최고 점수보다 높아 끝내면 기록이 저장되는지 (일시정지 메뉴 버튼 글자용).</summary>
+    public bool WouldSetRecord => HasStarted && Score > BestScores.Get(ruleSet);
+
+    /// <summary>
+    /// 클래식 모드(가게 평판 없음)에서 플레이어가 죽기 전에 판을 끝낸다: 게임오버 화면으로 가고,
+    /// 최고 점수는 신기록일 때만 저장된다 (EndGame의 제출이 같거나 낮은 점수는 저장하지 않는다). 일시정지 중일 때만.
+    /// </summary>
+    public bool EndRun()
+    {
+        if (!IsPaused || ReputationEnabled) return false;
         LeaveTimeStop();
         ClosedByPlayer = true;
         EndGame();
@@ -498,6 +517,9 @@ public class GameManager : MonoBehaviour
     {
         if (IsSelling) RefreshSelectionLook();
     }
+
+    // 쿨타임이 끝나 새 주문이 붙음: 카드가 새로 나타나도록 알린다.
+    private void OnOrderArrived(int slot) => OrdersChanged?.Invoke();
 
     private void OnOrderFailed(int slot, CustomerOrder order)
     {
@@ -787,6 +809,7 @@ public class GameManager : MonoBehaviour
         if (snatched == null) return 0;
         int lost = ruleSet != null ? Scores.SubtractStolenPenalty(snatched.Tier, ruleSet.MouseStolenPenaltyMultiplier) : 0;
         EndSnatch(false);
+        if (lost > 0) StolenPenalty?.Invoke(lost);
         return lost;
     }
 

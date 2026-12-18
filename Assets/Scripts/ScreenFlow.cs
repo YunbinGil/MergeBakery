@@ -91,6 +91,9 @@ public class ScreenFlow : MonoBehaviour
     /// </summary>
     public bool CloseShop() => !IsTransitioning && game.CloseShop();
 
+    /// <summary>클래식 모드 일시정지 중에 죽기 전에 판을 끝낸다: 신기록이면 저장하고, 아니면 저장 없이 결과 화면으로 간다.</summary>
+    public bool EndRun() => !IsTransitioning && game.EndRun();
+
     private bool Go(Action change)
     {
         if (IsTransitioning) return false;

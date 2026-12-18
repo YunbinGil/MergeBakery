@@ -52,6 +52,13 @@ public class RuleSet : ScriptableObject
     [Tooltip("주문 보너스 = 품목마다 (단계 score × 이 값)의 합")]
     [SerializeField, Min(0)] private int orderBonusMultiplier = 2;
 
+    [Tooltip("주문을 처리(판매)한 뒤 새 주문이 뜨기까지의 쿨타임 = 처리한 주문의 제한 시간(인내 시간) × 이 값. 아래 최소·최대 사이로 맞춘다. 0이면 쿨타임 없이 바로 새 주문")]
+    [SerializeField, Min(0f)] private float orderCooldownRatio = 0.15f;
+    [Tooltip("주문 처리 뒤 새 주문이 뜨기까지의 최소 쿨타임(초)")]
+    [SerializeField, Min(0f)] private float orderCooldownMin = 5f;
+    [Tooltip("주문 처리 뒤 새 주문이 뜨기까지의 최대 쿨타임(초)")]
+    [SerializeField, Min(0f)] private float orderCooldownMax = 20f;
+
     [Header("가게 평판 (영업 모드 하트)")]
     [Tooltip("켜면 게임오버 대신 하트를 잃고, 하트가 0이 되면 폐점(게임오버)")]
     [SerializeField] private bool shopReputation;
@@ -162,6 +169,13 @@ public class RuleSet : ScriptableObject
     public float OrderBaseTime => orderBaseTime;
     public float OrderTimePerTier => orderTimePerTier;
     public int OrderBonusMultiplier => orderBonusMultiplier;
+    public float OrderCooldownRatio => orderCooldownRatio;
+    public float OrderCooldownMin => orderCooldownMin;
+    public float OrderCooldownMax => Mathf.Max(orderCooldownMin, orderCooldownMax);
+
+    /// <summary>주문을 처리한 뒤 새 주문이 뜨기까지의 쿨타임(초): 처리한 주문의 제한 시간 × 비율을 최소~최대로 맞춘다. 비율이 0이면 0 (바로 뜸).</summary>
+    public float OrderCooldownFor(float orderTimeLimit) =>
+        orderCooldownRatio <= 0f ? 0f : Mathf.Clamp(orderTimeLimit * orderCooldownRatio, orderCooldownMin, OrderCooldownMax);
 
     public bool ShopReputation => shopReputation;
     public int StartHearts => startHearts;
