@@ -96,6 +96,16 @@ public class PieceDragController : MonoBehaviour
 
     private void OnDestroy() => cancelAction.Dispose();
 
+    // 포인터가 집을 수 있는 조각 위에 있을 때만 그 조각이 빛난다.
+    private void Update()
+    {
+        if (pointAction == null) return;
+        Piece hover = phase == Phase.Idle && !UiPointer.IsOverUi(pointAction.action.ReadValue<Vector2>())
+            ? GrabbableAt(pointAction.action.ReadValue<Vector2>())
+            : null;
+        game.SetGrabHover(hover);
+    }
+
     /// <summary>화면 위치에 지금 앞발로 집을 수 있는 조각이 있으면 돌려준다. 없으면 null.</summary>
     public Piece GrabbableAt(Vector2 screenPosition)
     {

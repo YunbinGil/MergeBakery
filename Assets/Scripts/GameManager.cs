@@ -567,6 +567,10 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void SetDragFilter(Func<Piece, bool> filter) => dragFilter = filter;
 
+    // 포인터가 올라가 있는 집을 수 있는 조각. 이 조각만 외곽선이 깜빡인다 (항상 빛나지 않게).
+    private Piece grabHover;
+    public void SetGrabHover(Piece piece) => grabHover = piece;
+
     /// <summary>지금 이 조각을 앞발로 집을 수 있는지: 플레이 중이고, 판 위의 머지 중이 아닌 조각이며, 필터가 허락한다.</summary>
     public bool CanGrab(Piece piece) =>
         IsPlaying && dragFilter != null && piece != null && !piece.IsMerging && pieces.Contains(piece) && dragFilter(piece);
@@ -804,7 +808,7 @@ public class GameManager : MonoBehaviour
         bool any = false;
         foreach (var piece in pieces)
         {
-            bool glow = CanGrab(piece);
+            bool glow = piece == grabHover && CanGrab(piece);
             any |= glow;
             var want = glow ? Piece.SellGlow.Oven : Piece.SellGlow.Off;
             if (piece.CurrentGlow != want) piece.SetSellGlow(want);
